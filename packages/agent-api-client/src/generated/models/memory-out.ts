@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -19,21 +19,13 @@
 export interface MemoryOut {
     'id': string;
     /**
-     * rule (regla), preference (preferencia) o fact (hecho del negocio).
+     * rule (regla), preference (preferencia) o fact (hecho).
      */
     'kind': MemoryOutKindEnum;
     /**
      * Texto en lenguaje natural.
      */
     'content': string;
-    /**
-     * tenant: aplica a todo el negocio; restaurant: solo a `restaurant_id`.
-     */
-    'scope': MemoryOutScopeEnum;
-    /**
-     * Restaurante de la memoria; null si el alcance es tenant.
-     */
-    'restaurant_id': string | null;
     /**
      * Modelo con el que se calculo el embedding (A1).
      */
@@ -54,10 +46,6 @@ export enum MemoryOutKindEnum {
     Rule = 'rule',
     Preference = 'preference',
     Fact = 'fact'
-}
-export enum MemoryOutScopeEnum {
-    Tenant = 'tenant',
-    Restaurant = 'restaurant'
 }
 
 

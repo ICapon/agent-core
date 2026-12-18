@@ -15,14 +15,12 @@ from ...types import Response
 
 def _get_kwargs(
     tenant_id: UUID,
-    restaurant_id: UUID,
 ) -> dict[str, Any]:
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/publishing".format(
+        "url": "/internal/tenants/{tenant_id}/integrations/meta/publishing".format(
             tenant_id=quote(str(tenant_id), safe=""),
-            restaurant_id=quote(str(restaurant_id), safe=""),
         ),
     }
 
@@ -76,13 +74,12 @@ def _build_response(
 
 def sync_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> Response[ErrorResponseDto | MetaPublishingStatusDto | ValidationErrorResponseDto]:
-    """Ver si se puede publicar en la Pagina de Facebook del restaurante
+    """Ver si se puede publicar en la Pagina de Facebook del cliente
 
-     Indica si el restaurante esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
+     Indica si el cliente esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
     seleccionada (`can_publish`/`reason`), y lo mismo para responder comentarios con el permiso
     `pages_manage_engagement` (`can_reply`/`reply_reason`). Si no, el motivo explica por que, para
     decirselo al usuario antes de proponer algo. Nunca devuelve tokens. Requiere el header `X-Service-
@@ -90,7 +87,6 @@ def sync_detailed(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -102,7 +98,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
     )
 
     response = client.get_httpx_client().request(
@@ -114,13 +109,12 @@ def sync_detailed(
 
 def sync(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> ErrorResponseDto | MetaPublishingStatusDto | ValidationErrorResponseDto | None:
-    """Ver si se puede publicar en la Pagina de Facebook del restaurante
+    """Ver si se puede publicar en la Pagina de Facebook del cliente
 
-     Indica si el restaurante esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
+     Indica si el cliente esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
     seleccionada (`can_publish`/`reason`), y lo mismo para responder comentarios con el permiso
     `pages_manage_engagement` (`can_reply`/`reply_reason`). Si no, el motivo explica por que, para
     decirselo al usuario antes de proponer algo. Nunca devuelve tokens. Requiere el header `X-Service-
@@ -128,7 +122,6 @@ def sync(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -140,20 +133,18 @@ def sync(
 
     return sync_detailed(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         client=client,
     ).parsed
 
 
 async def asyncio_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> Response[ErrorResponseDto | MetaPublishingStatusDto | ValidationErrorResponseDto]:
-    """Ver si se puede publicar en la Pagina de Facebook del restaurante
+    """Ver si se puede publicar en la Pagina de Facebook del cliente
 
-     Indica si el restaurante esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
+     Indica si el cliente esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
     seleccionada (`can_publish`/`reason`), y lo mismo para responder comentarios con el permiso
     `pages_manage_engagement` (`can_reply`/`reply_reason`). Si no, el motivo explica por que, para
     decirselo al usuario antes de proponer algo. Nunca devuelve tokens. Requiere el header `X-Service-
@@ -161,7 +152,6 @@ async def asyncio_detailed(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -173,7 +163,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -183,13 +172,12 @@ async def asyncio_detailed(
 
 async def asyncio(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> ErrorResponseDto | MetaPublishingStatusDto | ValidationErrorResponseDto | None:
-    """Ver si se puede publicar en la Pagina de Facebook del restaurante
+    """Ver si se puede publicar en la Pagina de Facebook del cliente
 
-     Indica si el restaurante esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
+     Indica si el cliente esta conectado a Meta, tiene el permiso `pages_manage_posts` y una Pagina
     seleccionada (`can_publish`/`reason`), y lo mismo para responder comentarios con el permiso
     `pages_manage_engagement` (`can_reply`/`reply_reason`). Si no, el motivo explica por que, para
     decirselo al usuario antes de proponer algo. Nunca devuelve tokens. Requiere el header `X-Service-
@@ -197,7 +185,6 @@ async def asyncio(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -210,7 +197,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             client=client,
         )
     ).parsed

@@ -27,7 +27,7 @@ class DocumentExtractedMetaDto:
         language (str | Unset):  Example: es.
         reasons (list[str] | Unset):  Example: ['Contiene folio fiscal y RFC del emisor'].
         suggested_action (DocumentExtractedMetaDtoSuggestedAction | Unset): Sugerencia; nada se ejecuta solo. Example:
-            propose_finance_entry.
+            propose_action.
         quality_warnings (list[str] | Unset):  Example: ['missing_period'].
         fields (DocumentExtractedMetaDtoFields | Unset):  Example: {'folio': 'A-1042', 'tax_total': '259.31'}.
         sections (float | Unset):  Example: 3.

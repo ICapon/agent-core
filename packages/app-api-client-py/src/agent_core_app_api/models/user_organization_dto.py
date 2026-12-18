@@ -8,7 +8,6 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.org_type import OrgType
 from ..models.role import Role
 
 T = TypeVar("T", bound="UserOrganizationDto")
@@ -19,21 +18,15 @@ class UserOrganizationDto:
     """
     Attributes:
         id (UUID): Id del cliente (tenant). Example: 0b8f6a52-3f1e-4c47-9a35-6d2a1c0e9b11.
-        name (str):  Example: Taqueria El Sol.
-        type_ (OrgType): Tipo de tenant.
+        name (str):  Example: Acme Corp.
         role (Role): Rol del usuario en el cliente.
-        restaurant_count (float): Restaurantes activos (no archivados). Example: 2.
-        branch_count (float): Sucursales de los restaurantes activos. Example: 5.
         archived_at (datetime.datetime | None):
         created_at (datetime.datetime):  Example: 2026-01-15T10:30:00.000Z.
     """
 
     id: UUID
     name: str
-    type_: OrgType
     role: Role
-    restaurant_count: float
-    branch_count: float
     archived_at: datetime.datetime | None
     created_at: datetime.datetime
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -43,13 +36,7 @@ class UserOrganizationDto:
 
         name = self.name
 
-        type_ = self.type_.value
-
         role = self.role.value
-
-        restaurant_count = self.restaurant_count
-
-        branch_count = self.branch_count
 
         archived_at: None | str
         if isinstance(self.archived_at, datetime.datetime):
@@ -65,10 +52,7 @@ class UserOrganizationDto:
             {
                 "id": id,
                 "name": name,
-                "type": type_,
                 "role": role,
-                "restaurant_count": restaurant_count,
-                "branch_count": branch_count,
                 "archived_at": archived_at,
                 "created_at": created_at,
             }
@@ -83,13 +67,7 @@ class UserOrganizationDto:
 
         name = d.pop("name")
 
-        type_ = OrgType(d.pop("type"))
-
         role = Role(d.pop("role"))
-
-        restaurant_count = d.pop("restaurant_count")
-
-        branch_count = d.pop("branch_count")
 
         def _parse_archived_at(data: object) -> datetime.datetime | None:
             if data is None:
@@ -111,10 +89,7 @@ class UserOrganizationDto:
         user_organization_dto = cls(
             id=id,
             name=name,
-            type_=type_,
             role=role,
-            restaurant_count=restaurant_count,
-            branch_count=branch_count,
             archived_at=archived_at,
             created_at=created_at,
         )

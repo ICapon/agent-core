@@ -25,7 +25,6 @@ class InternalDocumentDto:
     Attributes:
         media_asset_id (UUID): Id del documento (= `document_id`). Example: 9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f.
         tenant_id (UUID): Igual a `organization_id`. Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
-        restaurant_id (None | UUID):
         title (None | str):  Example: Factura Su Karne diciembre.
         category (DocumentCategory | None):  Example: supplier_invoice.
         doc_type (None | str):  Example: factura.
@@ -43,7 +42,6 @@ class InternalDocumentDto:
 
     media_asset_id: UUID
     tenant_id: UUID
-    restaurant_id: None | UUID
     title: None | str
     category: DocumentCategory | None
     doc_type: None | str
@@ -63,12 +61,6 @@ class InternalDocumentDto:
         media_asset_id = str(self.media_asset_id)
 
         tenant_id = str(self.tenant_id)
-
-        restaurant_id: None | str
-        if isinstance(self.restaurant_id, UUID):
-            restaurant_id = str(self.restaurant_id)
-        else:
-            restaurant_id = self.restaurant_id
 
         title: None | str
         title = self.title
@@ -118,7 +110,6 @@ class InternalDocumentDto:
             {
                 "media_asset_id": media_asset_id,
                 "tenant_id": tenant_id,
-                "restaurant_id": restaurant_id,
                 "title": title,
                 "category": category,
                 "doc_type": doc_type,
@@ -145,21 +136,6 @@ class InternalDocumentDto:
         media_asset_id = UUID(d.pop("media_asset_id"))
 
         tenant_id = UUID(d.pop("tenant_id"))
-
-        def _parse_restaurant_id(data: object) -> None | UUID:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                restaurant_id_type_0 = UUID(data)
-
-                return restaurant_id_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(None | UUID, data)
-
-        restaurant_id = _parse_restaurant_id(d.pop("restaurant_id"))
 
         def _parse_title(data: object) -> None | str:
             if data is None:
@@ -260,7 +236,6 @@ class InternalDocumentDto:
         internal_document_dto = cls(
             media_asset_id=media_asset_id,
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             title=title,
             category=category,
             doc_type=doc_type,

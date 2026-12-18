@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -34,7 +34,7 @@ export interface DocumentExtractedMetaDto {
 
 export enum DocumentExtractedMetaDtoSuggestedActionEnum {
     IndexOnly = 'index_only',
-    ProposeFinanceEntry = 'propose_finance_entry',
+    ProposeAction = 'propose_action',
     ManualReview = 'manual_review'
 }
 

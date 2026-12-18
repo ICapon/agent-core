@@ -20,7 +20,6 @@ def _get_kwargs(
     *,
     category: ListInternalDocumentsCategory | Unset = UNSET,
     status: ListInternalDocumentsStatus | Unset = UNSET,
-    restaurant_id: UUID | Unset = UNSET,
     period_from: str | Unset = UNSET,
     period_to: str | Unset = UNSET,
     exclude_sensitive: bool | Unset = False,
@@ -41,11 +40,6 @@ def _get_kwargs(
         json_status = status.value
 
     params["status"] = json_status
-
-    json_restaurant_id: str | Unset = UNSET
-    if not isinstance(restaurant_id, Unset):
-        json_restaurant_id = str(restaurant_id)
-    params["restaurant_id"] = json_restaurant_id
 
     params["period_from"] = period_from
 
@@ -121,7 +115,6 @@ def sync_detailed(
     client: AuthenticatedClient,
     category: ListInternalDocumentsCategory | Unset = UNSET,
     status: ListInternalDocumentsStatus | Unset = UNSET,
-    restaurant_id: UUID | Unset = UNSET,
     period_from: str | Unset = UNSET,
     period_to: str | Unset = UNSET,
     exclude_sensitive: bool | Unset = False,
@@ -131,18 +124,17 @@ def sync_detailed(
     """Listar documentos de un tenant
 
      Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por
-    `category`, `status` (clasificacion), `restaurant_id` y periodo (solapamiento con [`period_from`,
-    `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con
-    `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun
-    sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant
-    inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio
-    (no actua en nombre de un usuario). Requiere el header `X-Service-Token`. Uso interno.
+    `category`, `status` (clasificacion) y periodo (solapamiento con [`period_from`, `period_to`]; sin
+    periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true`
+    se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser
+    sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No
+    incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio (no actua en nombre de
+    un usuario). Requiere el header `X-Service-Token`. Uso interno.
 
     Args:
         tenant_id (UUID):  Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
         category (ListInternalDocumentsCategory | Unset):
         status (ListInternalDocumentsStatus | Unset):
-        restaurant_id (UUID | Unset):
         period_from (str | Unset):  Example: 2026-12-01.
         period_to (str | Unset):  Example: 2026-12-31.
         exclude_sensitive (bool | Unset):  Default: False. Example: True.
@@ -161,7 +153,6 @@ def sync_detailed(
         tenant_id=tenant_id,
         category=category,
         status=status,
-        restaurant_id=restaurant_id,
         period_from=period_from,
         period_to=period_to,
         exclude_sensitive=exclude_sensitive,
@@ -182,7 +173,6 @@ def sync(
     client: AuthenticatedClient,
     category: ListInternalDocumentsCategory | Unset = UNSET,
     status: ListInternalDocumentsStatus | Unset = UNSET,
-    restaurant_id: UUID | Unset = UNSET,
     period_from: str | Unset = UNSET,
     period_to: str | Unset = UNSET,
     exclude_sensitive: bool | Unset = False,
@@ -192,18 +182,17 @@ def sync(
     """Listar documentos de un tenant
 
      Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por
-    `category`, `status` (clasificacion), `restaurant_id` y periodo (solapamiento con [`period_from`,
-    `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con
-    `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun
-    sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant
-    inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio
-    (no actua en nombre de un usuario). Requiere el header `X-Service-Token`. Uso interno.
+    `category`, `status` (clasificacion) y periodo (solapamiento con [`period_from`, `period_to`]; sin
+    periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true`
+    se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser
+    sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No
+    incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio (no actua en nombre de
+    un usuario). Requiere el header `X-Service-Token`. Uso interno.
 
     Args:
         tenant_id (UUID):  Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
         category (ListInternalDocumentsCategory | Unset):
         status (ListInternalDocumentsStatus | Unset):
-        restaurant_id (UUID | Unset):
         period_from (str | Unset):  Example: 2026-12-01.
         period_to (str | Unset):  Example: 2026-12-31.
         exclude_sensitive (bool | Unset):  Default: False. Example: True.
@@ -223,7 +212,6 @@ def sync(
         client=client,
         category=category,
         status=status,
-        restaurant_id=restaurant_id,
         period_from=period_from,
         period_to=period_to,
         exclude_sensitive=exclude_sensitive,
@@ -238,7 +226,6 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     category: ListInternalDocumentsCategory | Unset = UNSET,
     status: ListInternalDocumentsStatus | Unset = UNSET,
-    restaurant_id: UUID | Unset = UNSET,
     period_from: str | Unset = UNSET,
     period_to: str | Unset = UNSET,
     exclude_sensitive: bool | Unset = False,
@@ -248,18 +235,17 @@ async def asyncio_detailed(
     """Listar documentos de un tenant
 
      Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por
-    `category`, `status` (clasificacion), `restaurant_id` y periodo (solapamiento con [`period_from`,
-    `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con
-    `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun
-    sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant
-    inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio
-    (no actua en nombre de un usuario). Requiere el header `X-Service-Token`. Uso interno.
+    `category`, `status` (clasificacion) y periodo (solapamiento con [`period_from`, `period_to`]; sin
+    periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true`
+    se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser
+    sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No
+    incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio (no actua en nombre de
+    un usuario). Requiere el header `X-Service-Token`. Uso interno.
 
     Args:
         tenant_id (UUID):  Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
         category (ListInternalDocumentsCategory | Unset):
         status (ListInternalDocumentsStatus | Unset):
-        restaurant_id (UUID | Unset):
         period_from (str | Unset):  Example: 2026-12-01.
         period_to (str | Unset):  Example: 2026-12-31.
         exclude_sensitive (bool | Unset):  Default: False. Example: True.
@@ -278,7 +264,6 @@ async def asyncio_detailed(
         tenant_id=tenant_id,
         category=category,
         status=status,
-        restaurant_id=restaurant_id,
         period_from=period_from,
         period_to=period_to,
         exclude_sensitive=exclude_sensitive,
@@ -297,7 +282,6 @@ async def asyncio(
     client: AuthenticatedClient,
     category: ListInternalDocumentsCategory | Unset = UNSET,
     status: ListInternalDocumentsStatus | Unset = UNSET,
-    restaurant_id: UUID | Unset = UNSET,
     period_from: str | Unset = UNSET,
     period_to: str | Unset = UNSET,
     exclude_sensitive: bool | Unset = False,
@@ -307,18 +291,17 @@ async def asyncio(
     """Listar documentos de un tenant
 
      Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por
-    `category`, `status` (clasificacion), `restaurant_id` y periodo (solapamiento con [`period_from`,
-    `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con
-    `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun
-    sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant
-    inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio
-    (no actua en nombre de un usuario). Requiere el header `X-Service-Token`. Uso interno.
+    `category`, `status` (clasificacion) y periodo (solapamiento con [`period_from`, `period_to`]; sin
+    periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true`
+    se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser
+    sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No
+    incluye el archivo: para descargarlo usa `download-url`. Servicio a servicio (no actua en nombre de
+    un usuario). Requiere el header `X-Service-Token`. Uso interno.
 
     Args:
         tenant_id (UUID):  Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
         category (ListInternalDocumentsCategory | Unset):
         status (ListInternalDocumentsStatus | Unset):
-        restaurant_id (UUID | Unset):
         period_from (str | Unset):  Example: 2026-12-01.
         period_to (str | Unset):  Example: 2026-12-31.
         exclude_sensitive (bool | Unset):  Default: False. Example: True.
@@ -339,7 +322,6 @@ async def asyncio(
             client=client,
             category=category,
             status=status,
-            restaurant_id=restaurant_id,
             period_from=period_from,
             period_to=period_to,
             exclude_sensitive=exclude_sensitive,

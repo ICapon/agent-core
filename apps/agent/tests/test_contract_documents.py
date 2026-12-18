@@ -137,7 +137,7 @@ async def test_http_adapter_claim_accepts_null_category_and_sends_service_token(
         seen["token"], seen["path"], seen["body"] = request.headers.get("X-Service-Token"), request.url.path, request.read()
         job = {
             "job_type": "classify", "claim_id": str(uuid.uuid4()), "lease_expires_at": "2026-12-06T18:00:00.000Z",
-            "attempt": 1, "tenant_id": str(uuid.uuid4()), "document_id": str(uuid.uuid4()), "restaurant_id": None,
+            "attempt": 1, "tenant_id": str(uuid.uuid4()), "document_id": str(uuid.uuid4()),
             "kind": "document_other", "content_type": "text/plain", "size_bytes": 10, "original_filename": "a.txt",
             "checksum_sha256": None, "title": None, "category": None, "period_from": None, "period_to": None,
             "classification_status": "pending",
@@ -215,7 +215,7 @@ async def test_real_unknown_document_is_not_found(real_client):
 
 def _doc_json(tenant: uuid.UUID, **over):
     base = {
-        "media_asset_id": str(uuid.uuid4()), "tenant_id": str(tenant), "restaurant_id": None, "title": "Factura",
+        "media_asset_id": str(uuid.uuid4()), "tenant_id": str(tenant), "title": "Factura",
         "category": "supplier_invoice", "doc_type": "factura", "period_from": "2026-12-01", "period_to": None,
         "vendor": "Su Karne", "amount": "1884.00", "currency": "MXN", "classification_status": "classified",
         "classification_confidence": 0.93, "extracted_meta": {"reasons": ["RFC"]}, "created_by": None,

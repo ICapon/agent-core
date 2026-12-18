@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -73,16 +73,15 @@ export const ConversationsApiAxiosParamCreator = function (configuration?: Confi
             };
         },
         /**
-         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
+         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
          * @summary Listar conversaciones del usuario
          * @param {number} [limit] Tamano de pagina.
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
-         * @param {string | null} [restaurantId] Filtra por restaurante; si se omite se listan todas las del usuario.
          * @param {boolean} [archived] false (defecto): solo no archivadas; true: solo archivadas.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listConversations: async (limit?: number, cursor?: string | null, restaurantId?: string | null, archived?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listConversations: async (limit?: number, cursor?: string | null, archived?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/agent/v1/conversations`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -101,10 +100,6 @@ export const ConversationsApiAxiosParamCreator = function (configuration?: Confi
 
             if (cursor !== undefined) {
                 localVarQueryParameter['cursor'] = cursor;
-            }
-
-            if (restaurantId !== undefined) {
-                localVarQueryParameter['restaurant_id'] = restaurantId;
             }
 
             if (archived !== undefined) {
@@ -184,17 +179,16 @@ export const ConversationsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
+         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
          * @summary Listar conversaciones del usuario
          * @param {number} [limit] Tamano de pagina.
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
-         * @param {string | null} [restaurantId] Filtra por restaurante; si se omite se listan todas las del usuario.
          * @param {boolean} [archived] false (defecto): solo no archivadas; true: solo archivadas.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listConversations(limit?: number, cursor?: string | null, restaurantId?: string | null, archived?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ConversationPage>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listConversations(limit, cursor, restaurantId, archived, options);
+        async listConversations(limit?: number, cursor?: string | null, archived?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ConversationPage>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listConversations(limit, cursor, archived, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ConversationsApi.listConversations']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -233,14 +227,14 @@ export const ConversationsApiFactory = function (configuration?: Configuration, 
             return localVarFp.deleteConversation(requestParameters.conversationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
+         * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
          * @summary Listar conversaciones del usuario
          * @param {ConversationsApiListConversationsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         listConversations(requestParameters: ConversationsApiListConversationsRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<ConversationPage> {
-            return localVarFp.listConversations(requestParameters.limit, requestParameters.cursor, requestParameters.restaurantId, requestParameters.archived, options).then((request) => request(axios, basePath));
+            return localVarFp.listConversations(requestParameters.limit, requestParameters.cursor, requestParameters.archived, options).then((request) => request(axios, basePath));
         },
         /**
          * Actualiza una conversacion del usuario autenticado. `title` la renombra y fija `title_source=user` (el titulo automatico ya no la sobrescribe); `archived=true` la archiva (sale del listado por defecto, sin purga) y `archived=false` la desarchiva. Hay que enviar al menos uno de los dos campos. No cambia `updated_at`, asi el orden del listado no se altera.
@@ -277,11 +271,6 @@ export interface ConversationsApiListConversationsRequest {
     readonly cursor?: string | null
 
     /**
-     * Filtra por restaurante; si se omite se listan todas las del usuario.
-     */
-    readonly restaurantId?: string | null
-
-    /**
      * false (defecto): solo no archivadas; true: solo archivadas.
      */
     readonly archived?: boolean
@@ -312,14 +301,14 @@ export class ConversationsApi extends BaseAPI {
     }
 
     /**
-     * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
+     * Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.
      * @summary Listar conversaciones del usuario
      * @param {ConversationsApiListConversationsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public listConversations(requestParameters: ConversationsApiListConversationsRequest = {}, options?: RawAxiosRequestConfig) {
-        return ConversationsApiFp(this.configuration).listConversations(requestParameters.limit, requestParameters.cursor, requestParameters.restaurantId, requestParameters.archived, options).then((request) => request(this.axios, this.basePath));
+        return ConversationsApiFp(this.configuration).listConversations(requestParameters.limit, requestParameters.cursor, requestParameters.archived, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

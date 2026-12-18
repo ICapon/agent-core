@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Agent Agent Core Agent API",
+    "title": "Agent Core Agent API",
     "description": "API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).",
     "version": "0.1.0"
   },
@@ -49,7 +49,7 @@
           "chat"
         ],
         "summary": "Enviar un mensaje al agente (streaming SSE)",
-        "description": "Guarda el mensaje del usuario, ejecuta el grafo del agente y responde con `text/event-stream`.\n\nEventos: `meta` (ids de la conversacion y del mensaje del usuario), `delta` (fragmentos de texto), `tool_call` (el asistente llama a una tool: `id`, `name`, `args`), `tool_result` (resultado resumido, enlazado por `id`; truncado a 2000 caracteres, nunca el resultado completo; `ok=false` si la tool fallo), `usage` (modelo, tokens y latencia del turno; solo si el proveedor los reporta), `done` (mensaje del asistente guardado) o `error` (reemplaza a `done` si el turno falla). `interrupt` se emite cuando el turno deja una propuesta de cambio pendiente de aprobacion (`proposal_id`, `kind`), justo antes de `done`; `title` lleva el titulo automatico. Un cliente debe ignorar los eventos que no conozca. Cada evento es un frame SSE `event: <nombre>\\ndata: <json>\\n\\n`; el JSON de `data` esta tipado en los schemas `ChatMetaEvent`, `ChatDeltaEvent`, `ChatToolCallEvent`, `ChatToolResultEvent`, `ChatInterruptEvent`, `ChatTitleEvent`, `ChatUsageEvent`, `ChatDoneEvent` y `ChatErrorEvent` (ver `x-sse-events`). Orden: `meta`, (`delta` | `tool_call` | `tool_result`)*, `usage`?, `title`?, y `done` o `error` siempre al final; `tool_call` siempre precede a su `tool_result`.\n\nPersistencia: el mensaje del asistente se guarda una vez al terminar el turno como partes tipadas en orden (`text`, `tool_call`, `tool_result`), junto con `model`, `input_tokens`, `output_tokens` y `latency_ms`. Si el stream se corta se guarda lo acumulado (incluidas las tool calls ya emitidas) con `status=interrupted`; si el turno falla, con `status=error`.\n\n`tenant_id` y `user_id` salen del JWT. Si `conversation_id` no pertenece al usuario responde 404.\n\nConcurrencia: solo hay un turno a la vez por conversacion. Si ya hay uno en curso responde 409 con el codigo de dominio `conversation_busy` (no se guarda nada); el lock se libera siempre al terminar el turno (fin, error o desconexion) y vence solo si el proceso cae. Si la conversacion se creo con otra version del grafo, el hilo del agente se reinicia desde el historial guardado y las propuestas pendientes de esa conversacion pasan a `expired` (se avisa con un `delta` al inicio del turno).\n\n`restaurant_id` (opcional) se valida contra el tenant del JWT consultando la App API: si no existe o es de otro tenant responde 404 y no se crea ni modifica nada. Una conversacion nueva guarda su `restaurant_id`; si una conversacion existente ya tiene otro restaurante responde 409; si se omite en una existente se reutiliza el de la conversacion. Si no se puede verificar el turno se rechaza (502 App API caida, 503 servicio de negocio sin configurar). `branch_id` (opcional, requiere `restaurant_id`) es la sucursal seleccionada en la app: se valida contra las sucursales del restaurante (404 `Sucursal no encontrada`) y el agente la usa por defecto en ese turno; no se guarda en la conversacion. Limite de uso: 429 con `Retry-After` si el usuario o su negocio superan los mensajes por minuto configurados.",
+        "description": "Guarda el mensaje del usuario, ejecuta el grafo del agente y responde con `text/event-stream`.\n\nEventos: `meta` (ids de la conversacion y del mensaje del usuario), `delta` (fragmentos de texto), `tool_call` (el asistente llama a una tool: `id`, `name`, `args`), `tool_result` (resultado resumido, enlazado por `id`; truncado a 2000 caracteres, nunca el resultado completo; `ok=false` si la tool fallo), `usage` (modelo, tokens y latencia del turno; solo si el proveedor los reporta), `done` (mensaje del asistente guardado) o `error` (reemplaza a `done` si el turno falla). `interrupt` se emite cuando el turno deja una propuesta de cambio pendiente de aprobacion (`proposal_id`, `kind`), justo antes de `done`; `title` lleva el titulo automatico. Un cliente debe ignorar los eventos que no conozca. Cada evento es un frame SSE `event: <nombre>\\ndata: <json>\\n\\n`; el JSON de `data` esta tipado en los schemas `ChatMetaEvent`, `ChatDeltaEvent`, `ChatToolCallEvent`, `ChatToolResultEvent`, `ChatInterruptEvent`, `ChatTitleEvent`, `ChatUsageEvent`, `ChatDoneEvent` y `ChatErrorEvent` (ver `x-sse-events`). Orden: `meta`, (`delta` | `tool_call` | `tool_result`)*, `usage`?, `title`?, y `done` o `error` siempre al final; `tool_call` siempre precede a su `tool_result`.\n\nPersistencia: el mensaje del asistente se guarda una vez al terminar el turno como partes tipadas en orden (`text`, `tool_call`, `tool_result`), junto con `model`, `input_tokens`, `output_tokens` y `latency_ms`. Si el stream se corta se guarda lo acumulado (incluidas las tool calls ya emitidas) con `status=interrupted`; si el turno falla, con `status=error`.\n\n`tenant_id` y `user_id` salen del JWT. Si `conversation_id` no pertenece al usuario responde 404.\n\nConcurrencia: solo hay un turno a la vez por conversacion. Si ya hay uno en curso responde 409 con el codigo de dominio `conversation_busy` (no se guarda nada); el lock se libera siempre al terminar el turno (fin, error o desconexion) y vence solo si el proceso cae. Si la conversacion se creo con otra version del grafo, el hilo del agente se reinicia desde el historial guardado y las propuestas pendientes de esa conversacion pasan a `expired` (se avisa con un `delta` al inicio del turno).\n\nLimite de uso: 429 con `Retry-After` si el usuario o su organizacion superan los mensajes por minuto configurados.",
         "operationId": "sendChatMessage",
         "requestBody": {
           "content": {
@@ -69,7 +69,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "event: meta\ndata: {\"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\", \"user_message_id\": \"b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90\", \"user_seq\": 1}\n\nevent: delta\ndata: {\"text\": \"Reviso el restaurante. \"}\n\nevent: tool_call\ndata: {\"type\": \"tool_call\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"get_restaurant\", \"args\": {\"restaurant_id\": \"9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44\"}}\n\nevent: tool_result\ndata: {\"type\": \"tool_result\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"get_restaurant\", \"ok\": true, \"summary\": \"Tacos El Gordo: 2 sucursales (Centro, Norte).\", \"ref\": null}\n\nevent: delta\ndata: {\"text\": \"Listo, preparo la propuesta.\"}\n\nevent: usage\ndata: {\"model\": \"claude-sonnet-5-5\", \"input_tokens\": 1834, \"output_tokens\": 212, \"latency_ms\": 2410}\n\nevent: done\ndata: {\"message_id\": \"c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18\", \"seq\": 2, \"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\"}\n\n",
+                "example": "event: meta\ndata: {\"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\", \"user_message_id\": \"b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90\", \"user_seq\": 1}\n\nevent: delta\ndata: {\"text\": \"Busco en tus documentos. \"}\n\nevent: tool_call\ndata: {\"type\": \"tool_call\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"search_documents\", \"args\": {\"query\": \"contrato de arrendamiento\"}}\n\nevent: tool_result\ndata: {\"type\": \"tool_result\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"search_documents\", \"ok\": true, \"summary\": \"2 fragmentos encontrados.\", \"ref\": null}\n\nevent: delta\ndata: {\"text\": \"Listo, preparo la propuesta.\"}\n\nevent: usage\ndata: {\"model\": \"claude-sonnet-5-5\", \"input_tokens\": 1834, \"output_tokens\": 212, \"latency_ms\": 2410}\n\nevent: done\ndata: {\"message_id\": \"c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18\", \"seq\": 2, \"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\"}\n\n",
                 "x-sse-events": {
                   "meta": {
                     "$ref": "#/components/schemas/ChatMetaEvent"
@@ -134,76 +134,27 @@
             }
           },
           "404": {
-            "description": "La conversacion no existe o es de otro tenant/usuario, o el `restaurant_id` no existe o es de otro tenant, o el `branch_id` no es una sucursal de ese restaurante.",
+            "description": "La conversacion no existe o es de otro tenant/usuario.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 },
-                "examples": {
-                  "conversation": {
-                    "value": {
-                      "detail": "Conversacion no encontrada"
-                    }
-                  },
-                  "restaurant": {
-                    "value": {
-                      "detail": "Restaurante no encontrado"
-                    }
-                  },
-                  "branch": {
-                    "value": {
-                      "detail": "Sucursal no encontrada"
-                    }
-                  }
+                "example": {
+                  "detail": "Conversacion no encontrada"
                 }
               }
             }
           },
           "409": {
-            "description": "La conversacion ya pertenece a otro restaurante que el `restaurant_id` enviado, o ya hay un turno en curso en la conversacion (codigo de dominio `conversation_busy`; reintenta al terminar).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                },
-                "examples": {
-                  "restaurant": {
-                    "value": {
-                      "detail": "La conversacion pertenece a otro restaurante; inicia una conversacion nueva"
-                    }
-                  },
-                  "conversation_busy": {
-                    "value": {
-                      "detail": "La conversacion tiene un turno en curso; espera a que termine e intenta de nuevo"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "No se pudo verificar el restaurante: la App API fallo.",
+            "description": "Ya hay un turno en curso en la conversacion (codigo de dominio `conversation_busy`; reintenta al terminar).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "No se pudo verificar el restaurante; intenta de nuevo mas tarde"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "No se puede verificar el restaurante: servicio de negocio no configurado.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                },
-                "example": {
-                  "detail": "No se puede verificar el restaurante: servicio de negocio no configurado"
+                  "detail": "La conversacion tiene un turno en curso; espera a que termine e intenta de nuevo"
                 }
               }
             }
@@ -227,7 +178,7 @@
           "conversations"
         ],
         "summary": "Listar conversaciones del usuario",
-        "description": "Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.",
+        "description": "Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.",
         "operationId": "listConversations",
         "parameters": [
           {
@@ -261,28 +212,6 @@
               "title": "Cursor"
             },
             "description": "`next_cursor` de la pagina anterior."
-          },
-          {
-            "name": "restaurant_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filtra por restaurante; si se omite se listan todas las del usuario.",
-              "examples": [
-                "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
-              ],
-              "title": "Restaurant Id"
-            },
-            "description": "Filtra por restaurante; si se omite se listan todas las del usuario."
           },
           {
             "name": "archived",
@@ -686,44 +615,10 @@
         "tags": [
           "memories"
         ],
-        "summary": "Listar memorias del negocio",
-        "description": "Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.\n\nSin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.",
+        "summary": "Listar memorias",
+        "description": "Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Nunca devuelve memorias de otro tenant ni borradas.",
         "operationId": "listMemories",
         "parameters": [
-          {
-            "name": "restaurant_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Solo las memorias que aplican a este restaurante.",
-              "examples": [
-                "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
-              ],
-              "title": "Restaurant Id"
-            },
-            "description": "Solo las memorias que aplican a este restaurante."
-          },
-          {
-            "name": "include_tenant",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Con `restaurant_id`: incluir tambien las de alcance tenant.",
-              "default": true,
-              "title": "Include Tenant"
-            },
-            "description": "Con `restaurant_id`: incluir tambien las de alcance tenant."
-          },
           {
             "name": "kind",
             "in": "query",
@@ -850,7 +745,7 @@
           "memories"
         ],
         "summary": "Crear una memoria",
-        "description": "Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).\n\nSin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.",
+        "description": "Guarda una regla, preferencia o hecho y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).\n\nEl contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de terceros (correos, telefonos). 409 si ya existe una memoria igual o si el tenant alcanzo su cuota.",
         "operationId": "createMemory",
         "requestBody": {
           "required": true,
@@ -886,32 +781,19 @@
               }
             }
           },
-          "404": {
-            "description": "El `restaurant_id` no existe o es de otro tenant.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "Restaurante no encontrado"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
           "409": {
-            "description": "Ya existe una memoria con el mismo contenido en el mismo alcance, o se alcanzo la cuota de memorias del tenant.",
+            "description": "Ya existe una memoria con el mismo contenido, o se alcanzo la cuota de memorias del tenant.",
             "content": {
               "application/json": {
                 "examples": {
                   "duplicate": {
                     "value": {
-                      "detail": "Ya existe una memoria con ese contenido en este alcance"
+                      "detail": "Ya existe una memoria con ese contenido"
                     }
                   },
                   "quota": {
                     "value": {
-                      "detail": "Se alcanzo el limite de memorias de este negocio; borra alguna antes de guardar otra"
+                      "detail": "Se alcanzo el limite de memorias de esta organizacion; borra alguna antes de guardar otra"
                     }
                   }
                 },
@@ -945,20 +827,11 @@
             }
           },
           "502": {
-            "description": "No se pudo verificar el restaurante (App API) o fallo el proveedor de embeddings.",
+            "description": "El proveedor de embeddings fallo.",
             "content": {
               "application/json": {
-                "examples": {
-                  "restaurant": {
-                    "value": {
-                      "detail": "No se pudo verificar el restaurante; intenta de nuevo mas tarde"
-                    }
-                  },
-                  "embedding": {
-                    "value": {
-                      "detail": "No se pudo calcular el embedding; intenta de nuevo mas tarde"
-                    }
-                  }
+                "example": {
+                  "detail": "No se pudo calcular el embedding; intenta de nuevo mas tarde"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -967,20 +840,11 @@
             }
           },
           "503": {
-            "description": "Servicio de negocio o proveedor de embeddings no configurado.",
+            "description": "No hay proveedor de embeddings configurado.",
             "content": {
               "application/json": {
-                "examples": {
-                  "restaurant": {
-                    "value": {
-                      "detail": "No se puede verificar el restaurante: servicio de negocio no configurado"
-                    }
-                  },
-                  "embedding": {
-                    "value": {
-                      "detail": "Memoria no disponible: proveedor de embeddings no configurado"
-                    }
-                  }
+                "example": {
+                  "detail": "Memoria no disponible: proveedor de embeddings no configurado"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -997,7 +861,7 @@
           "memories"
         ],
         "summary": "Editar una memoria",
-        "description": "Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.",
+        "description": "Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). Mismas reglas de contenido que al crear.",
         "operationId": "updateMemory",
         "parameters": [
           {
@@ -1059,18 +923,18 @@
             }
           },
           "409": {
-            "description": "Ya existe una memoria con el mismo contenido en el mismo alcance, o se alcanzo la cuota de memorias del tenant.",
+            "description": "Ya existe una memoria con el mismo contenido, o se alcanzo la cuota de memorias del tenant.",
             "content": {
               "application/json": {
                 "examples": {
                   "duplicate": {
                     "value": {
-                      "detail": "Ya existe una memoria con ese contenido en este alcance"
+                      "detail": "Ya existe una memoria con ese contenido"
                     }
                   },
                   "quota": {
                     "value": {
-                      "detail": "Se alcanzo el limite de memorias de este negocio; borra alguna antes de guardar otra"
+                      "detail": "Se alcanzo el limite de memorias de esta organizacion; borra alguna antes de guardar otra"
                     }
                   }
                 },
@@ -1199,7 +1063,7 @@
           "proposals"
         ],
         "summary": "Listar propuestas de cambio",
-        "description": "Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.",
+        "description": "Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.",
         "operationId": "listProposals",
         "parameters": [
           {
@@ -1227,25 +1091,6 @@
               "title": "Status"
             },
             "description": "Filtra por estado."
-          },
-          {
-            "name": "restaurant_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filtra por restaurante.",
-              "title": "Restaurant Id"
-            },
-            "description": "Filtra por restaurante."
           },
           {
             "name": "conversation_id",
@@ -1371,7 +1216,7 @@
           "proposals"
         ],
         "summary": "Obtener una propuesta de cambio",
-        "description": "Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.",
+        "description": "Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.",
         "operationId": "getProposal",
         "parameters": [
           {
@@ -1441,7 +1286,7 @@
           "proposals"
         ],
         "summary": "Aprobar una propuesta de cambio",
-        "description": "Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.",
+        "description": "Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con `publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.",
         "operationId": "approveProposal",
         "parameters": [
           {
@@ -1753,7 +1598,7 @@
             "title": "Message",
             "description": "Mensaje del usuario.",
             "examples": [
-              "Sube 10% las hamburguesas"
+              "Busca en mis documentos el contrato de arrendamiento"
             ]
           },
           "conversation_id": {
@@ -1771,38 +1616,6 @@
             "examples": [
               "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10"
             ]
-          },
-          "restaurant_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Restaurant Id",
-            "description": "Restaurante sobre el que opera el agente. tenant_id y user_id salen del JWT, nunca del body. Se valida contra el tenant del JWT (404 si no existe o es de otro tenant; 409 si la conversacion ya es de otro restaurante). Si se omite en una conversacion existente se usa el restaurante de la conversacion.",
-            "examples": [
-              "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
-            ]
-          },
-          "branch_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Branch Id",
-            "description": "Sucursal activa del turno (opcional; requiere `restaurant_id`). Se valida contra las sucursales del restaurante (404 si no pertenece). Es solo el valor por defecto del turno: el agente la usa cuando el usuario no nombra otra sucursal; sin ella opera sobre todas. No se guarda en la conversacion.",
-            "examples": [
-              "5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03"
-            ]
           }
         },
         "type": "object",
@@ -1812,17 +1625,11 @@
         "title": "ChatIn",
         "examples": [
           {
-            "message": "Sube 10% las hamburguesas",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
-          },
-          {
-            "branch_id": "5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03",
-            "message": "Cierra hoy a las 6pm",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+            "message": "Busca en mis documentos el contrato de arrendamiento"
           },
           {
             "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
-            "message": "Y las bebidas?"
+            "message": "Y cuando vence?"
           }
         ]
       },
@@ -1853,19 +1660,6 @@
             ],
             "title": "Title Source",
             "description": "`auto`: generado por el agente; `user`: lo puso el usuario (no se sobrescribe)."
-          },
-          "restaurant_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Restaurant Id",
-            "description": "Restaurante de la conversacion; null en conversaciones anteriores a F7 o creadas sin restaurante."
           },
           "archived_at": {
             "anyOf": [
@@ -1904,8 +1698,7 @@
           {
             "created_at": "2026-11-25T10:00:00Z",
             "id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-            "title": "Sube 10% las hamburguesas",
+            "title": "Busca en mis documentos el contrato",
             "title_source": "auto",
             "updated_at": "2026-11-25T10:02:31Z"
           }
@@ -1945,8 +1738,7 @@
               {
                 "created_at": "2026-11-25T10:00:00Z",
                 "id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
-                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                "title": "Sube 10% las hamburguesas",
+                "title": "Busca en mis documentos el contrato",
                 "title_source": "auto",
                 "updated_at": "2026-11-25T10:02:31Z"
               }
@@ -1988,7 +1780,7 @@
         "title": "ConversationPatch",
         "examples": [
           {
-            "title": "Precios de hamburguesas"
+            "title": "Contrato de arrendamiento"
           },
           {
             "archived": true
@@ -2031,7 +1823,7 @@
             "maxLength": 500,
             "minLength": 1,
             "title": "Content",
-            "description": "Regla, preferencia o hecho del negocio. Sin datos personales de clientes."
+            "description": "Regla, preferencia o hecho. Sin datos personales de terceros."
           },
           "kind": {
             "type": "string",
@@ -2043,19 +1835,6 @@
             "title": "Kind",
             "description": "Tipo de memoria.",
             "default": "rule"
-          },
-          "restaurant_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Restaurant Id",
-            "description": "Restaurante al que aplica (se valida contra el tenant del JWT). Si se omite, aplica a todo el negocio."
           }
         },
         "type": "object",
@@ -2065,12 +1844,11 @@
         "title": "MemoryCreate",
         "examples": [
           {
-            "content": "Nunca subas el precio de las bebidas",
-            "kind": "rule",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+            "content": "Responde siempre en tono formal",
+            "kind": "rule"
           },
           {
-            "content": "Preferimos promociones los martes",
+            "content": "Prefiero resumenes con vinetas",
             "kind": "preference"
           }
         ]
@@ -2090,34 +1868,12 @@
               "fact"
             ],
             "title": "Kind",
-            "description": "rule (regla), preference (preferencia) o fact (hecho del negocio)."
+            "description": "rule (regla), preference (preferencia) o fact (hecho)."
           },
           "content": {
             "type": "string",
             "title": "Content",
             "description": "Texto en lenguaje natural."
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "tenant",
-              "restaurant"
-            ],
-            "title": "Scope",
-            "description": "tenant: aplica a todo el negocio; restaurant: solo a `restaurant_id`."
-          },
-          "restaurant_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Restaurant Id",
-            "description": "Restaurante de la memoria; null si el alcance es tenant."
           },
           "embedding_model": {
             "type": "string",
@@ -2159,8 +1915,6 @@
           "id",
           "kind",
           "content",
-          "scope",
-          "restaurant_id",
           "embedding_model",
           "source_message_id",
           "created_by",
@@ -2170,14 +1924,12 @@
         "title": "MemoryOut",
         "examples": [
           {
-            "content": "Nunca subas el precio de las bebidas",
+            "content": "Responde siempre en tono formal",
             "created_at": "2026-11-27T10:00:00Z",
             "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
             "embedding_model": "text-embedding-3-small",
             "id": "8d3f6b2a-4c1e-4f7a-9b0d-2e5c7a1f3b64",
             "kind": "rule",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-            "scope": "restaurant",
             "source_message_id": "b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90",
             "updated_at": "2026-11-27T10:00:00Z"
           }
@@ -2216,14 +1968,12 @@
           {
             "items": [
               {
-                "content": "Nunca subas el precio de las bebidas",
+                "content": "Responde siempre en tono formal",
                 "created_at": "2026-11-27T10:00:00Z",
                 "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
                 "embedding_model": "text-embedding-3-small",
                 "id": "8d3f6b2a-4c1e-4f7a-9b0d-2e5c7a1f3b64",
                 "kind": "rule",
-                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                "scope": "restaurant",
                 "updated_at": "2026-11-27T10:00:00Z"
               }
             ]
@@ -2268,7 +2018,7 @@
         "title": "MemoryPatch",
         "examples": [
           {
-            "content": "Nunca subas el precio de las bebidas ni de los postres"
+            "content": "Responde siempre en tono formal y breve"
           },
           {
             "kind": "fact"
@@ -2292,7 +2042,7 @@
         "title": "MessageEdit",
         "examples": [
           {
-            "text": "Sube 15% las hamburguesas"
+            "text": "Busca el contrato de arrendamiento"
           }
         ]
       },
@@ -2533,7 +2283,7 @@
         "description": "Body opcional de approve/reject.",
         "examples": [
           {
-            "note": "Ok para Nochebuena"
+            "note": "Ok, publicalo"
           }
         ]
       },
@@ -2546,16 +2296,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "holiday_hours",
-              "closure",
-              "price_change",
-              "pause",
-              "meta_post",
-              "meta_comment_reply"
-            ],
             "title": "Kind",
-            "description": "Tipo de cambio propuesto."
+            "description": "Tipo de propuesta registrado en el agente (p. ej. `meta_post`)."
           },
           "status": {
             "type": "string",
@@ -2568,13 +2310,7 @@
               "error"
             ],
             "title": "Status",
-            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (la plataforma confirmo el cambio al releerla), error (aprobada pero la plataforma no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
-          },
-          "restaurant_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Restaurant Id",
-            "description": "Restaurante al que aplica el cambio."
+            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (el destino confirmo el cambio), error (aprobada pero el destino no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
           },
           "conversation_id": {
             "anyOf": [
@@ -2598,7 +2334,7 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Before",
-            "description": "Estado actual del negocio (leido de la App API al proponer)."
+            "description": "Estado de contexto al proponer (p. ej. canal y pagina)."
           },
           "after": {
             "additionalProperties": true,
@@ -2660,7 +2396,7 @@
               }
             ],
             "title": "Applied At",
-            "description": "Cuando se aplico en la plataforma (solo `applied`)."
+            "description": "Cuando se aplico (solo `applied`)."
           },
           "apply_result": {
             "anyOf": [
@@ -2673,7 +2409,7 @@
               }
             ],
             "title": "Apply Result",
-            "description": "Resultado por producto al aplicar (`results[].status`: applied, stale, failed...)."
+            "description": "Resultado al aplicar (`results[].status`: applied, error, unsupported...)."
           },
           "expires_at": {
             "type": "string",
@@ -2702,7 +2438,6 @@
           "id",
           "kind",
           "status",
-          "restaurant_id",
           "conversation_id",
           "summary",
           "before",
@@ -2720,34 +2455,13 @@
         "examples": [
           {
             "after": {
-              "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-              "closed": false,
-              "closes": "15:00",
-              "date": "2026-12-24",
-              "note": "Nochebuena",
-              "opens": "10:00",
-              "timezone": "America/Mexico_City"
+              "channel": "facebook_page",
+              "message": "Hola a todos, esta semana ...",
+              "page_name": "Mi Pagina"
             },
             "before": {
-              "branches": [
-                {
-                  "hours": {
-                    "mon": [
-                      [
-                        "09:00",
-                        "22:00"
-                      ]
-                    ]
-                  },
-                  "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-                  "name": "Centro"
-                }
-              ],
-              "restaurant": {
-                "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                "name": "Tacos El Gordo",
-                "timezone": "America/Mexico_City"
-              }
+              "channel": "facebook_page",
+              "page_name": "Mi Pagina"
             },
             "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
             "conversation_resumed": true,
@@ -2756,10 +2470,9 @@
             "decided_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
             "expires_at": "2026-11-28T10:00:00Z",
             "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
-            "kind": "holiday_hours",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "kind": "meta_post",
             "status": "approved",
-            "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+            "summary": "Publicar en Facebook (Mi Pagina): Hola a todos, esta semana ...",
             "updated_at": "2026-11-27T10:00:00Z"
           }
         ]
@@ -2773,16 +2486,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "holiday_hours",
-              "closure",
-              "price_change",
-              "pause",
-              "meta_post",
-              "meta_comment_reply"
-            ],
             "title": "Kind",
-            "description": "Tipo de cambio propuesto."
+            "description": "Tipo de propuesta registrado en el agente (p. ej. `meta_post`)."
           },
           "status": {
             "type": "string",
@@ -2795,13 +2500,7 @@
               "error"
             ],
             "title": "Status",
-            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (la plataforma confirmo el cambio al releerla), error (aprobada pero la plataforma no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
-          },
-          "restaurant_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Restaurant Id",
-            "description": "Restaurante al que aplica el cambio."
+            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (el destino confirmo el cambio), error (aprobada pero el destino no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
           },
           "conversation_id": {
             "anyOf": [
@@ -2825,7 +2524,7 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Before",
-            "description": "Estado actual del negocio (leido de la App API al proponer)."
+            "description": "Estado de contexto al proponer (p. ej. canal y pagina)."
           },
           "after": {
             "additionalProperties": true,
@@ -2887,7 +2586,7 @@
               }
             ],
             "title": "Applied At",
-            "description": "Cuando se aplico en la plataforma (solo `applied`)."
+            "description": "Cuando se aplico (solo `applied`)."
           },
           "apply_result": {
             "anyOf": [
@@ -2900,7 +2599,7 @@
               }
             ],
             "title": "Apply Result",
-            "description": "Resultado por producto al aplicar (`results[].status`: applied, stale, failed...)."
+            "description": "Resultado al aplicar (`results[].status`: applied, error, unsupported...)."
           },
           "expires_at": {
             "type": "string",
@@ -2924,7 +2623,6 @@
           "id",
           "kind",
           "status",
-          "restaurant_id",
           "conversation_id",
           "summary",
           "before",
@@ -2941,44 +2639,22 @@
         "examples": [
           {
             "after": {
-              "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-              "closed": false,
-              "closes": "15:00",
-              "date": "2026-12-24",
-              "note": "Nochebuena",
-              "opens": "10:00",
-              "timezone": "America/Mexico_City"
+              "channel": "facebook_page",
+              "message": "Hola a todos, esta semana ...",
+              "page_name": "Mi Pagina"
             },
             "before": {
-              "branches": [
-                {
-                  "hours": {
-                    "mon": [
-                      [
-                        "09:00",
-                        "22:00"
-                      ]
-                    ]
-                  },
-                  "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-                  "name": "Centro"
-                }
-              ],
-              "restaurant": {
-                "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                "name": "Tacos El Gordo",
-                "timezone": "America/Mexico_City"
-              }
+              "channel": "facebook_page",
+              "page_name": "Mi Pagina"
             },
             "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
             "created_at": "2026-11-27T10:00:00Z",
             "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
             "expires_at": "2026-11-28T10:00:00Z",
             "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
-            "kind": "holiday_hours",
-            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "kind": "meta_post",
             "status": "pending",
-            "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+            "summary": "Publicar en Facebook (Mi Pagina): Hola a todos, esta semana ...",
             "updated_at": "2026-11-27T10:00:00Z"
           }
         ]
@@ -3016,44 +2692,22 @@
             "items": [
               {
                 "after": {
-                  "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-                  "closed": false,
-                  "closes": "15:00",
-                  "date": "2026-12-24",
-                  "note": "Nochebuena",
-                  "opens": "10:00",
-                  "timezone": "America/Mexico_City"
+                  "channel": "facebook_page",
+                  "message": "Hola a todos, esta semana ...",
+                  "page_name": "Mi Pagina"
                 },
                 "before": {
-                  "branches": [
-                    {
-                      "hours": {
-                        "mon": [
-                          [
-                            "09:00",
-                            "22:00"
-                          ]
-                        ]
-                      },
-                      "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
-                      "name": "Centro"
-                    }
-                  ],
-                  "restaurant": {
-                    "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                    "name": "Tacos El Gordo",
-                    "timezone": "America/Mexico_City"
-                  }
+                  "channel": "facebook_page",
+                  "page_name": "Mi Pagina"
                 },
                 "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
                 "created_at": "2026-11-27T10:00:00Z",
                 "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
                 "expires_at": "2026-11-28T10:00:00Z",
                 "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
-                "kind": "holiday_hours",
-                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "kind": "meta_post",
                 "status": "pending",
-                "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+                "summary": "Publicar en Facebook (Mi Pagina): Hola a todos, esta semana ...",
                 "updated_at": "2026-11-27T10:00:00Z"
               }
             ]
@@ -3135,7 +2789,7 @@
             "title": "Name",
             "description": "Nombre de la tool.",
             "examples": [
-              "get_restaurant"
+              "search_documents"
             ]
           },
           "args": {
@@ -3157,10 +2811,10 @@
         "examples": [
           {
             "args": {
-              "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+              "query": "contrato de arrendamiento"
             },
             "id": "toolu_01A09q90qw90lq917835lq9",
-            "name": "get_restaurant",
+            "name": "search_documents",
             "type": "tool_call"
           }
         ]
@@ -3227,9 +2881,9 @@
         "examples": [
           {
             "id": "toolu_01A09q90qw90lq917835lq9",
-            "name": "get_restaurant",
+            "name": "search_documents",
             "ok": true,
-            "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte), zona horaria America/Mexico_City.",
+            "summary": "2 fragmentos encontrados.",
             "type": "tool_result"
           }
         ]
@@ -3399,10 +3053,10 @@
         "examples": [
           {
             "args": {
-              "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+              "query": "contrato de arrendamiento"
             },
             "id": "toolu_01A09q90qw90lq917835lq9",
-            "name": "get_restaurant",
+            "name": "search_documents",
             "type": "tool_call"
           }
         ],
@@ -3421,7 +3075,7 @@
           "name": {
             "description": "Nombre de la tool.",
             "examples": [
-              "get_restaurant"
+              "search_documents"
             ],
             "title": "Name",
             "type": "string"
@@ -3447,10 +3101,10 @@
         "examples": [
           {
             "id": "toolu_01A09q90qw90lq917835lq9",
-            "name": "get_restaurant",
+            "name": "search_documents",
             "ok": true,
             "ref": null,
-            "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte).",
+            "summary": "2 fragmentos encontrados.",
             "type": "tool_result"
           }
         ],
@@ -3554,7 +3208,7 @@
         "examples": [
           {
             "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
-            "title": "Precios de hamburguesas"
+            "title": "Contrato de arrendamiento"
           }
         ],
         "properties": {
@@ -3670,7 +3324,7 @@
     },
     {
       "name": "memories",
-      "description": "Memoria larga del negocio (reglas, preferencias y hechos) por tenant y restaurante"
+      "description": "Memoria larga (reglas, preferencias y hechos) por tenant"
     },
     {
       "name": "proposals",

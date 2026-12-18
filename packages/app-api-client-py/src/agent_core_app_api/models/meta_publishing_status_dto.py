@@ -15,7 +15,7 @@ class MetaPublishingStatusDto:
     Attributes:
         can_publish (bool): Si ya se puede publicar en la Pagina: conectado, con el permiso `pages_manage_posts` y con
             una Pagina seleccionada. Example: True.
-        page_name (None | str): Nombre de la Pagina seleccionada. Example: Hijos de la Birria TRC.
+        page_name (None | str): Nombre de la Pagina seleccionada. Example: Acme Corp.
         reason (None | str): Por que no se puede publicar (para decirselo al usuario); `null` si se puede.
         can_reply (bool): Si ya se pueden responder comentarios como la Pagina: conectado, con el permiso
             `pages_manage_engagement` y con una Pagina seleccionada. Example: True.

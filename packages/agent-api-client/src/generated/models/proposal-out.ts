@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -19,17 +19,13 @@
 export interface ProposalOut {
     'id': string;
     /**
-     * Tipo de cambio propuesto.
+     * Tipo de propuesta registrado en el agente (p. ej. `meta_post`).
      */
-    'kind': ProposalOutKindEnum;
+    'kind': string;
     /**
-     * pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (la plataforma confirmo el cambio al releerla), error (aprobada pero la plataforma no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo).
+     * pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (el destino confirmo el cambio), error (aprobada pero el destino no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo).
      */
     'status': ProposalOutStatusEnum;
-    /**
-     * Restaurante al que aplica el cambio.
-     */
-    'restaurant_id': string;
     /**
      * Conversacion que origino la propuesta.
      */
@@ -39,7 +35,7 @@ export interface ProposalOut {
      */
     'summary': string;
     /**
-     * Estado actual del negocio (leido de la App API al proponer).
+     * Estado de contexto al proponer (p. ej. canal y pagina).
      */
     'before': { [key: string]: any; };
     /**
@@ -60,11 +56,11 @@ export interface ProposalOut {
      */
     'decision_note': string | null;
     /**
-     * Cuando se aplico en la plataforma (solo `applied`).
+     * Cuando se aplico (solo `applied`).
      */
     'applied_at'?: string | null;
     /**
-     * Resultado por producto al aplicar (`results[].status`: applied, stale, failed...).
+     * Resultado al aplicar (`results[].status`: applied, error, unsupported...).
      */
     'apply_result'?: { [key: string]: any; } | null;
     /**
@@ -75,14 +71,6 @@ export interface ProposalOut {
     'updated_at': string;
 }
 
-export enum ProposalOutKindEnum {
-    HolidayHours = 'holiday_hours',
-    Closure = 'closure',
-    PriceChange = 'price_change',
-    Pause = 'pause',
-    MetaPost = 'meta_post',
-    MetaCommentReply = 'meta_comment_reply'
-}
 export enum ProposalOutStatusEnum {
     Pending = 'pending',
     Approved = 'approved',

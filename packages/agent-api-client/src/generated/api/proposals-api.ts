@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -43,7 +43,7 @@ import type { ProposalPage } from '../models/index.js';
 export const ProposalsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
+         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con `publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
          * @summary Aprobar una propuesta de cambio
          * @param {string} proposalId 
          * @param {ProposalDecisionIn | null} [proposalDecisionIn] 
@@ -80,7 +80,7 @@ export const ProposalsApiAxiosParamCreator = function (configuration?: Configura
             };
         },
         /**
-         * Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
+         * Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
          * @summary Obtener una propuesta de cambio
          * @param {string} proposalId 
          * @param {*} [options] Override http request option.
@@ -114,17 +114,16 @@ export const ProposalsApiAxiosParamCreator = function (configuration?: Configura
             };
         },
         /**
-         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
+         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
          * @summary Listar propuestas de cambio
          * @param {ListProposalsStatusEnum} [status] Filtra por estado.
-         * @param {string | null} [restaurantId] Filtra por restaurante.
          * @param {string | null} [conversationId] Filtra por conversacion de origen.
          * @param {number} [limit] Tamano de pagina (1-100).
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listProposals: async (status?: ListProposalsStatusEnum, restaurantId?: string | null, conversationId?: string | null, limit?: number, cursor?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listProposals: async (status?: ListProposalsStatusEnum, conversationId?: string | null, limit?: number, cursor?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/agent/v1/proposals`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -139,10 +138,6 @@ export const ProposalsApiAxiosParamCreator = function (configuration?: Configura
 
             if (status !== undefined) {
                 localVarQueryParameter['status'] = status;
-            }
-
-            if (restaurantId !== undefined) {
-                localVarQueryParameter['restaurant_id'] = restaurantId;
             }
 
             if (conversationId !== undefined) {
@@ -215,7 +210,7 @@ export const ProposalsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ProposalsApiAxiosParamCreator(configuration)
     return {
         /**
-         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
+         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con `publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
          * @summary Aprobar una propuesta de cambio
          * @param {string} proposalId 
          * @param {ProposalDecisionIn | null} [proposalDecisionIn] 
@@ -229,7 +224,7 @@ export const ProposalsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
+         * Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
          * @summary Obtener una propuesta de cambio
          * @param {string} proposalId 
          * @param {*} [options] Override http request option.
@@ -242,18 +237,17 @@ export const ProposalsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
+         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
          * @summary Listar propuestas de cambio
          * @param {ListProposalsStatusEnum} [status] Filtra por estado.
-         * @param {string | null} [restaurantId] Filtra por restaurante.
          * @param {string | null} [conversationId] Filtra por conversacion de origen.
          * @param {number} [limit] Tamano de pagina (1-100).
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listProposals(status?: ListProposalsStatusEnum, restaurantId?: string | null, conversationId?: string | null, limit?: number, cursor?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProposalPage>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listProposals(status, restaurantId, conversationId, limit, cursor, options);
+        async listProposals(status?: ListProposalsStatusEnum, conversationId?: string | null, limit?: number, cursor?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ProposalPage>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listProposals(status, conversationId, limit, cursor, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ProposalsApi.listProposals']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -282,7 +276,7 @@ export const ProposalsApiFactory = function (configuration?: Configuration, base
     const localVarFp = ProposalsApiFp(configuration)
     return {
         /**
-         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
+         * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con `publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
          * @summary Aprobar una propuesta de cambio
          * @param {ProposalsApiApproveProposalRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -292,7 +286,7 @@ export const ProposalsApiFactory = function (configuration?: Configuration, base
             return localVarFp.approveProposal(requestParameters.proposalId, requestParameters.proposalDecisionIn, options).then((request) => request(axios, basePath));
         },
         /**
-         * Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
+         * Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
          * @summary Obtener una propuesta de cambio
          * @param {ProposalsApiGetProposalRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -302,14 +296,14 @@ export const ProposalsApiFactory = function (configuration?: Configuration, base
             return localVarFp.getProposal(requestParameters.proposalId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
+         * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
          * @summary Listar propuestas de cambio
          * @param {ProposalsApiListProposalsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         listProposals(requestParameters: ProposalsApiListProposalsRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<ProposalPage> {
-            return localVarFp.listProposals(requestParameters.status, requestParameters.restaurantId, requestParameters.conversationId, requestParameters.limit, requestParameters.cursor, options).then((request) => request(axios, basePath));
+            return localVarFp.listProposals(requestParameters.status, requestParameters.conversationId, requestParameters.limit, requestParameters.cursor, options).then((request) => request(axios, basePath));
         },
         /**
          * Marca la propuesta `pending` como `rejected` (decision atomica, una sola vez) y reanuda el grafo para que el asistente lo comunique; no se hace ningun cambio. Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
@@ -350,11 +344,6 @@ export interface ProposalsApiListProposalsRequest {
     readonly status?: ListProposalsStatusEnum
 
     /**
-     * Filtra por restaurante.
-     */
-    readonly restaurantId?: string | null
-
-    /**
      * Filtra por conversacion de origen.
      */
     readonly conversationId?: string | null
@@ -384,7 +373,7 @@ export interface ProposalsApiRejectProposalRequest {
  */
 export class ProposalsApi extends BaseAPI {
     /**
-     * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
+     * Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con `publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.
      * @summary Aprobar una propuesta de cambio
      * @param {ProposalsApiApproveProposalRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -395,7 +384,7 @@ export class ProposalsApi extends BaseAPI {
     }
 
     /**
-     * Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
+     * Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.
      * @summary Obtener una propuesta de cambio
      * @param {ProposalsApiGetProposalRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -406,14 +395,14 @@ export class ProposalsApi extends BaseAPI {
     }
 
     /**
-     * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
+     * Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.
      * @summary Listar propuestas de cambio
      * @param {ProposalsApiListProposalsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public listProposals(requestParameters: ProposalsApiListProposalsRequest = {}, options?: RawAxiosRequestConfig) {
-        return ProposalsApiFp(this.configuration).listProposals(requestParameters.status, requestParameters.restaurantId, requestParameters.conversationId, requestParameters.limit, requestParameters.cursor, options).then((request) => request(this.axios, this.basePath));
+        return ProposalsApiFp(this.configuration).listProposals(requestParameters.status, requestParameters.conversationId, requestParameters.limit, requestParameters.cursor, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

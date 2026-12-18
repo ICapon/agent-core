@@ -16,7 +16,6 @@ from ...types import Response
 
 def _get_kwargs(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     body: ApplyMetaCommentReplyDto,
 ) -> dict[str, Any]:
@@ -24,9 +23,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/comments/reply".format(
+        "url": "/internal/tenants/{tenant_id}/integrations/meta/comments/reply".format(
             tenant_id=quote(str(tenant_id), safe=""),
-            restaurant_id=quote(str(restaurant_id), safe=""),
         ),
     }
 
@@ -92,7 +90,6 @@ def _build_response(
 
 def sync_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaCommentReplyDto,
@@ -101,19 +98,18 @@ def sync_detailed(
 ]:
     """Responder, como la Pagina de Facebook, a un comentario (respuesta aprobada)
 
-     Publica en Facebook, como la Pagina seleccionada del restaurante, una respuesta que una persona YA
+     Publica en Facebook, como la Pagina seleccionada del cliente, una respuesta que una persona YA
     aprobo a un comentario (`comment_id`, el `id` de `listMetaPostComments`). Requiere el permiso
     `pages_manage_engagement`. Responde 200 con `status`: `applied` (publicada; `external_comment_id` es
     el id que devolvio Meta), `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error`
     (Meta fallo o el resultado es incierto). Es idempotente por `proposal_id`: repetirlo no responde dos
     veces. Un intento previo sin confirmar devuelve `error` pidiendo revisar el comentario. Meta rechaza
     (`error`) un comentario que no sea de un post de la Pagina, porque el token es de esa Pagina.
-    Registra la accion en auditoria. Si el restaurante es de otro tenant responde 404. Requiere el
-    header `X-Service-Token`. Uso interno (agente -> App API).
+    Registra la accion en auditoria. Si el tenant no existe responde 404. Requiere el header `X-Service-
+    Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaCommentReplyDto):
 
     Raises:
@@ -126,7 +122,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         body=body,
     )
 
@@ -139,7 +134,6 @@ def sync_detailed(
 
 def sync(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaCommentReplyDto,
@@ -151,19 +145,18 @@ def sync(
 ):
     """Responder, como la Pagina de Facebook, a un comentario (respuesta aprobada)
 
-     Publica en Facebook, como la Pagina seleccionada del restaurante, una respuesta que una persona YA
+     Publica en Facebook, como la Pagina seleccionada del cliente, una respuesta que una persona YA
     aprobo a un comentario (`comment_id`, el `id` de `listMetaPostComments`). Requiere el permiso
     `pages_manage_engagement`. Responde 200 con `status`: `applied` (publicada; `external_comment_id` es
     el id que devolvio Meta), `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error`
     (Meta fallo o el resultado es incierto). Es idempotente por `proposal_id`: repetirlo no responde dos
     veces. Un intento previo sin confirmar devuelve `error` pidiendo revisar el comentario. Meta rechaza
     (`error`) un comentario que no sea de un post de la Pagina, porque el token es de esa Pagina.
-    Registra la accion en auditoria. Si el restaurante es de otro tenant responde 404. Requiere el
-    header `X-Service-Token`. Uso interno (agente -> App API).
+    Registra la accion en auditoria. Si el tenant no existe responde 404. Requiere el header `X-Service-
+    Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaCommentReplyDto):
 
     Raises:
@@ -176,7 +169,6 @@ def sync(
 
     return sync_detailed(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         client=client,
         body=body,
     ).parsed
@@ -184,7 +176,6 @@ def sync(
 
 async def asyncio_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaCommentReplyDto,
@@ -193,19 +184,18 @@ async def asyncio_detailed(
 ]:
     """Responder, como la Pagina de Facebook, a un comentario (respuesta aprobada)
 
-     Publica en Facebook, como la Pagina seleccionada del restaurante, una respuesta que una persona YA
+     Publica en Facebook, como la Pagina seleccionada del cliente, una respuesta que una persona YA
     aprobo a un comentario (`comment_id`, el `id` de `listMetaPostComments`). Requiere el permiso
     `pages_manage_engagement`. Responde 200 con `status`: `applied` (publicada; `external_comment_id` es
     el id que devolvio Meta), `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error`
     (Meta fallo o el resultado es incierto). Es idempotente por `proposal_id`: repetirlo no responde dos
     veces. Un intento previo sin confirmar devuelve `error` pidiendo revisar el comentario. Meta rechaza
     (`error`) un comentario que no sea de un post de la Pagina, porque el token es de esa Pagina.
-    Registra la accion en auditoria. Si el restaurante es de otro tenant responde 404. Requiere el
-    header `X-Service-Token`. Uso interno (agente -> App API).
+    Registra la accion en auditoria. Si el tenant no existe responde 404. Requiere el header `X-Service-
+    Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaCommentReplyDto):
 
     Raises:
@@ -218,7 +208,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         body=body,
     )
 
@@ -229,7 +218,6 @@ async def asyncio_detailed(
 
 async def asyncio(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaCommentReplyDto,
@@ -241,19 +229,18 @@ async def asyncio(
 ):
     """Responder, como la Pagina de Facebook, a un comentario (respuesta aprobada)
 
-     Publica en Facebook, como la Pagina seleccionada del restaurante, una respuesta que una persona YA
+     Publica en Facebook, como la Pagina seleccionada del cliente, una respuesta que una persona YA
     aprobo a un comentario (`comment_id`, el `id` de `listMetaPostComments`). Requiere el permiso
     `pages_manage_engagement`. Responde 200 con `status`: `applied` (publicada; `external_comment_id` es
     el id que devolvio Meta), `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error`
     (Meta fallo o el resultado es incierto). Es idempotente por `proposal_id`: repetirlo no responde dos
     veces. Un intento previo sin confirmar devuelve `error` pidiendo revisar el comentario. Meta rechaza
     (`error`) un comentario que no sea de un post de la Pagina, porque el token es de esa Pagina.
-    Registra la accion en auditoria. Si el restaurante es de otro tenant responde 404. Requiere el
-    header `X-Service-Token`. Uso interno (agente -> App API).
+    Registra la accion en auditoria. Si el tenant no existe responde 404. Requiere el header `X-Service-
+    Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaCommentReplyDto):
 
     Raises:
@@ -267,7 +254,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             client=client,
             body=body,
         )

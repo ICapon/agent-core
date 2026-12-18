@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -43,7 +43,7 @@ import type { MemoryPatch } from '../models/index.js';
 export const MemoriesApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  Sin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.
+         * Guarda una regla, preferencia o hecho y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de terceros (correos, telefonos). 409 si ya existe una memoria igual o si el tenant alcanzo su cuota.
          * @summary Crear una memoria
          * @param {MemoryCreate} memoryCreate 
          * @param {*} [options] Override http request option.
@@ -112,17 +112,15 @@ export const MemoriesApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
-         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.  Sin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.
-         * @summary Listar memorias del negocio
-         * @param {string | null} [restaurantId] Solo las memorias que aplican a este restaurante.
-         * @param {boolean} [includeTenant] Con &#x60;restaurant_id&#x60;: incluir tambien las de alcance tenant.
+         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Nunca devuelve memorias de otro tenant ni borradas.
+         * @summary Listar memorias
          * @param {ListMemoriesKindEnum} [kind] Filtra por tipo.
          * @param {number} [limit] Tamano de pagina.
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listMemories: async (restaurantId?: string | null, includeTenant?: boolean, kind?: ListMemoriesKindEnum, limit?: number, cursor?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listMemories: async (kind?: ListMemoriesKindEnum, limit?: number, cursor?: string | null, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/agent/v1/memories`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -134,14 +132,6 @@ export const MemoriesApiAxiosParamCreator = function (configuration?: Configurat
             const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
-
-            if (restaurantId !== undefined) {
-                localVarQueryParameter['restaurant_id'] = restaurantId;
-            }
-
-            if (includeTenant !== undefined) {
-                localVarQueryParameter['include_tenant'] = includeTenant;
-            }
 
             if (kind !== undefined) {
                 localVarQueryParameter['kind'] = kind;
@@ -167,7 +157,7 @@ export const MemoriesApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
-         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.
+         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). Mismas reglas de contenido que al crear.
          * @summary Editar una memoria
          * @param {string} memoryId 
          * @param {MemoryPatch} memoryPatch 
@@ -215,7 +205,7 @@ export const MemoriesApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = MemoriesApiAxiosParamCreator(configuration)
     return {
         /**
-         * Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  Sin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.
+         * Guarda una regla, preferencia o hecho y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de terceros (correos, telefonos). 409 si ya existe una memoria igual o si el tenant alcanzo su cuota.
          * @summary Crear una memoria
          * @param {MemoryCreate} memoryCreate 
          * @param {*} [options] Override http request option.
@@ -241,24 +231,22 @@ export const MemoriesApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.  Sin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.
-         * @summary Listar memorias del negocio
-         * @param {string | null} [restaurantId] Solo las memorias que aplican a este restaurante.
-         * @param {boolean} [includeTenant] Con &#x60;restaurant_id&#x60;: incluir tambien las de alcance tenant.
+         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Nunca devuelve memorias de otro tenant ni borradas.
+         * @summary Listar memorias
          * @param {ListMemoriesKindEnum} [kind] Filtra por tipo.
          * @param {number} [limit] Tamano de pagina.
          * @param {string | null} [cursor] &#x60;next_cursor&#x60; de la pagina anterior.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listMemories(restaurantId?: string | null, includeTenant?: boolean, kind?: ListMemoriesKindEnum, limit?: number, cursor?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MemoryPage>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listMemories(restaurantId, includeTenant, kind, limit, cursor, options);
+        async listMemories(kind?: ListMemoriesKindEnum, limit?: number, cursor?: string | null, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MemoryPage>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listMemories(kind, limit, cursor, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MemoriesApi.listMemories']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.
+         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). Mismas reglas de contenido que al crear.
          * @summary Editar una memoria
          * @param {string} memoryId 
          * @param {MemoryPatch} memoryPatch 
@@ -281,7 +269,7 @@ export const MemoriesApiFactory = function (configuration?: Configuration, baseP
     const localVarFp = MemoriesApiFp(configuration)
     return {
         /**
-         * Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  Sin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.
+         * Guarda una regla, preferencia o hecho y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de terceros (correos, telefonos). 409 si ya existe una memoria igual o si el tenant alcanzo su cuota.
          * @summary Crear una memoria
          * @param {MemoriesApiCreateMemoryRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -301,17 +289,17 @@ export const MemoriesApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.deleteMemory(requestParameters.memoryId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.  Sin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.
-         * @summary Listar memorias del negocio
+         * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Nunca devuelve memorias de otro tenant ni borradas.
+         * @summary Listar memorias
          * @param {MemoriesApiListMemoriesRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         listMemories(requestParameters: MemoriesApiListMemoriesRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<MemoryPage> {
-            return localVarFp.listMemories(requestParameters.restaurantId, requestParameters.includeTenant, requestParameters.kind, requestParameters.limit, requestParameters.cursor, options).then((request) => request(axios, basePath));
+            return localVarFp.listMemories(requestParameters.kind, requestParameters.limit, requestParameters.cursor, options).then((request) => request(axios, basePath));
         },
         /**
-         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.
+         * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). Mismas reglas de contenido que al crear.
          * @summary Editar una memoria
          * @param {MemoriesApiUpdateMemoryRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -342,16 +330,6 @@ export interface MemoriesApiDeleteMemoryRequest {
  */
 export interface MemoriesApiListMemoriesRequest {
     /**
-     * Solo las memorias que aplican a este restaurante.
-     */
-    readonly restaurantId?: string | null
-
-    /**
-     * Con &#x60;restaurant_id&#x60;: incluir tambien las de alcance tenant.
-     */
-    readonly includeTenant?: boolean
-
-    /**
      * Filtra por tipo.
      */
     readonly kind?: ListMemoriesKindEnum
@@ -381,7 +359,7 @@ export interface MemoriesApiUpdateMemoryRequest {
  */
 export class MemoriesApi extends BaseAPI {
     /**
-     * Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  Sin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.
+     * Guarda una regla, preferencia o hecho y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).  El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de terceros (correos, telefonos). 409 si ya existe una memoria igual o si el tenant alcanzo su cuota.
      * @summary Crear una memoria
      * @param {MemoriesApiCreateMemoryRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -403,18 +381,18 @@ export class MemoriesApi extends BaseAPI {
     }
 
     /**
-     * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.  Sin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.
-     * @summary Listar memorias del negocio
+     * Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Nunca devuelve memorias de otro tenant ni borradas.
+     * @summary Listar memorias
      * @param {MemoriesApiListMemoriesRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public listMemories(requestParameters: MemoriesApiListMemoriesRequest = {}, options?: RawAxiosRequestConfig) {
-        return MemoriesApiFp(this.configuration).listMemories(requestParameters.restaurantId, requestParameters.includeTenant, requestParameters.kind, requestParameters.limit, requestParameters.cursor, options).then((request) => request(this.axios, this.basePath));
+        return MemoriesApiFp(this.configuration).listMemories(requestParameters.kind, requestParameters.limit, requestParameters.cursor, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.
+     * Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). Mismas reglas de contenido que al crear.
      * @summary Editar una memoria
      * @param {MemoriesApiUpdateMemoryRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.

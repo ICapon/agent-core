@@ -28,8 +28,7 @@ class DocumentJobDto:
         attempt (float): Intentos de clasificacion tras este claim (1..); 1 en los otros tipos de job. Example: 1.
         tenant_id (UUID): Igual a `organization_id`. Example: 1b4e28ba-2fa1-11d2-883f-0016d3cca427.
         document_id (UUID):  Example: 9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f.
-        restaurant_id (None | UUID):
-        kind (DocumentJobDtoKind):  Example: finance_document.
+        kind (DocumentJobDtoKind):  Example: business_document.
         content_type (str):  Example: application/pdf.
         size_bytes (float):  Example: 184320.
         original_filename (None | str):  Example: factura-1042.pdf.
@@ -47,7 +46,6 @@ class DocumentJobDto:
     attempt: float
     tenant_id: UUID
     document_id: UUID
-    restaurant_id: None | UUID
     kind: DocumentJobDtoKind
     content_type: str
     size_bytes: float
@@ -72,12 +70,6 @@ class DocumentJobDto:
         tenant_id = str(self.tenant_id)
 
         document_id = str(self.document_id)
-
-        restaurant_id: None | str
-        if isinstance(self.restaurant_id, UUID):
-            restaurant_id = str(self.restaurant_id)
-        else:
-            restaurant_id = self.restaurant_id
 
         kind = self.kind.value
 
@@ -118,7 +110,6 @@ class DocumentJobDto:
                 "attempt": attempt,
                 "tenant_id": tenant_id,
                 "document_id": document_id,
-                "restaurant_id": restaurant_id,
                 "kind": kind,
                 "content_type": content_type,
                 "size_bytes": size_bytes,
@@ -148,21 +139,6 @@ class DocumentJobDto:
         tenant_id = UUID(d.pop("tenant_id"))
 
         document_id = UUID(d.pop("document_id"))
-
-        def _parse_restaurant_id(data: object) -> None | UUID:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                restaurant_id_type_0 = UUID(data)
-
-                return restaurant_id_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(None | UUID, data)
-
-        restaurant_id = _parse_restaurant_id(d.pop("restaurant_id"))
 
         kind = DocumentJobDtoKind(d.pop("kind"))
 
@@ -231,7 +207,6 @@ class DocumentJobDto:
             attempt=attempt,
             tenant_id=tenant_id,
             document_id=document_id,
-            restaurant_id=restaurant_id,
             kind=kind,
             content_type=content_type,
             size_bytes=size_bytes,

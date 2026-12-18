@@ -10,13 +10,11 @@ import httpx2
 
 from agent_core_app_api.api.internal import (
     get_membership,
-    get_restaurant,
     get_tenant,
-    list_restaurants,
     list_user_organizations,
 )
 from agent_core_app_api.client import AuthenticatedClient
-from agent_core_app_api.models import MembershipDto, RestaurantDetailDto, RestaurantDto, TenantDto, UserOrganizationDto
+from agent_core_app_api.models import MembershipDto, TenantDto, UserOrganizationDto
 from agent_core_app_api.types import UNSET, Response
 
 SERVICE_TOKEN_HEADER = "X-Service-Token"
@@ -93,15 +91,6 @@ class InternalApiClient:
 
     async def get_tenant(self, tenant_id: uuid.UUID) -> TenantDto:
         return _ok(await get_tenant.asyncio_detailed(tenant_id, client=self._client))
-
-    async def list_restaurants(self, tenant_id: uuid.UUID, include_archived: bool = False) -> list[RestaurantDto]:
-        response = await list_restaurants.asyncio_detailed(
-            tenant_id, client=self._client, include_archived=True if include_archived else UNSET
-        )
-        return list(_ok(response).items)
-
-    async def get_restaurant(self, tenant_id: uuid.UUID, restaurant_id: uuid.UUID) -> RestaurantDetailDto:
-        return _ok(await get_restaurant.asyncio_detailed(tenant_id, restaurant_id, client=self._client))
 
     async def list_user_organizations(
         self, user_id: uuid.UUID, include_archived: bool = False

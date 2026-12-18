@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -39,7 +39,7 @@ import type { ValidationErrorResponseDto } from '../models/index.js';
 export const OrganizationsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Crea una organizacion y deja al usuario autenticado como `owner`. Regla de modo: si es la 2a organizacion del usuario (o posterior) se crea con `type: \"agency\"`; la 1a conserva su tipo `restaurant`. La transicion es transaccional (el alta y el tipo se confirman juntos) y no degrada ni reescribe organizaciones existentes.
+         * Crea una organizacion y deja al usuario autenticado como `owner`. El alta de la organizacion y de la membresia es transaccional.
          * @summary Crear un cliente
          * @param {CreateOrganizationDto} createOrganizationDto 
          * @param {*} [options] Override http request option.
@@ -108,7 +108,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
             };
         },
         /**
-         * Organizaciones (clientes) de las que el usuario es miembro, con su rol y conteos de restaurantes y sucursales activos. Por defecto no incluye las archivadas.
+         * Organizaciones (clientes) de las que el usuario es miembro, con su rol. Por defecto no incluye las archivadas.
          * @summary Listar mis clientes
          * @param {boolean} [includeArchived] 
          * @param {*} [options] Override http request option.
@@ -191,7 +191,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = OrganizationsApiAxiosParamCreator(configuration)
     return {
         /**
-         * Crea una organizacion y deja al usuario autenticado como `owner`. Regla de modo: si es la 2a organizacion del usuario (o posterior) se crea con `type: \"agency\"`; la 1a conserva su tipo `restaurant`. La transicion es transaccional (el alta y el tipo se confirman juntos) y no degrada ni reescribe organizaciones existentes.
+         * Crea una organizacion y deja al usuario autenticado como `owner`. El alta de la organizacion y de la membresia es transaccional.
          * @summary Crear un cliente
          * @param {CreateOrganizationDto} createOrganizationDto 
          * @param {*} [options] Override http request option.
@@ -217,7 +217,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Organizaciones (clientes) de las que el usuario es miembro, con su rol y conteos de restaurantes y sucursales activos. Por defecto no incluye las archivadas.
+         * Organizaciones (clientes) de las que el usuario es miembro, con su rol. Por defecto no incluye las archivadas.
          * @summary Listar mis clientes
          * @param {boolean} [includeArchived] 
          * @param {*} [options] Override http request option.
@@ -253,7 +253,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
     const localVarFp = OrganizationsApiFp(configuration)
     return {
         /**
-         * Crea una organizacion y deja al usuario autenticado como `owner`. Regla de modo: si es la 2a organizacion del usuario (o posterior) se crea con `type: \"agency\"`; la 1a conserva su tipo `restaurant`. La transicion es transaccional (el alta y el tipo se confirman juntos) y no degrada ni reescribe organizaciones existentes.
+         * Crea una organizacion y deja al usuario autenticado como `owner`. El alta de la organizacion y de la membresia es transaccional.
          * @summary Crear un cliente
          * @param {OrganizationsApiCreateOrganizationRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -273,7 +273,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
             return localVarFp.getOrganization(requestParameters.organizationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Organizaciones (clientes) de las que el usuario es miembro, con su rol y conteos de restaurantes y sucursales activos. Por defecto no incluye las archivadas.
+         * Organizaciones (clientes) de las que el usuario es miembro, con su rol. Por defecto no incluye las archivadas.
          * @summary Listar mis clientes
          * @param {OrganizationsApiListOrganizationsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -336,7 +336,7 @@ export interface OrganizationsApiUpdateOrganizationRequest {
  */
 export class OrganizationsApi extends BaseAPI {
     /**
-     * Crea una organizacion y deja al usuario autenticado como `owner`. Regla de modo: si es la 2a organizacion del usuario (o posterior) se crea con `type: \"agency\"`; la 1a conserva su tipo `restaurant`. La transicion es transaccional (el alta y el tipo se confirman juntos) y no degrada ni reescribe organizaciones existentes.
+     * Crea una organizacion y deja al usuario autenticado como `owner`. El alta de la organizacion y de la membresia es transaccional.
      * @summary Crear un cliente
      * @param {OrganizationsApiCreateOrganizationRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -358,7 +358,7 @@ export class OrganizationsApi extends BaseAPI {
     }
 
     /**
-     * Organizaciones (clientes) de las que el usuario es miembro, con su rol y conteos de restaurantes y sucursales activos. Por defecto no incluye las archivadas.
+     * Organizaciones (clientes) de las que el usuario es miembro, con su rol. Por defecto no incluye las archivadas.
      * @summary Listar mis clientes
      * @param {OrganizationsApiListOrganizationsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.

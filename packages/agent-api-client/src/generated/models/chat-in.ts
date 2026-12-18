@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -25,13 +25,5 @@ export interface ChatIn {
      * Conversacion existente. Si se omite se crea una nueva (su id llega en el evento `meta`).
      */
     'conversation_id'?: string | null;
-    /**
-     * Restaurante sobre el que opera el agente. tenant_id y user_id salen del JWT, nunca del body. Se valida contra el tenant del JWT (404 si no existe o es de otro tenant; 409 si la conversacion ya es de otro restaurante). Si se omite en una conversacion existente se usa el restaurante de la conversacion.
-     */
-    'restaurant_id'?: string | null;
-    /**
-     * Sucursal activa del turno (opcional; requiere `restaurant_id`). Se valida contra las sucursales del restaurante (404 si no pertenece). Es solo el valor por defecto del turno: el agente la usa cuando el usuario no nombra otra sucursal; sin ella opera sobre todas. No se guarda en la conversacion.
-     */
-    'branch_id'?: string | null;
 }
 

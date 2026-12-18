@@ -16,7 +16,6 @@ from ...types import Response
 
 def _get_kwargs(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     body: ApplyMetaPostDto,
 ) -> dict[str, Any]:
@@ -24,9 +23,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "post",
-        "url": "/internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/posts".format(
+        "url": "/internal/tenants/{tenant_id}/integrations/meta/posts".format(
             tenant_id=quote(str(tenant_id), safe=""),
-            restaurant_id=quote(str(restaurant_id), safe=""),
         ),
     }
 
@@ -85,26 +83,23 @@ def _build_response(
 
 def sync_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaPostDto,
 ) -> Response[ApplyMetaPostResultDto | ErrorResponseDto | ValidationErrorResponseDto]:
     """Publicar un post (texto, o foto con pie) aprobado en la Pagina de Facebook
 
-     Publica en la Pagina seleccionada del restaurante un post que una persona YA aprobo, y lo relee para
+     Publica en la Pagina seleccionada del cliente un post que una persona YA aprobo, y lo relee para
     verificarlo. Con `media_asset_id` sube esa imagen de la biblioteca (JPG/PNG, max. 8 MB) y el texto
-    es su pie de foto; si la imagen no existe, no es publicable o es de otro restaurante responde
+    es su pie de foto; si la imagen no existe, no es publicable o es de otra organizacion responde
     `unsupported` sin intentar nada. Responde 200 con `status`: `applied` (publicado y verificado),
     `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error` (Meta fallo o no se pudo
     verificar). Es idempotente por `proposal_id`: repetirlo no publica dos veces. Un intento previo sin
-    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el
-    restaurante es de otro tenant responde 404. Requiere el header `X-Service-Token`. Uso interno
-    (agente -> App API).
+    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el tenant
+    no existe responde 404. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaPostDto):
 
     Raises:
@@ -117,7 +112,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         body=body,
     )
 
@@ -130,26 +124,23 @@ def sync_detailed(
 
 def sync(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaPostDto,
 ) -> ApplyMetaPostResultDto | ErrorResponseDto | ValidationErrorResponseDto | None:
     """Publicar un post (texto, o foto con pie) aprobado en la Pagina de Facebook
 
-     Publica en la Pagina seleccionada del restaurante un post que una persona YA aprobo, y lo relee para
+     Publica en la Pagina seleccionada del cliente un post que una persona YA aprobo, y lo relee para
     verificarlo. Con `media_asset_id` sube esa imagen de la biblioteca (JPG/PNG, max. 8 MB) y el texto
-    es su pie de foto; si la imagen no existe, no es publicable o es de otro restaurante responde
+    es su pie de foto; si la imagen no existe, no es publicable o es de otra organizacion responde
     `unsupported` sin intentar nada. Responde 200 con `status`: `applied` (publicado y verificado),
     `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error` (Meta fallo o no se pudo
     verificar). Es idempotente por `proposal_id`: repetirlo no publica dos veces. Un intento previo sin
-    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el
-    restaurante es de otro tenant responde 404. Requiere el header `X-Service-Token`. Uso interno
-    (agente -> App API).
+    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el tenant
+    no existe responde 404. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaPostDto):
 
     Raises:
@@ -162,7 +153,6 @@ def sync(
 
     return sync_detailed(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         client=client,
         body=body,
     ).parsed
@@ -170,26 +160,23 @@ def sync(
 
 async def asyncio_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaPostDto,
 ) -> Response[ApplyMetaPostResultDto | ErrorResponseDto | ValidationErrorResponseDto]:
     """Publicar un post (texto, o foto con pie) aprobado en la Pagina de Facebook
 
-     Publica en la Pagina seleccionada del restaurante un post que una persona YA aprobo, y lo relee para
+     Publica en la Pagina seleccionada del cliente un post que una persona YA aprobo, y lo relee para
     verificarlo. Con `media_asset_id` sube esa imagen de la biblioteca (JPG/PNG, max. 8 MB) y el texto
-    es su pie de foto; si la imagen no existe, no es publicable o es de otro restaurante responde
+    es su pie de foto; si la imagen no existe, no es publicable o es de otra organizacion responde
     `unsupported` sin intentar nada. Responde 200 con `status`: `applied` (publicado y verificado),
     `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error` (Meta fallo o no se pudo
     verificar). Es idempotente por `proposal_id`: repetirlo no publica dos veces. Un intento previo sin
-    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el
-    restaurante es de otro tenant responde 404. Requiere el header `X-Service-Token`. Uso interno
-    (agente -> App API).
+    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el tenant
+    no existe responde 404. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaPostDto):
 
     Raises:
@@ -202,7 +189,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         body=body,
     )
 
@@ -213,26 +199,23 @@ async def asyncio_detailed(
 
 async def asyncio(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
     body: ApplyMetaPostDto,
 ) -> ApplyMetaPostResultDto | ErrorResponseDto | ValidationErrorResponseDto | None:
     """Publicar un post (texto, o foto con pie) aprobado en la Pagina de Facebook
 
-     Publica en la Pagina seleccionada del restaurante un post que una persona YA aprobo, y lo relee para
+     Publica en la Pagina seleccionada del cliente un post que una persona YA aprobo, y lo relee para
     verificarlo. Con `media_asset_id` sube esa imagen de la biblioteca (JPG/PNG, max. 8 MB) y el texto
-    es su pie de foto; si la imagen no existe, no es publicable o es de otro restaurante responde
+    es su pie de foto; si la imagen no existe, no es publicable o es de otra organizacion responde
     `unsupported` sin intentar nada. Responde 200 con `status`: `applied` (publicado y verificado),
     `unsupported` (sin conexion, permiso o Pagina; no se intento) o `error` (Meta fallo o no se pudo
     verificar). Es idempotente por `proposal_id`: repetirlo no publica dos veces. Un intento previo sin
-    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el
-    restaurante es de otro tenant responde 404. Requiere el header `X-Service-Token`. Uso interno
-    (agente -> App API).
+    confirmar devuelve `error` pidiendo revisar la Pagina. Registra la accion en auditoria. Si el tenant
+    no existe responde 404. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         body (ApplyMetaPostDto):
 
     Raises:
@@ -246,7 +229,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             client=client,
             body=body,
         )

@@ -15,14 +15,12 @@ from ...types import Response
 
 def _get_kwargs(
     tenant_id: UUID,
-    restaurant_id: UUID,
 ) -> dict[str, Any]:
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/images".format(
+        "url": "/internal/tenants/{tenant_id}/integrations/meta/images".format(
             tenant_id=quote(str(tenant_id), safe=""),
-            restaurant_id=quote(str(restaurant_id), safe=""),
         ),
     }
 
@@ -76,20 +74,17 @@ def _build_response(
 
 def sync_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> Response[ErrorResponseDto | MarketingImageListDto | ValidationErrorResponseDto]:
     """Imagenes de la biblioteca que se pueden publicar en Facebook
 
-     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente que son suyas o de este restaurante,
-    las mas recientes primero (max. 30). El agente elige una por `id` y la pasa como `media_asset_id` a
-    `applyMetaPost`. Solo metadatos: nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso
-    interno (agente -> App API).
+     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente, las mas recientes primero (max.
+    30). El agente elige una por `id` y la pasa como `media_asset_id` a `applyMetaPost`. Solo metadatos:
+    nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -101,7 +96,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
     )
 
     response = client.get_httpx_client().request(
@@ -113,20 +107,17 @@ def sync_detailed(
 
 def sync(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> ErrorResponseDto | MarketingImageListDto | ValidationErrorResponseDto | None:
     """Imagenes de la biblioteca que se pueden publicar en Facebook
 
-     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente que son suyas o de este restaurante,
-    las mas recientes primero (max. 30). El agente elige una por `id` y la pasa como `media_asset_id` a
-    `applyMetaPost`. Solo metadatos: nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso
-    interno (agente -> App API).
+     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente, las mas recientes primero (max.
+    30). El agente elige una por `id` y la pasa como `media_asset_id` a `applyMetaPost`. Solo metadatos:
+    nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -138,27 +129,23 @@ def sync(
 
     return sync_detailed(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         client=client,
     ).parsed
 
 
 async def asyncio_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> Response[ErrorResponseDto | MarketingImageListDto | ValidationErrorResponseDto]:
     """Imagenes de la biblioteca que se pueden publicar en Facebook
 
-     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente que son suyas o de este restaurante,
-    las mas recientes primero (max. 30). El agente elige una por `id` y la pasa como `media_asset_id` a
-    `applyMetaPost`. Solo metadatos: nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso
-    interno (agente -> App API).
+     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente, las mas recientes primero (max.
+    30). El agente elige una por `id` y la pasa como `media_asset_id` a `applyMetaPost`. Solo metadatos:
+    nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -170,7 +157,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -180,20 +166,17 @@ async def asyncio_detailed(
 
 async def asyncio(
     tenant_id: UUID,
-    restaurant_id: UUID,
     *,
     client: AuthenticatedClient,
 ) -> ErrorResponseDto | MarketingImageListDto | ValidationErrorResponseDto | None:
     """Imagenes de la biblioteca que se pueden publicar en Facebook
 
-     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente que son suyas o de este restaurante,
-    las mas recientes primero (max. 30). El agente elige una por `id` y la pasa como `media_asset_id` a
-    `applyMetaPost`. Solo metadatos: nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso
-    interno (agente -> App API).
+     Imagenes `ready` de tipo `marketing_post` (JPG/PNG) del cliente, las mas recientes primero (max.
+    30). El agente elige una por `id` y la pasa como `media_asset_id` a `applyMetaPost`. Solo metadatos:
+    nunca bytes ni URLs. Requiere el header `X-Service-Token`. Uso interno (agente -> App API).
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -206,7 +189,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             client=client,
         )
     ).parsed

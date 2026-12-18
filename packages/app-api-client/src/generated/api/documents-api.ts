@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -236,12 +236,11 @@ export const DocumentsApiAxiosParamCreator = function (configuration?: Configura
             };
         },
         /**
-         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, restaurante, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
+         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
          * @summary Listar documentos
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {ListDocumentsCategoryEnum} [category] 
          * @param {ListDocumentsClassificationStatusEnum} [classificationStatus] 
-         * @param {string} [restaurantId] 
          * @param {ListDocumentsKindEnum} [kind] 
          * @param {string} [periodFrom] El periodo del documento se solapa con [period_from, period_to]; los documentos sin periodo no coinciden.
          * @param {string} [periodTo] 
@@ -251,7 +250,7 @@ export const DocumentsApiAxiosParamCreator = function (configuration?: Configura
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listDocuments: async (organizationId: string, category?: ListDocumentsCategoryEnum, classificationStatus?: ListDocumentsClassificationStatusEnum, restaurantId?: string, kind?: ListDocumentsKindEnum, periodFrom?: string, periodTo?: string, q?: string, limit?: number, offset?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listDocuments: async (organizationId: string, category?: ListDocumentsCategoryEnum, classificationStatus?: ListDocumentsClassificationStatusEnum, kind?: ListDocumentsKindEnum, periodFrom?: string, periodTo?: string, q?: string, limit?: number, offset?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('listDocuments', 'organizationId', organizationId)
             const localVarPath = `/api/v1/organizations/{organization_id}/documents`
@@ -273,10 +272,6 @@ export const DocumentsApiAxiosParamCreator = function (configuration?: Configura
 
             if (classificationStatus !== undefined) {
                 localVarQueryParameter['classification_status'] = classificationStatus;
-            }
-
-            if (restaurantId !== undefined) {
-                localVarQueryParameter['restaurant_id'] = restaurantId;
             }
 
             if (kind !== undefined) {
@@ -475,12 +470,11 @@ export const DocumentsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, restaurante, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
+         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
          * @summary Listar documentos
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {ListDocumentsCategoryEnum} [category] 
          * @param {ListDocumentsClassificationStatusEnum} [classificationStatus] 
-         * @param {string} [restaurantId] 
          * @param {ListDocumentsKindEnum} [kind] 
          * @param {string} [periodFrom] El periodo del documento se solapa con [period_from, period_to]; los documentos sin periodo no coinciden.
          * @param {string} [periodTo] 
@@ -490,8 +484,8 @@ export const DocumentsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listDocuments(organizationId: string, category?: ListDocumentsCategoryEnum, classificationStatus?: ListDocumentsClassificationStatusEnum, restaurantId?: string, kind?: ListDocumentsKindEnum, periodFrom?: string, periodTo?: string, q?: string, limit?: number, offset?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<DocumentListDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listDocuments(organizationId, category, classificationStatus, restaurantId, kind, periodFrom, periodTo, q, limit, offset, options);
+        async listDocuments(organizationId: string, category?: ListDocumentsCategoryEnum, classificationStatus?: ListDocumentsClassificationStatusEnum, kind?: ListDocumentsKindEnum, periodFrom?: string, periodTo?: string, q?: string, limit?: number, offset?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<DocumentListDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listDocuments(organizationId, category, classificationStatus, kind, periodFrom, periodTo, q, limit, offset, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DocumentsApi.listDocuments']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -585,14 +579,14 @@ export const DocumentsApiFactory = function (configuration?: Configuration, base
             return localVarFp.getDocumentUrl(requestParameters.organizationId, requestParameters.documentId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, restaurante, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
+         * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
          * @summary Listar documentos
          * @param {DocumentsApiListDocumentsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         listDocuments(requestParameters: DocumentsApiListDocumentsRequest, options?: RawAxiosRequestConfig): AxiosPromise<DocumentListDto> {
-            return localVarFp.listDocuments(requestParameters.organizationId, requestParameters.category, requestParameters.classificationStatus, requestParameters.restaurantId, requestParameters.kind, requestParameters.periodFrom, requestParameters.periodTo, requestParameters.q, requestParameters.limit, requestParameters.offset, options).then((request) => request(axios, basePath));
+            return localVarFp.listDocuments(requestParameters.organizationId, requestParameters.category, requestParameters.classificationStatus, requestParameters.kind, requestParameters.periodFrom, requestParameters.periodTo, requestParameters.q, requestParameters.limit, requestParameters.offset, options).then((request) => request(axios, basePath));
         },
         /**
          * Vuelve el documento a `pending` y lo reencola para el agente (reinicia intentos, borra el error y la confirmacion; conserva los metadatos actuales como pistas). Responde 409 si ya esta `pending` o si esta borrado. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
@@ -701,8 +695,6 @@ export interface DocumentsApiListDocumentsRequest {
     readonly category?: ListDocumentsCategoryEnum
 
     readonly classificationStatus?: ListDocumentsClassificationStatusEnum
-
-    readonly restaurantId?: string
 
     readonly kind?: ListDocumentsKindEnum
 
@@ -815,14 +807,14 @@ export class DocumentsApi extends BaseAPI {
     }
 
     /**
-     * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, restaurante, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
+     * Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada. Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.
      * @summary Listar documentos
      * @param {DocumentsApiListDocumentsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public listDocuments(requestParameters: DocumentsApiListDocumentsRequest, options?: RawAxiosRequestConfig) {
-        return DocumentsApiFp(this.configuration).listDocuments(requestParameters.organizationId, requestParameters.category, requestParameters.classificationStatus, requestParameters.restaurantId, requestParameters.kind, requestParameters.periodFrom, requestParameters.periodTo, requestParameters.q, requestParameters.limit, requestParameters.offset, options).then((request) => request(this.axios, this.basePath));
+        return DocumentsApiFp(this.configuration).listDocuments(requestParameters.organizationId, requestParameters.category, requestParameters.classificationStatus, requestParameters.kind, requestParameters.periodFrom, requestParameters.periodTo, requestParameters.q, requestParameters.limit, requestParameters.offset, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -851,13 +843,10 @@ export class DocumentsApi extends BaseAPI {
 export enum ListDocumentsCategoryEnum {
     ExpenseReceipt = 'expense_receipt',
     SupplierInvoice = 'supplier_invoice',
-    SalesReport = 'sales_report',
     BankStatement = 'bank_statement',
     Payroll = 'payroll',
     TaxDocument = 'tax_document',
-    InventorySheet = 'inventory_sheet',
     Contract = 'contract',
-    MenuOrPriceList = 'menu_or_price_list',
     Other = 'other'
 }
 export enum ListDocumentsClassificationStatusEnum {
@@ -868,7 +857,7 @@ export enum ListDocumentsClassificationStatusEnum {
     Failed = 'failed'
 }
 export enum ListDocumentsKindEnum {
-    FinanceDocument = 'finance_document',
+    BusinessDocument = 'business_document',
     Report = 'report',
     DocumentOther = 'document_other'
 }

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -39,17 +39,17 @@ import type { ValidationErrorResponseDto } from '../models/index.js';
 export const MetaApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a los demas restaurantes del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
-         * @summary Desconectar Meta de un restaurante
-         * @param {string} restaurantId Id del restaurante.
+         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a las demas organizaciones del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
+         * @summary Desconectar Meta de un cliente
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        disconnectMeta: async (restaurantId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'restaurantId' is not null or undefined
-            assertParamExists('disconnectMeta', 'restaurantId', restaurantId)
-            const localVarPath = `/api/v1/restaurants/{restaurant_id}/marketing/meta`
-                .replace('{restaurant_id}', encodeURIComponent(String(restaurantId)));
+        disconnectMeta: async (organizationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('disconnectMeta', 'organizationId', organizationId)
+            const localVarPath = `/api/v1/organizations/{organization_id}/integrations/meta`
+                .replace('{organization_id}', encodeURIComponent(String(organizationId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -74,16 +74,16 @@ export const MetaApiAxiosParamCreator = function (configuration?: Configuration)
         },
         /**
          * Estado (`disconnected`, `pending`, `connected` o `error`), permisos concedidos y los activos (Paginas, cuentas de Instagram, cuentas publicitarias) a los que el usuario dio acceso, con cuales usa Agent Core (`selected`). Cualquier miembro del cliente puede consultarlo. Nunca expone tokens. `configured=false` indica que la integracion no esta configurada en este entorno.
-         * @summary Estado de la conexion con Meta de un restaurante
-         * @param {string} restaurantId Id del restaurante.
+         * @summary Estado de la conexion con Meta de un cliente
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getMetaConnection: async (restaurantId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'restaurantId' is not null or undefined
-            assertParamExists('getMetaConnection', 'restaurantId', restaurantId)
-            const localVarPath = `/api/v1/restaurants/{restaurant_id}/marketing/meta`
-                .replace('{restaurant_id}', encodeURIComponent(String(restaurantId)));
+        getMetaConnection: async (organizationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getMetaConnection', 'organizationId', organizationId)
+            const localVarPath = `/api/v1/organizations/{organization_id}/integrations/meta`
+                .replace('{organization_id}', encodeURIComponent(String(organizationId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -107,7 +107,7 @@ export const MetaApiAxiosParamCreator = function (configuration?: Configuration)
             };
         },
         /**
-         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?platform=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
+         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?integration=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
          * @summary Callback de autorizacion de Meta
          * @param {string} [code] Codigo de autorizacion de Meta.
          * @param {string} [state] State emitido por &#x60;startMetaConnection&#x60;.
@@ -152,20 +152,20 @@ export const MetaApiAxiosParamCreator = function (configuration?: Configuration)
             };
         },
         /**
-         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este restaurante. Requiere `owner`/`admin` y una conexion `connected`.
+         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este cliente. Requiere `owner`/`admin` y una conexion `connected`.
          * @summary Elegir los activos de Meta que usa Agent Core
-         * @param {string} restaurantId Id del restaurante.
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {SelectMetaAssetsDto} selectMetaAssetsDto 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        selectMetaAssets: async (restaurantId: string, selectMetaAssetsDto: SelectMetaAssetsDto, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'restaurantId' is not null or undefined
-            assertParamExists('selectMetaAssets', 'restaurantId', restaurantId)
+        selectMetaAssets: async (organizationId: string, selectMetaAssetsDto: SelectMetaAssetsDto, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('selectMetaAssets', 'organizationId', organizationId)
             // verify required parameter 'selectMetaAssetsDto' is not null or undefined
             assertParamExists('selectMetaAssets', 'selectMetaAssetsDto', selectMetaAssetsDto)
-            const localVarPath = `/api/v1/restaurants/{restaurant_id}/marketing/meta/assets`
-                .replace('{restaurant_id}', encodeURIComponent(String(restaurantId)));
+            const localVarPath = `/api/v1/organizations/{organization_id}/integrations/meta/assets`
+                .replace('{organization_id}', encodeURIComponent(String(organizationId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -191,17 +191,17 @@ export const MetaApiAxiosParamCreator = function (configuration?: Configuration)
             };
         },
         /**
-         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y al restaurante, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
+         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y a la organizacion, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
          * @summary Iniciar la conexion con Meta
-         * @param {string} restaurantId Id del restaurante.
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        startMetaConnection: async (restaurantId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'restaurantId' is not null or undefined
-            assertParamExists('startMetaConnection', 'restaurantId', restaurantId)
-            const localVarPath = `/api/v1/restaurants/{restaurant_id}/marketing/meta/connect`
-                .replace('{restaurant_id}', encodeURIComponent(String(restaurantId)));
+        startMetaConnection: async (organizationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('startMetaConnection', 'organizationId', organizationId)
+            const localVarPath = `/api/v1/organizations/{organization_id}/integrations/meta/connect`
+                .replace('{organization_id}', encodeURIComponent(String(organizationId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -234,33 +234,33 @@ export const MetaApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = MetaApiAxiosParamCreator(configuration)
     return {
         /**
-         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a los demas restaurantes del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
-         * @summary Desconectar Meta de un restaurante
-         * @param {string} restaurantId Id del restaurante.
+         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a las demas organizaciones del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
+         * @summary Desconectar Meta de un cliente
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async disconnectMeta(restaurantId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.disconnectMeta(restaurantId, options);
+        async disconnectMeta(organizationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.disconnectMeta(organizationId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MetaApi.disconnectMeta']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
          * Estado (`disconnected`, `pending`, `connected` o `error`), permisos concedidos y los activos (Paginas, cuentas de Instagram, cuentas publicitarias) a los que el usuario dio acceso, con cuales usa Agent Core (`selected`). Cualquier miembro del cliente puede consultarlo. Nunca expone tokens. `configured=false` indica que la integracion no esta configurada en este entorno.
-         * @summary Estado de la conexion con Meta de un restaurante
-         * @param {string} restaurantId Id del restaurante.
+         * @summary Estado de la conexion con Meta de un cliente
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getMetaConnection(restaurantId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MetaConnectionDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getMetaConnection(restaurantId, options);
+        async getMetaConnection(organizationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MetaConnectionDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getMetaConnection(organizationId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MetaApi.getMetaConnection']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?platform=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
+         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?integration=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
          * @summary Callback de autorizacion de Meta
          * @param {string} [code] Codigo de autorizacion de Meta.
          * @param {string} [state] State emitido por &#x60;startMetaConnection&#x60;.
@@ -275,28 +275,28 @@ export const MetaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este restaurante. Requiere `owner`/`admin` y una conexion `connected`.
+         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este cliente. Requiere `owner`/`admin` y una conexion `connected`.
          * @summary Elegir los activos de Meta que usa Agent Core
-         * @param {string} restaurantId Id del restaurante.
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {SelectMetaAssetsDto} selectMetaAssetsDto 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async selectMetaAssets(restaurantId: string, selectMetaAssetsDto: SelectMetaAssetsDto, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MetaConnectionDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.selectMetaAssets(restaurantId, selectMetaAssetsDto, options);
+        async selectMetaAssets(organizationId: string, selectMetaAssetsDto: SelectMetaAssetsDto, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MetaConnectionDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.selectMetaAssets(organizationId, selectMetaAssetsDto, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MetaApi.selectMetaAssets']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y al restaurante, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
+         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y a la organizacion, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
          * @summary Iniciar la conexion con Meta
-         * @param {string} restaurantId Id del restaurante.
+         * @param {string} organizationId Id del cliente (organizacion).
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async startMetaConnection(restaurantId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<StartMetaConnectionResponseDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.startMetaConnection(restaurantId, options);
+        async startMetaConnection(organizationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<StartMetaConnectionResponseDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.startMetaConnection(organizationId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MetaApi.startMetaConnection']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -311,27 +311,27 @@ export const MetaApiFactory = function (configuration?: Configuration, basePath?
     const localVarFp = MetaApiFp(configuration)
     return {
         /**
-         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a los demas restaurantes del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
-         * @summary Desconectar Meta de un restaurante
+         * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a las demas organizaciones del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
+         * @summary Desconectar Meta de un cliente
          * @param {MetaApiDisconnectMetaRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         disconnectMeta(requestParameters: MetaApiDisconnectMetaRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.disconnectMeta(requestParameters.restaurantId, options).then((request) => request(axios, basePath));
+            return localVarFp.disconnectMeta(requestParameters.organizationId, options).then((request) => request(axios, basePath));
         },
         /**
          * Estado (`disconnected`, `pending`, `connected` o `error`), permisos concedidos y los activos (Paginas, cuentas de Instagram, cuentas publicitarias) a los que el usuario dio acceso, con cuales usa Agent Core (`selected`). Cualquier miembro del cliente puede consultarlo. Nunca expone tokens. `configured=false` indica que la integracion no esta configurada en este entorno.
-         * @summary Estado de la conexion con Meta de un restaurante
+         * @summary Estado de la conexion con Meta de un cliente
          * @param {MetaApiGetMetaConnectionRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         getMetaConnection(requestParameters: MetaApiGetMetaConnectionRequest, options?: RawAxiosRequestConfig): AxiosPromise<MetaConnectionDto> {
-            return localVarFp.getMetaConnection(requestParameters.restaurantId, options).then((request) => request(axios, basePath));
+            return localVarFp.getMetaConnection(requestParameters.organizationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?platform=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
+         * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?integration=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
          * @summary Callback de autorizacion de Meta
          * @param {MetaApiHandleMetaCallbackRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -341,24 +341,24 @@ export const MetaApiFactory = function (configuration?: Configuration, basePath?
             return localVarFp.handleMetaCallback(requestParameters.code, requestParameters.state, requestParameters.error, options).then((request) => request(axios, basePath));
         },
         /**
-         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este restaurante. Requiere `owner`/`admin` y una conexion `connected`.
+         * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este cliente. Requiere `owner`/`admin` y una conexion `connected`.
          * @summary Elegir los activos de Meta que usa Agent Core
          * @param {MetaApiSelectMetaAssetsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         selectMetaAssets(requestParameters: MetaApiSelectMetaAssetsRequest, options?: RawAxiosRequestConfig): AxiosPromise<MetaConnectionDto> {
-            return localVarFp.selectMetaAssets(requestParameters.restaurantId, requestParameters.selectMetaAssetsDto, options).then((request) => request(axios, basePath));
+            return localVarFp.selectMetaAssets(requestParameters.organizationId, requestParameters.selectMetaAssetsDto, options).then((request) => request(axios, basePath));
         },
         /**
-         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y al restaurante, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
+         * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y a la organizacion, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
          * @summary Iniciar la conexion con Meta
          * @param {MetaApiStartMetaConnectionRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         startMetaConnection(requestParameters: MetaApiStartMetaConnectionRequest, options?: RawAxiosRequestConfig): AxiosPromise<StartMetaConnectionResponseDto> {
-            return localVarFp.startMetaConnection(requestParameters.restaurantId, options).then((request) => request(axios, basePath));
+            return localVarFp.startMetaConnection(requestParameters.organizationId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -368,9 +368,9 @@ export const MetaApiFactory = function (configuration?: Configuration, basePath?
  */
 export interface MetaApiDisconnectMetaRequest {
     /**
-     * Id del restaurante.
+     * Id del cliente (organizacion).
      */
-    readonly restaurantId: string
+    readonly organizationId: string
 }
 
 /**
@@ -378,9 +378,9 @@ export interface MetaApiDisconnectMetaRequest {
  */
 export interface MetaApiGetMetaConnectionRequest {
     /**
-     * Id del restaurante.
+     * Id del cliente (organizacion).
      */
-    readonly restaurantId: string
+    readonly organizationId: string
 }
 
 /**
@@ -408,9 +408,9 @@ export interface MetaApiHandleMetaCallbackRequest {
  */
 export interface MetaApiSelectMetaAssetsRequest {
     /**
-     * Id del restaurante.
+     * Id del cliente (organizacion).
      */
-    readonly restaurantId: string
+    readonly organizationId: string
 
     readonly selectMetaAssetsDto: SelectMetaAssetsDto
 }
@@ -420,9 +420,9 @@ export interface MetaApiSelectMetaAssetsRequest {
  */
 export interface MetaApiStartMetaConnectionRequest {
     /**
-     * Id del restaurante.
+     * Id del cliente (organizacion).
      */
-    readonly restaurantId: string
+    readonly organizationId: string
 }
 
 /**
@@ -430,29 +430,29 @@ export interface MetaApiStartMetaConnectionRequest {
  */
 export class MetaApi extends BaseAPI {
     /**
-     * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a los demas restaurantes del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
-     * @summary Desconectar Meta de un restaurante
+     * Borra los tokens y los activos guardados y deja la conexion en `disconnected`. No revoca los permisos en Meta (eso afectaria a las demas organizaciones del mismo usuario de Meta): para eso el usuario quita la app desde su cuenta de Facebook. Idempotente. Requiere `owner`/`admin`.
+     * @summary Desconectar Meta de un cliente
      * @param {MetaApiDisconnectMetaRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public disconnectMeta(requestParameters: MetaApiDisconnectMetaRequest, options?: RawAxiosRequestConfig) {
-        return MetaApiFp(this.configuration).disconnectMeta(requestParameters.restaurantId, options).then((request) => request(this.axios, this.basePath));
+        return MetaApiFp(this.configuration).disconnectMeta(requestParameters.organizationId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
      * Estado (`disconnected`, `pending`, `connected` o `error`), permisos concedidos y los activos (Paginas, cuentas de Instagram, cuentas publicitarias) a los que el usuario dio acceso, con cuales usa Agent Core (`selected`). Cualquier miembro del cliente puede consultarlo. Nunca expone tokens. `configured=false` indica que la integracion no esta configurada en este entorno.
-     * @summary Estado de la conexion con Meta de un restaurante
+     * @summary Estado de la conexion con Meta de un cliente
      * @param {MetaApiGetMetaConnectionRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public getMetaConnection(requestParameters: MetaApiGetMetaConnectionRequest, options?: RawAxiosRequestConfig) {
-        return MetaApiFp(this.configuration).getMetaConnection(requestParameters.restaurantId, options).then((request) => request(this.axios, this.basePath));
+        return MetaApiFp(this.configuration).getMetaConnection(requestParameters.organizationId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?platform=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
+     * Destino al que Meta redirige tras la autorizacion. Requiere la sesion del mismo usuario que inicio la conexion. Valida y consume el `state` (un solo uso), intercambia el `code`, lee los activos y guarda los tokens cifrados. Responde 302 a la web: `…/app/integrations?integration=meta&result=ok|error`. Nunca devuelve detalles del error en la URL ni en el cuerpo. Esta es la URL a registrar como Valid OAuth Redirect URI.
      * @summary Callback de autorizacion de Meta
      * @param {MetaApiHandleMetaCallbackRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -463,25 +463,25 @@ export class MetaApi extends BaseAPI {
     }
 
     /**
-     * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este restaurante. Requiere `owner`/`admin` y una conexion `connected`.
+     * Reemplaza la seleccion: solo los `asset_ids` enviados quedan en uso (maximo uno por tipo: Pagina, cuenta de Instagram, cuenta publicitaria). Una lista vacia deselecciona todo. Todos deben ser de la conexion de este cliente. Requiere `owner`/`admin` y una conexion `connected`.
      * @summary Elegir los activos de Meta que usa Agent Core
      * @param {MetaApiSelectMetaAssetsRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public selectMetaAssets(requestParameters: MetaApiSelectMetaAssetsRequest, options?: RawAxiosRequestConfig) {
-        return MetaApiFp(this.configuration).selectMetaAssets(requestParameters.restaurantId, requestParameters.selectMetaAssetsDto, options).then((request) => request(this.axios, this.basePath));
+        return MetaApiFp(this.configuration).selectMetaAssets(requestParameters.organizationId, requestParameters.selectMetaAssetsDto, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y al restaurante, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
+     * Devuelve `authorize_url`: la web debe llevar al usuario a esa URL (Facebook Login for Business). Meta redirige a `GET /integrations/meta/callback`. El `state` es de un solo uso, ligado al usuario y a la organizacion, y vence en 10 minutos. Requiere `owner`/`admin`. Si ya esta conectado responde 409: hay que desconectar antes.
      * @summary Iniciar la conexion con Meta
      * @param {MetaApiStartMetaConnectionRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public startMetaConnection(requestParameters: MetaApiStartMetaConnectionRequest, options?: RawAxiosRequestConfig) {
-        return MetaApiFp(this.configuration).startMetaConnection(requestParameters.restaurantId, options).then((request) => request(this.axios, this.basePath));
+        return MetaApiFp(this.configuration).startMetaConnection(requestParameters.organizationId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

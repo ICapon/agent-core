@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -31,7 +31,6 @@ export interface DocumentDto {
      */
     'media_asset_id': string;
     'organization_id': string;
-    'restaurant_id': string | null;
     'kind': DocumentDtoKindEnum;
     /**
      * Si es null la UI usa `media.original_filename`.
@@ -49,7 +48,7 @@ export interface DocumentDto {
     'period_to': string | null;
     'vendor': string | null;
     /**
-     * Decimal como string, igual que `finance_entries.amount`.
+     * Decimal como string.
      */
     'amount': string | null;
     /**
@@ -87,20 +86,17 @@ export interface DocumentDto {
 }
 
 export enum DocumentDtoKindEnum {
-    FinanceDocument = 'finance_document',
+    BusinessDocument = 'business_document',
     Report = 'report',
     DocumentOther = 'document_other'
 }
 export enum DocumentDtoCategoryEnum {
     ExpenseReceipt = 'expense_receipt',
     SupplierInvoice = 'supplier_invoice',
-    SalesReport = 'sales_report',
     BankStatement = 'bank_statement',
     Payroll = 'payroll',
     TaxDocument = 'tax_document',
-    InventorySheet = 'inventory_sheet',
     Contract = 'contract',
-    MenuOrPriceList = 'menu_or_price_list',
     Other = 'other'
 }
 export enum DocumentDtoClassificationStatusEnum {

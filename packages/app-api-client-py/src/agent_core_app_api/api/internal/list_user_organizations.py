@@ -88,9 +88,9 @@ def sync_detailed(
 ) -> Response[ErrorResponseDto | UserOrganizationListDto]:
     """Listar los clientes de un usuario
 
-     Organizaciones (clientes) a las que pertenece el usuario, con su rol y conteos de
-    restaurantes/sucursales activos. Excluye archivadas salvo `include_archived=true`. Lista vacia si no
-    tiene membresias; 404 si el usuario no existe. Uso interno. Requiere el header `X-Service-Token`.
+     Organizaciones (clientes) a las que pertenece el usuario, con su rol. Excluye archivadas salvo
+    `include_archived=true`. Lista vacia si no tiene membresias; 404 si el usuario no existe. Uso
+    interno. Requiere el header `X-Service-Token`.
 
     Args:
         user_id (UUID):
@@ -124,9 +124,9 @@ def sync(
 ) -> ErrorResponseDto | UserOrganizationListDto | None:
     """Listar los clientes de un usuario
 
-     Organizaciones (clientes) a las que pertenece el usuario, con su rol y conteos de
-    restaurantes/sucursales activos. Excluye archivadas salvo `include_archived=true`. Lista vacia si no
-    tiene membresias; 404 si el usuario no existe. Uso interno. Requiere el header `X-Service-Token`.
+     Organizaciones (clientes) a las que pertenece el usuario, con su rol. Excluye archivadas salvo
+    `include_archived=true`. Lista vacia si no tiene membresias; 404 si el usuario no existe. Uso
+    interno. Requiere el header `X-Service-Token`.
 
     Args:
         user_id (UUID):
@@ -155,9 +155,9 @@ async def asyncio_detailed(
 ) -> Response[ErrorResponseDto | UserOrganizationListDto]:
     """Listar los clientes de un usuario
 
-     Organizaciones (clientes) a las que pertenece el usuario, con su rol y conteos de
-    restaurantes/sucursales activos. Excluye archivadas salvo `include_archived=true`. Lista vacia si no
-    tiene membresias; 404 si el usuario no existe. Uso interno. Requiere el header `X-Service-Token`.
+     Organizaciones (clientes) a las que pertenece el usuario, con su rol. Excluye archivadas salvo
+    `include_archived=true`. Lista vacia si no tiene membresias; 404 si el usuario no existe. Uso
+    interno. Requiere el header `X-Service-Token`.
 
     Args:
         user_id (UUID):
@@ -189,9 +189,9 @@ async def asyncio(
 ) -> ErrorResponseDto | UserOrganizationListDto | None:
     """Listar los clientes de un usuario
 
-     Organizaciones (clientes) a las que pertenece el usuario, con su rol y conteos de
-    restaurantes/sucursales activos. Excluye archivadas salvo `include_archived=true`. Lista vacia si no
-    tiene membresias; 404 si el usuario no existe. Uso interno. Requiere el header `X-Service-Token`.
+     Organizaciones (clientes) a las que pertenece el usuario, con su rol. Excluye archivadas salvo
+    `include_archived=true`. Lista vacia si no tiene membresias; 404 si el usuario no existe. Uso
+    interno. Requiere el header `X-Service-Token`.
 
     Args:
         user_id (UUID):

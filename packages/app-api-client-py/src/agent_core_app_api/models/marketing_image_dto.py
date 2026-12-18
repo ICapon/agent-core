@@ -16,7 +16,7 @@ class MarketingImageDto:
     """
     Attributes:
         id (UUID):  Example: 3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f.
-        filename (None | str): Nombre del archivo original (solo para mostrar). Example: birria-especial.jpg.
+        filename (None | str): Nombre del archivo original (solo para mostrar). Example: promo-especial.jpg.
         width (float | None):  Example: 1080.
         height (float | None):  Example: 1350.
         content_type (str):  Example: image/jpeg.

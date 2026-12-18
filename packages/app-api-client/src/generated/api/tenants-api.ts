@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -31,7 +31,7 @@ import type { ErrorResponseDto } from '../models/index.js';
 export const TenantsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, restaurantes, sucursales, catalogo, propuestas, pedidos, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
+         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, medios, documentos, integraciones, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
          * @summary Borrar un tenant
          * @param {string} tenantId Id de la organizacion a borrar (debe coincidir con el tenant de la sesion).
          * @param {*} [options] Override http request option.
@@ -74,7 +74,7 @@ export const TenantsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = TenantsApiAxiosParamCreator(configuration)
     return {
         /**
-         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, restaurantes, sucursales, catalogo, propuestas, pedidos, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
+         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, medios, documentos, integraciones, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
          * @summary Borrar un tenant
          * @param {string} tenantId Id de la organizacion a borrar (debe coincidir con el tenant de la sesion).
          * @param {*} [options] Override http request option.
@@ -96,7 +96,7 @@ export const TenantsApiFactory = function (configuration?: Configuration, basePa
     const localVarFp = TenantsApiFp(configuration)
     return {
         /**
-         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, restaurantes, sucursales, catalogo, propuestas, pedidos, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
+         * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, medios, documentos, integraciones, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
          * @summary Borrar un tenant
          * @param {TenantsApiDeleteTenantRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -123,7 +123,7 @@ export interface TenantsApiDeleteTenantRequest {
  */
 export class TenantsApi extends BaseAPI {
     /**
-     * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, restaurantes, sucursales, catalogo, propuestas, pedidos, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
+     * Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, medios, documentos, integraciones, etc.) y despues pide al agente borrar sus conversaciones y mensajes (`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). Los usuarios no se borran. La accion es irreversible.
      * @summary Borrar un tenant
      * @param {TenantsApiDeleteTenantRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.

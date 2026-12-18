@@ -1,4 +1,4 @@
-"""A client library for accessing Agent Agent Core App API (internal)"""
+"""A client library for accessing Agent Core App API (internal)"""
 
 from .client import AuthenticatedClient, Client
 

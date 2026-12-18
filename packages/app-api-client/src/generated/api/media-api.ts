@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -43,7 +43,7 @@ import type { ValidationErrorResponseDto } from '../models/index.js';
 export const MediaApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Completar una subida directa
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -81,7 +81,7 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Iniciar una subida directa a S3
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {CreateMediaUploadDto} createMediaUploadDto 
@@ -120,7 +120,7 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Borrar una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -158,7 +158,7 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Detalle de una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -196,7 +196,7 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary URL de acceso a una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -234,17 +234,16 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y `restaurant_id` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Listar imagenes
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {ListMediaKindEnum} [kind] 
-         * @param {string} [restaurantId] 
          * @param {number} [limit] 
          * @param {number} [offset] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listMedia: async (organizationId: string, kind?: ListMediaKindEnum, restaurantId?: string, limit?: number, offset?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listMedia: async (organizationId: string, kind?: ListMediaKindEnum, limit?: number, offset?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('listMedia', 'organizationId', organizationId)
             const localVarPath = `/api/v1/organizations/{organization_id}/media`
@@ -262,10 +261,6 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
 
             if (kind !== undefined) {
                 localVarQueryParameter['kind'] = kind;
-            }
-
-            if (restaurantId !== undefined) {
-                localVarQueryParameter['restaurant_id'] = restaurantId;
             }
 
             if (limit !== undefined) {
@@ -288,17 +283,16 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
             };
         },
         /**
-         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. `finance_receipt` es siempre privada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. Los documentos son siempre privados. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Subir una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {File} file Imagen jpeg, png o webp (maximo &#x60;MEDIA_MAX_BYTES&#x60;, 10 MB por defecto). SVG y otros formatos se rechazan.
          * @param {UploadMediaKindEnum} kind Tipo de imagen; define la carpeta en S3 y los permisos.
-         * @param {string} [restaurantId] Restaurante al que pertenece (debe ser del mismo cliente).
-         * @param {UploadMediaVisibilityEnum} [visibility] &#x60;finance_receipt&#x60; siempre es &#x60;private&#x60;.
+         * @param {UploadMediaVisibilityEnum} [visibility] Por defecto &#x60;private&#x60;.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        uploadMedia: async (organizationId: string, file: File, kind: UploadMediaKindEnum, restaurantId?: string, visibility?: UploadMediaVisibilityEnum, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        uploadMedia: async (organizationId: string, file: File, kind: UploadMediaKindEnum, visibility?: UploadMediaVisibilityEnum, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('uploadMedia', 'organizationId', organizationId)
             // verify required parameter 'file' is not null or undefined
@@ -328,10 +322,6 @@ export const MediaApiAxiosParamCreator = function (configuration?: Configuration
                 localVarFormParams.append('kind', kind as any);
             }
 
-            if (restaurantId !== undefined) { 
-                localVarFormParams.append('restaurant_id', restaurantId as any);
-            }
-
             if (visibility !== undefined) { 
                 localVarFormParams.append('visibility', visibility as any);
             }
@@ -358,7 +348,7 @@ export const MediaApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = MediaApiAxiosParamCreator(configuration)
     return {
         /**
-         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Completar una subida directa
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -372,7 +362,7 @@ export const MediaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Iniciar una subida directa a S3
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {CreateMediaUploadDto} createMediaUploadDto 
@@ -386,7 +376,7 @@ export const MediaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Borrar una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -400,7 +390,7 @@ export const MediaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Detalle de una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -414,7 +404,7 @@ export const MediaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary URL de acceso a una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {string} mediaId Id de la imagen.
@@ -428,35 +418,33 @@ export const MediaApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y `restaurant_id` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Listar imagenes
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {ListMediaKindEnum} [kind] 
-         * @param {string} [restaurantId] 
          * @param {number} [limit] 
          * @param {number} [offset] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listMedia(organizationId: string, kind?: ListMediaKindEnum, restaurantId?: string, limit?: number, offset?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MediaListDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listMedia(organizationId, kind, restaurantId, limit, offset, options);
+        async listMedia(organizationId: string, kind?: ListMediaKindEnum, limit?: number, offset?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MediaListDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listMedia(organizationId, kind, limit, offset, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MediaApi.listMedia']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. `finance_receipt` es siempre privada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. Los documentos son siempre privados. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Subir una imagen
          * @param {string} organizationId Id del cliente (organizacion).
          * @param {File} file Imagen jpeg, png o webp (maximo &#x60;MEDIA_MAX_BYTES&#x60;, 10 MB por defecto). SVG y otros formatos se rechazan.
          * @param {UploadMediaKindEnum} kind Tipo de imagen; define la carpeta en S3 y los permisos.
-         * @param {string} [restaurantId] Restaurante al que pertenece (debe ser del mismo cliente).
-         * @param {UploadMediaVisibilityEnum} [visibility] &#x60;finance_receipt&#x60; siempre es &#x60;private&#x60;.
+         * @param {UploadMediaVisibilityEnum} [visibility] Por defecto &#x60;private&#x60;.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async uploadMedia(organizationId: string, file: File, kind: UploadMediaKindEnum, restaurantId?: string, visibility?: UploadMediaVisibilityEnum, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MediaDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.uploadMedia(organizationId, file, kind, restaurantId, visibility, options);
+        async uploadMedia(organizationId: string, file: File, kind: UploadMediaKindEnum, visibility?: UploadMediaVisibilityEnum, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MediaDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.uploadMedia(organizationId, file, kind, visibility, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['MediaApi.uploadMedia']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -471,7 +459,7 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
     const localVarFp = MediaApiFp(configuration)
     return {
         /**
-         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Completar una subida directa
          * @param {MediaApiCompleteMediaUploadRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -481,7 +469,7 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
             return localVarFp.completeMediaUpload(requestParameters.organizationId, requestParameters.mediaId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Iniciar una subida directa a S3
          * @param {MediaApiCreateMediaUploadRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -491,7 +479,7 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
             return localVarFp.createMediaUpload(requestParameters.organizationId, requestParameters.createMediaUploadDto, options).then((request) => request(axios, basePath));
         },
         /**
-         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Borrar una imagen
          * @param {MediaApiDeleteMediaRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -501,7 +489,7 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
             return localVarFp.deleteMedia(requestParameters.organizationId, requestParameters.mediaId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Detalle de una imagen
          * @param {MediaApiGetMediaRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -511,7 +499,7 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
             return localVarFp.getMedia(requestParameters.organizationId, requestParameters.mediaId, options).then((request) => request(axios, basePath));
         },
         /**
-         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary URL de acceso a una imagen
          * @param {MediaApiGetMediaUrlRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -521,24 +509,24 @@ export const MediaApiFactory = function (configuration?: Configuration, basePath
             return localVarFp.getMediaUrl(requestParameters.organizationId, requestParameters.mediaId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y `restaurant_id` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Listar imagenes
          * @param {MediaApiListMediaRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         listMedia(requestParameters: MediaApiListMediaRequest, options?: RawAxiosRequestConfig): AxiosPromise<MediaListDto> {
-            return localVarFp.listMedia(requestParameters.organizationId, requestParameters.kind, requestParameters.restaurantId, requestParameters.limit, requestParameters.offset, options).then((request) => request(axios, basePath));
+            return localVarFp.listMedia(requestParameters.organizationId, requestParameters.kind, requestParameters.limit, requestParameters.offset, options).then((request) => request(axios, basePath));
         },
         /**
-         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. `finance_receipt` es siempre privada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+         * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. Los documentos son siempre privados. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
          * @summary Subir una imagen
          * @param {MediaApiUploadMediaRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         uploadMedia(requestParameters: MediaApiUploadMediaRequest, options?: RawAxiosRequestConfig): AxiosPromise<MediaDto> {
-            return localVarFp.uploadMedia(requestParameters.organizationId, requestParameters.file, requestParameters.kind, requestParameters.restaurantId, requestParameters.visibility, options).then((request) => request(axios, basePath));
+            return localVarFp.uploadMedia(requestParameters.organizationId, requestParameters.file, requestParameters.kind, requestParameters.visibility, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -626,8 +614,6 @@ export interface MediaApiListMediaRequest {
 
     readonly kind?: ListMediaKindEnum
 
-    readonly restaurantId?: string
-
     readonly limit?: number
 
     readonly offset?: number
@@ -653,12 +639,7 @@ export interface MediaApiUploadMediaRequest {
     readonly kind: UploadMediaKindEnum
 
     /**
-     * Restaurante al que pertenece (debe ser del mismo cliente).
-     */
-    readonly restaurantId?: string
-
-    /**
-     * &#x60;finance_receipt&#x60; siempre es &#x60;private&#x60;.
+     * Por defecto &#x60;private&#x60;.
      */
     readonly visibility?: UploadMediaVisibilityEnum
 }
@@ -668,7 +649,7 @@ export interface MediaApiUploadMediaRequest {
  */
 export class MediaApi extends BaseAPI {
     /**
-     * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Flujo A, paso 2: verifica en S3 el objeto subido (existe, tamano igual al declarado, magic bytes jpeg/png/webp que coinciden con `content_type`), lee las dimensiones y marca el asset `ready`. Si no cumple, el asset pasa a `failed` y se borra el objeto. Es idempotente: completar un asset `ready` devuelve el mismo asset. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Completar una subida directa
      * @param {MediaApiCompleteMediaUploadRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -679,7 +660,7 @@ export class MediaApi extends BaseAPI {
     }
 
     /**
-     * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Flujo A (web): crea un asset `pending` y devuelve un presigned POST ligado a la key exacta, al `Content-Type` y al tamano declarados (S3 rechaza otro tamano o tipo; vigencia `expires_in` s). El navegador hace POST multipart a `url` con `fields` (el campo `file` va al final) y despues llama a `completeMediaUpload`. Los `pending` sin completar caducan solos. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Iniciar una subida directa a S3
      * @param {MediaApiCreateMediaUploadRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -690,7 +671,7 @@ export class MediaApi extends BaseAPI {
     }
 
     /**
-     * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Borrado logico: la imagen deja de listarse y su objeto se purga a los `MEDIA_DELETED_RETENTION_DAYS` dias. Si otro modulo la referencia (`usage_count` > 0) responde 409. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Borrar una imagen
      * @param {MediaApiDeleteMediaRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -701,7 +682,7 @@ export class MediaApi extends BaseAPI {
     }
 
     /**
-     * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Metadata de la imagen y su `url` calculada (no se guarda en BD). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Detalle de una imagen
      * @param {MediaApiGetMediaRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -712,7 +693,7 @@ export class MediaApi extends BaseAPI {
     }
 
     /**
-     * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * URL del CDN (estable) si la imagen es `public` y hay `S3_PUBLIC_BASE_URL`; si no, una URL presigned GET con TTL corto (`MEDIA_PRESIGN_TTL_SECONDS`). Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary URL de acceso a una imagen
      * @param {MediaApiGetMediaUrlRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
@@ -723,45 +704,39 @@ export class MediaApi extends BaseAPI {
     }
 
     /**
-     * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y `restaurant_id` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Imagenes `ready` del cliente, mas recientes primero, con filtros por `kind` y paginacion. Cada item incluye su `url` calculada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Listar imagenes
      * @param {MediaApiListMediaRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public listMedia(requestParameters: MediaApiListMediaRequest, options?: RawAxiosRequestConfig) {
-        return MediaApiFp(this.configuration).listMedia(requestParameters.organizationId, requestParameters.kind, requestParameters.restaurantId, requestParameters.limit, requestParameters.offset, options).then((request) => request(this.axios, this.basePath));
+        return MediaApiFp(this.configuration).listMedia(requestParameters.organizationId, requestParameters.kind, requestParameters.limit, requestParameters.offset, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. `finance_receipt` es siempre privada. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `finance_receipt`; `viewer` nada.
+     * Sube una imagen (multipart/form-data) a la biblioteca del cliente. Se valida por magic bytes (jpeg, png, webp; SVG y otros se rechazan), tamano maximo `MEDIA_MAX_BYTES` (10 MB por defecto) y se guarda en S3 con una key determinista `{env}/{organization_id}/{kind}/{id}/original.{ext}`. Los documentos son siempre privados. Permisos: `owner`/`admin` ven y gestionan todos los tipos; `approver`/`proposer` solo `other` (y documentos); `viewer` nada.
      * @summary Subir una imagen
      * @param {MediaApiUploadMediaRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public uploadMedia(requestParameters: MediaApiUploadMediaRequest, options?: RawAxiosRequestConfig) {
-        return MediaApiFp(this.configuration).uploadMedia(requestParameters.organizationId, requestParameters.file, requestParameters.kind, requestParameters.restaurantId, requestParameters.visibility, options).then((request) => request(this.axios, this.basePath));
+        return MediaApiFp(this.configuration).uploadMedia(requestParameters.organizationId, requestParameters.file, requestParameters.kind, requestParameters.visibility, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
 export enum ListMediaKindEnum {
     MarketingPost = 'marketing_post',
-    MenuItem = 'menu_item',
-    MenuCategory = 'menu_category',
-    FinanceReceipt = 'finance_receipt',
     Other = 'other',
-    FinanceDocument = 'finance_document',
+    BusinessDocument = 'business_document',
     Report = 'report',
     DocumentOther = 'document_other'
 }
 export enum UploadMediaKindEnum {
     MarketingPost = 'marketing_post',
-    MenuItem = 'menu_item',
-    MenuCategory = 'menu_category',
-    FinanceReceipt = 'finance_receipt',
     Other = 'other',
-    FinanceDocument = 'finance_document',
+    BusinessDocument = 'business_document',
     Report = 'report',
     DocumentOther = 'document_other'
 }

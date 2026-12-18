@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core Agent API
+ * Agent Core Agent API
  * API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).
  *
  * The version of the OpenAPI document: 0.1.0
@@ -26,10 +26,6 @@ export interface ConversationOut {
      * `auto`: generado por el agente; `user`: lo puso el usuario (no se sobrescribe).
      */
     'title_source': ConversationOutTitleSourceEnum;
-    /**
-     * Restaurante de la conversacion; null en conversaciones anteriores a F7 o creadas sin restaurante.
-     */
-    'restaurant_id'?: string | null;
     /**
      * Cuando se archivo; null si no esta archivada (aparece en el listado por defecto).
      */

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -24,8 +24,6 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base.js';
 // @ts-ignore
-import type { CreateTelegramLinkTokenDto } from '../models/index.js';
-// @ts-ignore
 import type { ErrorResponseDto } from '../models/index.js';
 // @ts-ignore
 import type { MetaDataDeletionResponseDto } from '../models/index.js';
@@ -45,11 +43,10 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
         /**
          * Crea un token aleatorio de un solo uso (se guarda solo su hash) y devuelve el enlace profundo `https://t.me/<bot>?start=<token>`. Expira a los 10 minutos (configurable) y generar uno nuevo invalida los anteriores sin usar del usuario. Al abrir el enlace, Telegram envia `/start <token>` al bot y la cuenta queda vinculada al usuario y a su organizacion actual.
          * @summary Generar enlace para vincular Telegram
-         * @param {CreateTelegramLinkTokenDto} [createTelegramLinkTokenDto] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createTelegramLinkToken: async (createTelegramLinkTokenDto?: CreateTelegramLinkTokenDto, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createTelegramLinkToken: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/v1/integrations/telegram/link-tokens`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -62,13 +59,11 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
-            localVarHeaderParameter['Content-Type'] = 'application/json';
             localVarHeaderParameter['Accept'] = 'application/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(createTelegramLinkTokenDto, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -183,7 +178,7 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
             };
         },
         /**
-         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su restaurante activo. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
+         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su username. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
          * @summary Estado del vinculo con Telegram
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -206,47 +201,6 @@ export const IntegrationsApiAxiosParamCreator = function (configuration?: Config
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
-         * Recibe eventos de Uber Eats (p. ej. `orders.notification`, `orders.cancel`, `store.provisioned`). Un unico endpoint para todas las tiendas: la tienda se identifica con `user_id` (store_id de Uber). Endpoint publico: se autentica con el header `X-Uber-Signature` (HMAC-SHA256 hex del cuerpo crudo con la Signing Key del webhook). Solo valida y guarda el evento; el procesamiento es asincrono. Es idempotente: un reintento con el mismo cuerpo responde 200 sin reprocesar. Responde 200 con cuerpo vacio, como exige Uber.
-         * @summary Webhook de Uber Eats
-         * @param {string} xUberSignature 
-         * @param {object} body 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        receiveUberEatsWebhook: async (xUberSignature: string, body: object, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'xUberSignature' is not null or undefined
-            assertParamExists('receiveUberEatsWebhook', 'xUberSignature', xUberSignature)
-            // verify required parameter 'body' is not null or undefined
-            assertParamExists('receiveUberEatsWebhook', 'body', body)
-            const localVarPath = `/api/v1/integrations/ubereats/webhook`;
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            if (xUberSignature != null) {
-                localVarHeaderParameter['x-uber-signature'] = String(xUberSignature);
-            }
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -305,12 +259,11 @@ export const IntegrationsApiFp = function(configuration?: Configuration) {
         /**
          * Crea un token aleatorio de un solo uso (se guarda solo su hash) y devuelve el enlace profundo `https://t.me/<bot>?start=<token>`. Expira a los 10 minutos (configurable) y generar uno nuevo invalida los anteriores sin usar del usuario. Al abrir el enlace, Telegram envia `/start <token>` al bot y la cuenta queda vinculada al usuario y a su organizacion actual.
          * @summary Generar enlace para vincular Telegram
-         * @param {CreateTelegramLinkTokenDto} [createTelegramLinkTokenDto] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createTelegramLinkToken(createTelegramLinkTokenDto?: CreateTelegramLinkTokenDto, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TelegramLinkTokenDto>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createTelegramLinkToken(createTelegramLinkTokenDto, options);
+        async createTelegramLinkToken(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TelegramLinkTokenDto>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createTelegramLinkToken(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['IntegrationsApi.createTelegramLinkToken']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -354,7 +307,7 @@ export const IntegrationsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su restaurante activo. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
+         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su username. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
          * @summary Estado del vinculo con Telegram
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -363,20 +316,6 @@ export const IntegrationsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getTelegramLink(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['IntegrationsApi.getTelegramLink']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
-         * Recibe eventos de Uber Eats (p. ej. `orders.notification`, `orders.cancel`, `store.provisioned`). Un unico endpoint para todas las tiendas: la tienda se identifica con `user_id` (store_id de Uber). Endpoint publico: se autentica con el header `X-Uber-Signature` (HMAC-SHA256 hex del cuerpo crudo con la Signing Key del webhook). Solo valida y guarda el evento; el procesamiento es asincrono. Es idempotente: un reintento con el mismo cuerpo responde 200 sin reprocesar. Responde 200 con cuerpo vacio, como exige Uber.
-         * @summary Webhook de Uber Eats
-         * @param {string} xUberSignature 
-         * @param {object} body 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async receiveUberEatsWebhook(xUberSignature: string, body: object, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.receiveUberEatsWebhook(xUberSignature, body, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['IntegrationsApi.receiveUberEatsWebhook']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -404,12 +343,11 @@ export const IntegrationsApiFactory = function (configuration?: Configuration, b
         /**
          * Crea un token aleatorio de un solo uso (se guarda solo su hash) y devuelve el enlace profundo `https://t.me/<bot>?start=<token>`. Expira a los 10 minutos (configurable) y generar uno nuevo invalida los anteriores sin usar del usuario. Al abrir el enlace, Telegram envia `/start <token>` al bot y la cuenta queda vinculada al usuario y a su organizacion actual.
          * @summary Generar enlace para vincular Telegram
-         * @param {IntegrationsApiCreateTelegramLinkTokenRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createTelegramLinkToken(requestParameters: IntegrationsApiCreateTelegramLinkTokenRequest = {}, options?: RawAxiosRequestConfig): AxiosPromise<TelegramLinkTokenDto> {
-            return localVarFp.createTelegramLinkToken(requestParameters.createTelegramLinkTokenDto, options).then((request) => request(axios, basePath));
+        createTelegramLinkToken(options?: RawAxiosRequestConfig): AxiosPromise<TelegramLinkTokenDto> {
+            return localVarFp.createTelegramLinkToken(options).then((request) => request(axios, basePath));
         },
         /**
          * Meta lo llama cuando una persona quita la app desde su cuenta de Facebook/Instagram. Recibe `signed_request` (`application/x-www-form-urlencoded`), verifica la firma HMAC-SHA256 con el app secret y revoca las conexiones de ese usuario de Meta. Idempotente. Endpoint publico: se autentica solo con la firma. URL a registrar en el App Dashboard: `https://<dominio>/api/v1/integrations/meta/deauthorize`.
@@ -441,23 +379,13 @@ export const IntegrationsApiFactory = function (configuration?: Configuration, b
             return localVarFp.getMetaDataDeletionStatus(requestParameters.code, options).then((request) => request(axios, basePath));
         },
         /**
-         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su restaurante activo. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
+         * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su username. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
          * @summary Estado del vinculo con Telegram
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
         getTelegramLink(options?: RawAxiosRequestConfig): AxiosPromise<TelegramLinkDto> {
             return localVarFp.getTelegramLink(options).then((request) => request(axios, basePath));
-        },
-        /**
-         * Recibe eventos de Uber Eats (p. ej. `orders.notification`, `orders.cancel`, `store.provisioned`). Un unico endpoint para todas las tiendas: la tienda se identifica con `user_id` (store_id de Uber). Endpoint publico: se autentica con el header `X-Uber-Signature` (HMAC-SHA256 hex del cuerpo crudo con la Signing Key del webhook). Solo valida y guarda el evento; el procesamiento es asincrono. Es idempotente: un reintento con el mismo cuerpo responde 200 sin reprocesar. Responde 200 con cuerpo vacio, como exige Uber.
-         * @summary Webhook de Uber Eats
-         * @param {IntegrationsApiReceiveUberEatsWebhookRequest} requestParameters Request parameters.
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        receiveUberEatsWebhook(requestParameters: IntegrationsApiReceiveUberEatsWebhookRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.receiveUberEatsWebhook(requestParameters.xUberSignature, requestParameters.body, options).then((request) => request(axios, basePath));
         },
         /**
          * Meta lo llama cuando una persona pide borrar sus datos. Verifica `signed_request`, registra la solicitud, encola el borrado y responde `{url, confirmation_code}`: `url` es la pagina de estado y `confirmation_code` lo muestra Meta a la persona. Si Meta reintenta mientras la solicitud sigue pendiente, devuelve el mismo codigo. Endpoint publico: se autentica solo con la firma. URL a registrar: `https://<dominio>/api/v1/integrations/meta/data-deletion`.
@@ -471,13 +399,6 @@ export const IntegrationsApiFactory = function (configuration?: Configuration, b
         },
     };
 };
-
-/**
- * Request parameters for createTelegramLinkToken operation in IntegrationsApi.
- */
-export interface IntegrationsApiCreateTelegramLinkTokenRequest {
-    readonly createTelegramLinkTokenDto?: CreateTelegramLinkTokenDto
-}
 
 /**
  * Request parameters for deauthorizeMetaApp operation in IntegrationsApi.
@@ -500,15 +421,6 @@ export interface IntegrationsApiGetMetaDataDeletionStatusRequest {
 }
 
 /**
- * Request parameters for receiveUberEatsWebhook operation in IntegrationsApi.
- */
-export interface IntegrationsApiReceiveUberEatsWebhookRequest {
-    readonly xUberSignature: string
-
-    readonly body: object
-}
-
-/**
  * Request parameters for requestMetaDataDeletion operation in IntegrationsApi.
  */
 export interface IntegrationsApiRequestMetaDataDeletionRequest {
@@ -525,12 +437,11 @@ export class IntegrationsApi extends BaseAPI {
     /**
      * Crea un token aleatorio de un solo uso (se guarda solo su hash) y devuelve el enlace profundo `https://t.me/<bot>?start=<token>`. Expira a los 10 minutos (configurable) y generar uno nuevo invalida los anteriores sin usar del usuario. Al abrir el enlace, Telegram envia `/start <token>` al bot y la cuenta queda vinculada al usuario y a su organizacion actual.
      * @summary Generar enlace para vincular Telegram
-     * @param {IntegrationsApiCreateTelegramLinkTokenRequest} requestParameters Request parameters.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public createTelegramLinkToken(requestParameters: IntegrationsApiCreateTelegramLinkTokenRequest = {}, options?: RawAxiosRequestConfig) {
-        return IntegrationsApiFp(this.configuration).createTelegramLinkToken(requestParameters.createTelegramLinkTokenDto, options).then((request) => request(this.axios, this.basePath));
+    public createTelegramLinkToken(options?: RawAxiosRequestConfig) {
+        return IntegrationsApiFp(this.configuration).createTelegramLinkToken(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -566,24 +477,13 @@ export class IntegrationsApi extends BaseAPI {
     }
 
     /**
-     * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su restaurante activo. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
+     * Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su username. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.
      * @summary Estado del vinculo con Telegram
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
     public getTelegramLink(options?: RawAxiosRequestConfig) {
         return IntegrationsApiFp(this.configuration).getTelegramLink(options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Recibe eventos de Uber Eats (p. ej. `orders.notification`, `orders.cancel`, `store.provisioned`). Un unico endpoint para todas las tiendas: la tienda se identifica con `user_id` (store_id de Uber). Endpoint publico: se autentica con el header `X-Uber-Signature` (HMAC-SHA256 hex del cuerpo crudo con la Signing Key del webhook). Solo valida y guarda el evento; el procesamiento es asincrono. Es idempotente: un reintento con el mismo cuerpo responde 200 sin reprocesar. Responde 200 con cuerpo vacio, como exige Uber.
-     * @summary Webhook de Uber Eats
-     * @param {IntegrationsApiReceiveUberEatsWebhookRequest} requestParameters Request parameters.
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public receiveUberEatsWebhook(requestParameters: IntegrationsApiReceiveUberEatsWebhookRequest, options?: RawAxiosRequestConfig) {
-        return IntegrationsApiFp(this.configuration).receiveUberEatsWebhook(requestParameters.xUberSignature, requestParameters.body, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

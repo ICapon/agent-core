@@ -15,7 +15,6 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     tenant_id: UUID,
-    restaurant_id: UUID,
     post_id: str,
     *,
     limit: float | Unset = UNSET,
@@ -29,9 +28,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "get",
-        "url": "/internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/posts/{post_id}/comments".format(
+        "url": "/internal/tenants/{tenant_id}/integrations/meta/posts/{post_id}/comments".format(
             tenant_id=quote(str(tenant_id), safe=""),
-            restaurant_id=quote(str(restaurant_id), safe=""),
             post_id=quote(str(post_id), safe=""),
         ),
         "params": params,
@@ -87,7 +85,6 @@ def _build_response(
 
 def sync_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     post_id: str,
     *,
     client: AuthenticatedClient,
@@ -95,7 +92,7 @@ def sync_detailed(
 ) -> Response[ErrorResponseDto | MetaCommentListDto | ValidationErrorResponseDto]:
     """Leer los comentarios de un post de la Pagina de Facebook
 
-     Comentarios de primer nivel de un post de la Pagina seleccionada del restaurante, los mas recientes
+     Comentarios de primer nivel de un post de la Pagina seleccionada del cliente, los mas recientes
     primero (`limit`, 1-50, por defecto 25). Solo lectura: no guarda nada y nunca devuelve tokens.
     `post_id` es el id de Meta (`<pagina>_<post>`, el `external_post_id` de `applyMetaPost`); si no
     pertenece a la Pagina responde 404. Responde 200 con `status`: `ok`, `unsupported` (sin conexion,
@@ -105,7 +102,6 @@ def sync_detailed(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         post_id (str):  Example: 1029384756_5566778899.
         limit (float | Unset):  Example: 25.
 
@@ -119,7 +115,6 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         post_id=post_id,
         limit=limit,
     )
@@ -133,7 +128,6 @@ def sync_detailed(
 
 def sync(
     tenant_id: UUID,
-    restaurant_id: UUID,
     post_id: str,
     *,
     client: AuthenticatedClient,
@@ -141,7 +135,7 @@ def sync(
 ) -> ErrorResponseDto | MetaCommentListDto | ValidationErrorResponseDto | None:
     """Leer los comentarios de un post de la Pagina de Facebook
 
-     Comentarios de primer nivel de un post de la Pagina seleccionada del restaurante, los mas recientes
+     Comentarios de primer nivel de un post de la Pagina seleccionada del cliente, los mas recientes
     primero (`limit`, 1-50, por defecto 25). Solo lectura: no guarda nada y nunca devuelve tokens.
     `post_id` es el id de Meta (`<pagina>_<post>`, el `external_post_id` de `applyMetaPost`); si no
     pertenece a la Pagina responde 404. Responde 200 con `status`: `ok`, `unsupported` (sin conexion,
@@ -151,7 +145,6 @@ def sync(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         post_id (str):  Example: 1029384756_5566778899.
         limit (float | Unset):  Example: 25.
 
@@ -165,7 +158,6 @@ def sync(
 
     return sync_detailed(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         post_id=post_id,
         client=client,
         limit=limit,
@@ -174,7 +166,6 @@ def sync(
 
 async def asyncio_detailed(
     tenant_id: UUID,
-    restaurant_id: UUID,
     post_id: str,
     *,
     client: AuthenticatedClient,
@@ -182,7 +173,7 @@ async def asyncio_detailed(
 ) -> Response[ErrorResponseDto | MetaCommentListDto | ValidationErrorResponseDto]:
     """Leer los comentarios de un post de la Pagina de Facebook
 
-     Comentarios de primer nivel de un post de la Pagina seleccionada del restaurante, los mas recientes
+     Comentarios de primer nivel de un post de la Pagina seleccionada del cliente, los mas recientes
     primero (`limit`, 1-50, por defecto 25). Solo lectura: no guarda nada y nunca devuelve tokens.
     `post_id` es el id de Meta (`<pagina>_<post>`, el `external_post_id` de `applyMetaPost`); si no
     pertenece a la Pagina responde 404. Responde 200 con `status`: `ok`, `unsupported` (sin conexion,
@@ -192,7 +183,6 @@ async def asyncio_detailed(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         post_id (str):  Example: 1029384756_5566778899.
         limit (float | Unset):  Example: 25.
 
@@ -206,7 +196,6 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         tenant_id=tenant_id,
-        restaurant_id=restaurant_id,
         post_id=post_id,
         limit=limit,
     )
@@ -218,7 +207,6 @@ async def asyncio_detailed(
 
 async def asyncio(
     tenant_id: UUID,
-    restaurant_id: UUID,
     post_id: str,
     *,
     client: AuthenticatedClient,
@@ -226,7 +214,7 @@ async def asyncio(
 ) -> ErrorResponseDto | MetaCommentListDto | ValidationErrorResponseDto | None:
     """Leer los comentarios de un post de la Pagina de Facebook
 
-     Comentarios de primer nivel de un post de la Pagina seleccionada del restaurante, los mas recientes
+     Comentarios de primer nivel de un post de la Pagina seleccionada del cliente, los mas recientes
     primero (`limit`, 1-50, por defecto 25). Solo lectura: no guarda nada y nunca devuelve tokens.
     `post_id` es el id de Meta (`<pagina>_<post>`, el `external_post_id` de `applyMetaPost`); si no
     pertenece a la Pagina responde 404. Responde 200 con `status`: `ok`, `unsupported` (sin conexion,
@@ -236,7 +224,6 @@ async def asyncio(
 
     Args:
         tenant_id (UUID):
-        restaurant_id (UUID):
         post_id (str):  Example: 1029384756_5566778899.
         limit (float | Unset):  Example: 25.
 
@@ -251,7 +238,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             tenant_id=tenant_id,
-            restaurant_id=restaurant_id,
             post_id=post_id,
             client=client,
             limit=limit,

@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Agent Agent Core App API
+ * Agent Core App API
  * HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en packages/app-api-client/openapi/app.json y de el se genera el cliente TypeScript. El agente (chat) tiene su propio spec.
  *
  * The version of the OpenAPI document: 0.1.0
@@ -20,29 +20,13 @@ export interface OrganizationDto {
     'id': string;
     'name': string;
     /**
-     * Modo del cliente. `agency` lo asigna el backend al crear la 2a organizacion del usuario; el front lo usa para el modo agencia.
-     */
-    'type': OrganizationDtoTypeEnum;
-    /**
      * Rol del usuario autenticado en esta organizacion.
      */
     'role': OrganizationDtoRoleEnum;
-    /**
-     * Restaurantes activos (no archivados).
-     */
-    'restaurant_count': number;
-    /**
-     * Sucursales de los restaurantes activos.
-     */
-    'branch_count': number;
     'archived_at': string | null;
     'created_at': string;
 }
 
-export enum OrganizationDtoTypeEnum {
-    Restaurant = 'restaurant',
-    Agency = 'agency'
-}
 export enum OrganizationDtoRoleEnum {
     Owner = 'owner',
     Admin = 'admin',

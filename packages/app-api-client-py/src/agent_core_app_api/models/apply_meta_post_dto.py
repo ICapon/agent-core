@@ -18,7 +18,8 @@ class ApplyMetaPostDto:
     Attributes:
         proposal_id (UUID): Id de la propuesta aprobada. Es la clave de idempotencia: repetirlo nunca publica dos veces.
             Example: 9d3f4c1e-6a2b-4e8f-9c0d-1a2b3c4d5e6f.
-        message (str): Texto del post, tal como lo aprobo la persona. Example: Hoy 2x1 en birria de res. ¡Te esperamos!.
+        message (str): Texto del post, tal como lo aprobo la persona. Example: Hoy 2x1 en nuestros productos. ¡Te
+            esperamos!.
         media_asset_id (UUID | Unset): Imagen de la biblioteca (`marketing_post`, JPG/PNG, max. 8 MB) a publicar junto
             con el texto, que pasa a ser el pie de foto. Sin ella el post es solo texto. Example:
             3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f.
