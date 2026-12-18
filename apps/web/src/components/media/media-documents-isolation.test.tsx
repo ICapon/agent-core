@@ -11,7 +11,7 @@ const list = vi.fn();
 vi.mock("@/lib/http/client", () => ({ getApis: () => ({ media: { listMedia: list } }) }));
 
 const asset = (over: Record<string, unknown> = {}) => ({
-  id: "m1", organization_id: "o1", restaurant_id: null, kind: "marketing_post", status: "ready", content_type: "image/png", size_bytes: 2048, checksum_sha256: null,
+  id: "m1", organization_id: "o1", kind: "marketing_post", status: "ready", content_type: "image/png", size_bytes: 2048, checksum_sha256: null,
   width: 10, height: 5, original_filename: "promo.png", visibility: "private", variants: {}, usage_count: 0, url: "https://img.test/m1.png", created_at: "", uploaded_at: "", ...over,
 });
 
@@ -39,7 +39,7 @@ describe("aislamiento de kinds de documento en Imágenes", () => {
   });
 
   it("MediaGrid no se rompe con un kind desconocido (cambio mínimo de A) y muestra el kind crudo", () => {
-    renderWithClient(<MediaGrid items={[asset({ kind: "finance_document" }) as never]} />);
-    expect(screen.getByText(/finance_document/)).toBeInTheDocument();
+    renderWithClient(<MediaGrid items={[asset({ kind: "legacy_kind" }) as never]} />);
+    expect(screen.getByText(/legacy_kind/)).toBeInTheDocument();
   });
 });

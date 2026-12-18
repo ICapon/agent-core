@@ -6,24 +6,11 @@ export type DocumentQuota = DocumentQuotaDto;
 export type DocumentPatch = UpdateDocumentDto;
 
 /** Uniones de string propias: los enums generados son nominales; se castean en `queries.ts` al llamar a la API. */
-export const DOCUMENT_KINDS = ["finance_document", "report", "document_other"] as const;
+export const DOCUMENT_KINDS = ["report", "document_other"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-export const DOCUMENT_CATEGORIES = [
-  "expense_receipt",
-  "supplier_invoice",
-  "sales_report",
-  "bank_statement",
-  "payroll",
-  "tax_document",
-  "inventory_sheet",
-  "contract",
-  "menu_or_price_list",
-  "other",
-] as const;
+export const DOCUMENT_CATEGORIES = ["contract", "report", "other"] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
-/** Solo owner/admin ven y editan estas categorías (contrato 2.3). */
-export const SENSITIVE_CATEGORIES: readonly DocumentCategory[] = ["payroll", "bank_statement"];
 
 export const CLASSIFICATION_STATUSES = ["pending", "classified", "needs_review", "confirmed", "failed"] as const;
 export type ClassificationStatus = (typeof CLASSIFICATION_STATUSES)[number];
@@ -31,7 +18,6 @@ export type ClassificationStatus = (typeof CLASSIFICATION_STATUSES)[number];
 export interface DocumentFilters {
   category?: DocumentCategory;
   classificationStatus?: ClassificationStatus;
-  restaurantId?: string;
   periodFrom?: string;
   periodTo?: string;
   q?: string;

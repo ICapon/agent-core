@@ -4,8 +4,8 @@ import { useProposals } from "@/lib/proposals/queries";
 import type { ProposalFilters } from "@/lib/proposals/types";
 import { ProposalView } from "./proposal-card";
 
-/** Lista de propuestas de una conversacion o de un restaurante (con filtro opcional de estado). */
-export function ProposalsList({ filters, title = "Propuestas de cambio", readOnly = false }: { filters: ProposalFilters; title?: string; readOnly?: boolean }) {
+/** Lista de propuestas de una conversacion (con filtro opcional de estado). */
+export function ProposalsList({ filters, title = "Propuestas de cambio" }: { filters: ProposalFilters; title?: string }) {
   const q = useProposals(filters);
   const items = q.data?.items ?? [];
   return (
@@ -21,7 +21,7 @@ export function ProposalsList({ filters, title = "Propuestas de cambio", readOnl
       <ul className="space-y-3">
         {items.map((p) => (
           <li key={p.id}>
-            <ProposalView proposal={p} readOnly={readOnly} />
+            <ProposalView proposal={p} />
           </li>
         ))}
       </ul>

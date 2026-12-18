@@ -6,7 +6,7 @@ import { MetaCard } from "./meta-card";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/lib/restaurants/active-restaurant", () => ({ useActiveRestaurant: () => ({ restaurantId: "r1" }) }));
+vi.mock("@/lib/organizations/active-organization", () => ({ useActiveOrganization: () => ({ organizationId: "o1" }) }));
 
 const api = { meta: { getMetaConnection: vi.fn(), startMetaConnection: vi.fn(), selectMetaAssets: vi.fn(), disconnectMeta: vi.fn() } };
 vi.mock("@/lib/http/client", () => ({ getApis: () => api }));
@@ -15,9 +15,9 @@ const off = { status: "disconnected", configured: true, connected_at: null, gran
 const on = {
   ...off, status: "connected",
   assets: [
-    { id: "p1", kind: "page", external_id: "1", name: "Taqueria A", selected: true, metadata: {} },
-    { id: "p2", kind: "page", external_id: "2", name: "Taqueria B", selected: false, metadata: {} },
-    { id: "ig1", kind: "instagram_account", external_id: "9", name: "taqueria_a", selected: true, metadata: {} },
+    { id: "p1", kind: "page", external_id: "1", name: "Pagina A", selected: true, metadata: {} },
+    { id: "p2", kind: "page", external_id: "2", name: "Pagina B", selected: false, metadata: {} },
+    { id: "ig1", kind: "instagram_account", external_id: "9", name: "cuenta_a", selected: true, metadata: {} },
   ],
 };
 
@@ -31,7 +31,7 @@ describe("MetaCard", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     renderWithClient(<MetaCard />);
     await userEvent.click(await screen.findByRole("button", { name: "Conectar Facebook e Instagram" }));
-    expect(api.meta.startMetaConnection).toHaveBeenCalledWith({ restaurantId: "r1" });
+    expect(api.meta.startMetaConnection).toHaveBeenCalledWith({ organizationId: "o1" });
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://www.facebook.com/dialog/oauth?x=1"));
     vi.unstubAllGlobals();
   });
@@ -56,8 +56,8 @@ describe("MetaCard", () => {
     renderWithClient(<MetaCard />);
     const select = await screen.findByLabelText("Página de Facebook");
     await userEvent.selectOptions(select, "p2");
-    await waitFor(() => expect(api.meta.selectMetaAssets).toHaveBeenCalledWith({ restaurantId: "r1", selectMetaAssetsDto: { asset_ids: ["ig1", "p2"] } }));
-    expect(screen.getByText("@taqueria_a")).toBeTruthy();
+    await waitFor(() => expect(api.meta.selectMetaAssets).toHaveBeenCalledWith({ organizationId: "o1", selectMetaAssetsDto: { asset_ids: ["ig1", "p2"] } }));
+    expect(screen.getByText("@cuenta_a")).toBeTruthy();
   });
 
   it("conectado: desconecta con confirmacion", async () => {
@@ -67,6 +67,6 @@ describe("MetaCard", () => {
     renderWithClient(<MetaCard />);
     await userEvent.click(await screen.findByRole("button", { name: "Desconectar" }));
     expect(confirm).toHaveBeenCalled();
-    await waitFor(() => expect(api.meta.disconnectMeta).toHaveBeenCalledWith({ restaurantId: "r1" }));
+    await waitFor(() => expect(api.meta.disconnectMeta).toHaveBeenCalledWith({ organizationId: "o1" }));
   });
 });

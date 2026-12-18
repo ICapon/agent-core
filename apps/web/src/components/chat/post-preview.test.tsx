@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithClient } from "@/test/query-wrapper";
 import { MetaPostPreview, PostPreview } from "./post-preview";
 
-const restaurants = vi.fn();
+const org = vi.fn();
 const media = vi.fn();
-vi.mock("@/lib/clients/queries", () => ({ useRestaurants: () => restaurants() }));
+vi.mock("@/lib/organizations/active-organization", () => ({ useActiveOrganization: () => org() }));
 vi.mock("@/lib/media/queries", () => ({ useMedia: (...a: unknown[]) => media(...a) }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  restaurants.mockReturnValue({ data: [{ id: "r1", organization_id: "o1" }], isSuccess: true });
+  org.mockReturnValue({ organization: { id: "o1" }, organizationId: "o1", isLoading: false });
   media.mockReturnValue({ data: undefined, isError: false });
 });
 
-const proposal = (after: Record<string, unknown>) => ({ id: "p1", kind: "meta_post", restaurant_id: "r1", after, before: {} }) as never;
+const proposal = (after: Record<string, unknown>) => ({ id: "p1", kind: "meta_post", after, before: {} }) as never;
 
 describe("PostPreview", () => {
   it("muestra la página, el texto con sus saltos de línea y el contador, sin foto", () => {
@@ -57,20 +57,20 @@ describe("MetaPostPreview", () => {
     expect(media).toHaveBeenCalledWith("o1", null);
   });
 
-  it("resuelve la imagen con la organización del restaurante y usa la variante 1080", () => {
+  it("resuelve la imagen con la organización activa y usa la variante 1080", () => {
     media.mockReturnValue({ data: { url: "https://cdn/original.png", variants: { w1080: { url: "https://cdn/w1080.webp" } } }, isError: false });
     renderWithClient(<MetaPostPreview proposal={proposal({ message: "Hola", page_name: "P", media_asset_id: "m1", image: "birria.png" })} />);
     expect(media).toHaveBeenCalledWith("o1", "m1");
     expect(screen.getByRole("img", { name: "birria.png" })).toHaveAttribute("src", "https://cdn/w1080.webp");
   });
 
-  it("si la imagen no se puede cargar lo dice; si el restaurante no se encuentra también", () => {
+  it("si la imagen no se puede cargar lo dice; si no hay organización activa también", () => {
     media.mockReturnValue({ data: undefined, isError: true });
     const { unmount } = renderWithClient(<MetaPostPreview proposal={proposal({ message: "x", media_asset_id: "m1", image: "a.png" })} />);
     expect(screen.getByText(/No se pudo cargar la imagen/)).toBeInTheDocument();
     unmount();
     media.mockReturnValue({ data: undefined, isError: false });
-    restaurants.mockReturnValue({ data: [], isSuccess: true });
+    org.mockReturnValue({ organization: null, organizationId: null, isLoading: false });
     renderWithClient(<MetaPostPreview proposal={proposal({ message: "x", media_asset_id: "m1", image: "a.png" })} />);
     expect(screen.getByText(/No se pudo cargar la imagen/)).toBeInTheDocument();
   });

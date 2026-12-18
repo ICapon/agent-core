@@ -10,13 +10,13 @@ vi.mock("./api", () => ({ getProposalsApi: () => api }));
 beforeEach(() => vi.clearAllMocks());
 
 describe("hooks de propuestas", () => {
-  it("useProposals filtra por conversacion/restaurante y no consulta sin alcance", async () => {
+  it("useProposals filtra por conversacion y no consulta sin alcance", async () => {
     const idle = renderHook(() => useProposals({ status: "pending" }), { wrapper: queryWrapper() });
     expect(idle.result.current.fetchStatus).toBe("idle");
     api.listProposals.mockResolvedValue({ data: { items: [{ id: "p1" }], next_cursor: null } });
     const { result } = renderHook(() => useProposals({ conversationId: "c1", status: "pending" }), { wrapper: queryWrapper() });
     await waitFor(() => expect(result.current.data?.items).toHaveLength(1));
-    expect(api.listProposals).toHaveBeenCalledWith({ status: "pending", restaurantId: undefined, conversationId: "c1" });
+    expect(api.listProposals).toHaveBeenCalledWith({ status: "pending", conversationId: "c1" });
   });
 
   it("approve llama al endpoint e invalida propuestas y conversaciones", async () => {

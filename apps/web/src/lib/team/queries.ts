@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CreateInvitationDtoRoleEnum, UpdateMemberRoleDtoRoleEnum } from "@agent-core/app-api-client";
-import { clientsKeys } from "@/lib/clients/queries";
+import { organizationKeys } from "@/lib/organizations/queries";
 import { getApis } from "@/lib/http/client";
 import type { Role } from "./permissions";
 
@@ -95,7 +95,7 @@ export function useAcceptInvitation() {
     mutationFn: async (token: string) => (await getApis().invitations.acceptInvitation({ token })).data,
     onSuccess: async () => {
       await Promise.all([
-        qc.invalidateQueries({ queryKey: clientsKeys.all }),
+        qc.invalidateQueries({ queryKey: organizationKeys.all }),
         qc.invalidateQueries({ queryKey: teamKeys.all }),
       ]);
     },

@@ -6,12 +6,12 @@ import { renderWithClient } from "@/test/query-wrapper";
 import { TelegramCard } from "./telegram-card";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("@/lib/restaurants/active-restaurant", () => ({ useActiveRestaurant: () => ({ restaurantId: "r1" }) }));
+vi.mock("@/lib/organizations/active-organization", () => ({ useActiveOrganization: () => ({ organizationId: "o1" }) }));
 
 const api = { integrations: { getTelegramLink: vi.fn(), createTelegramLinkToken: vi.fn(), deleteTelegramLink: vi.fn() } };
 vi.mock("@/lib/http/client", () => ({ getApis: () => api }));
 
-const unlinked = { linked: false, telegram_username: null, restaurant_id: null, branch_id: null, linked_at: null };
+const unlinked = { linked: false, telegram_username: null, linked_at: null };
 
 describe("TelegramCard", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -21,7 +21,7 @@ describe("TelegramCard", () => {
     api.integrations.createTelegramLinkToken.mockResolvedValue({ data: { deep_link: "https://t.me/bot?start=abc", expires_at: "2030-01-01T10:00:00Z" } });
     renderWithClient(<TelegramCard />);
     await userEvent.click(await screen.findByRole("button", { name: "Conectar Telegram" }));
-    expect(api.integrations.createTelegramLinkToken).toHaveBeenCalledWith({ createTelegramLinkTokenDto: { restaurant_id: "r1" } });
+    expect(api.integrations.createTelegramLinkToken).toHaveBeenCalledWith({});
     const a = await screen.findByRole("link", { name: "https://t.me/bot?start=abc" });
     expect(a.getAttribute("href")).toBe("https://t.me/bot?start=abc");
     expect(screen.getByText(/Esperando confirmación/)).toBeTruthy();

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Navbar } from "@/components/sections/navbar";
+import { Navbar } from "@/components/site/navbar";
 import { InviteAccept } from "@/components/team/invite-accept";
 
 export const metadata: Metadata = { title: "Invitación", robots: { index: false } };

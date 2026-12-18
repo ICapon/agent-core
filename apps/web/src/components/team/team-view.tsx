@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useOrganizations } from "@/lib/clients/queries";
+import { useOrganizations } from "@/lib/organizations/queries";
 import { inviteLink } from "@/lib/team/invite-link";
 import { assignableRoles, canInvite, canManageRole, invitableRoles, ROLE_LABEL, type Role } from "@/lib/team/permissions";
 import {
@@ -39,7 +39,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day
 const rowClass = "hover:bg-transparent max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:px-4 max-sm:py-3";
 const cellClass = "px-4 py-3 max-sm:p-0";
 
-/** Seccion Equipo de un cliente: miembros, invitaciones pendientes e invitar. Los controles siguen al rol; el servidor decide. */
+/** Seccion Equipo de la organizacion: miembros, invitaciones pendientes e invitar. Los controles siguen al rol; el servidor decide. */
 export function TeamView() {
   const orgId = String(useParams<{ id: string }>().id);
   const router = useRouter();

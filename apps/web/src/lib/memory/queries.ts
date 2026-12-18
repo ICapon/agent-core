@@ -5,14 +5,14 @@ import { getApis } from "@/lib/http/client";
 import { ApiError } from "@/lib/http/errors";
 import type { MemoryCreate, MemoryKind, MemoryPatch } from "./types";
 
-export type MemoryFilters = { restaurantId?: string | null; includeTenant?: boolean; kind?: MemoryKind | null };
+export type MemoryFilters = { kind?: MemoryKind | null };
 
 export const memoryKeys = {
   all: ["memories"] as const,
-  list: (f: MemoryFilters) => [...memoryKeys.all, "list", f.restaurantId ?? null, f.includeTenant ?? true, f.kind ?? null] as const,
+  list: (f: MemoryFilters) => [...memoryKeys.all, "list", f.kind ?? null] as const,
 };
 
-/** Memorias del negocio con paginacion por cursor. Sin `restaurantId` devuelve todo el tenant. */
+/** Memorias del negocio con paginacion por cursor. */
 export function useMemories(filters: MemoryFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: memoryKeys.list(filters),
@@ -21,8 +21,6 @@ export function useMemories(filters: MemoryFilters, enabled = true) {
     queryFn: async ({ pageParam }) =>
       (
         await getApis().memories.listMemories({
-          restaurantId: filters.restaurantId ?? undefined,
-          includeTenant: filters.restaurantId ? (filters.includeTenant ?? true) : undefined,
           kind: (filters.kind ?? undefined) as never,
           cursor: pageParam,
         })

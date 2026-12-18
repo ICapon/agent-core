@@ -3,21 +3,19 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp, PanelLeft, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 import { ApiError } from "@/lib/http/errors";
 import { applyStreamEvent, sendMessage, type ChatMessage } from "@/lib/chat/agent-chat";
 import { CopyButton } from "./copy-button";
 import { ConversationList } from "./conversation-list";
 import { indexTools, isHiddenMessage, MessageParts } from "./message-parts";
-import { useActiveRestaurant } from "@/lib/restaurants/active-restaurant";
 import { useApplyConversationTitle, useConversationHistory, useInvalidateConversations } from "@/lib/chat/queries";
 
 const NO_MESSAGES: ChatMessage[] = [];
 const CONVERSATION_PARAM = "c";
-const suggestionsFor = (name: string) => [
-  `Se acabó el pastor en ${name}`,
-  `Sube 10% las hamburguesas de ${name} excepto en DiDi`,
-  `¿Qué vendí más esta semana en ${name}?`,
+const SUGGESTIONS = [
+  "¿Qué puedes hacer por mí?",
+  "Recuerda que prefiero respuestas breves",
+  "Resume el último documento que subí",
 ];
 
 /** Chat minimo con el agente: streaming SSE + historial (la conversacion vive en `?c=<id>`). */
@@ -27,7 +25,6 @@ function messageText(m: ChatMessage): string {
 }
 
 export function ChatView() {
-  const { restaurant, restaurantId, isLoading: restaurantLoading } = useActiveRestaurant();
   const [local, setMessages] = useState<ChatMessage[] | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -47,7 +44,6 @@ export function ChatView() {
     conversationId.current = initialId;
   }, [initialId]);
   const messagesRef = useRef<ChatMessage[]>(NO_MESSAGES);
-  const prevRestaurantId = useRef<string | null>(null);
   const [activeId, setActiveId] = useState<string | undefined>(initialId);
   const [listOpen, setListOpen] = useState(false);
 
@@ -66,15 +62,6 @@ export function ChatView() {
     window.history.replaceState(null, "", url);
   }, []);
 
-  // Cambiar de restaurante con una conversacion abierta inicia una nueva (no en el primer render ni al resolverse el activo).
-  useEffect(() => {
-    const prev = prevRestaurantId.current;
-    prevRestaurantId.current = restaurantId;
-    if (prev === null || prev === restaurantId) return;
-    if (!conversationId.current && messagesRef.current.length === 0) return;
-    openConversation(undefined);
-    toast.info("Cambiaste de restaurante: nueva conversación");
-  }, [restaurantId, openConversation]);
   const history = useConversationHistory(initialId);
   const invalidateConversations = useInvalidateConversations();
   const applyTitle = useApplyConversationTitle();
@@ -105,7 +92,7 @@ export function ChatView() {
     async (e: FormEvent) => {
       e.preventDefault();
       const text = draft.trim();
-      if (!text || sending || !restaurantId) return;
+      if (!text || sending) return;
       const assistantId = `local-${++counter.current}`;
       setDraft("");
       setError(null);
@@ -118,7 +105,7 @@ export function ChatView() {
       const patch = (fn: (m: ChatMessage) => ChatMessage) =>
         setMessages((all) => (all ?? []).map((m) => (m.id === assistantId ? fn(m) : m)));
       try {
-        for await (const ev of sendMessage(text, { conversationId: conversationId.current, restaurantId })) {
+        for await (const ev of sendMessage(text, { conversationId: conversationId.current })) {
           if (ev.event === "meta") {
             conversationId.current = ev.data.conversation_id;
             setActiveId(ev.data.conversation_id);
@@ -144,7 +131,7 @@ export function ChatView() {
         invalidateConversations(conversationId.current);
       }
     },
-    [draft, sending, restaurantId, messages, invalidateConversations, applyTitle],
+    [draft, sending, messages, invalidateConversations, applyTitle],
   );
 
   const toolIndex = useMemo(() => indexTools(messages), [messages]);
@@ -152,9 +139,7 @@ export function ChatView() {
   // Abriendo una conversacion existente: hasta que llega el historial no se muestra la bienvenida de chat nuevo.
   const loadingHistory = !!initialId && local === null && history.isPending;
   const empty = messages.length === 0 && !loadingHistory;
-  const blocked = !restaurantLoading && !restaurantId;
-  const canSend = !sending && !!restaurantId && draft.trim().length > 0;
-  const suggestions = restaurant ? suggestionsFor(restaurant.name) : [];
+  const canSend = !sending && draft.trim().length > 0;
 
   return (
     <>
@@ -165,7 +150,6 @@ export function ChatView() {
           className={`${listOpen ? "flex" : "hidden"} absolute inset-x-0 top-10 z-10 max-h-[70dvh] flex-col rounded-2xl border border-line bg-bg p-3 shadow-xl md:sticky md:top-4 md:z-auto md:flex md:max-h-[calc(100dvh-6rem)] md:w-64 md:shrink-0 md:self-start md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
         >
           <ConversationList
-            restaurantId={restaurantId}
             activeId={activeId}
             disabled={sending}
             onSelect={openConversation}
@@ -193,26 +177,10 @@ export function ChatView() {
             <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
               <Sparkles className="size-6" aria-hidden />
             </span>
-            {restaurantLoading ? (
-              <div data-testid="chat-skeleton" aria-busy className="mx-auto mt-6 space-y-3">
-                <div className="mx-auto h-8 w-64 animate-pulse rounded-lg bg-surface" />
-                <div className="mx-auto h-4 w-80 max-w-full animate-pulse rounded-lg bg-surface" />
-              </div>
-            ) : blocked ? (
-              <>
-                <h1 className="h-section mt-6">Selecciona un restaurante para chatear con el agente</h1>
-                <p data-testid="chat-blocked" className="mx-auto mt-3 max-w-[44ch] text-muted">
-                  Usa el selector de restaurante de la barra lateral para elegir con cuál trabajar.
-                </p>
-              </>
-            ) : (
-              <>
                 <h1 className="h-section mt-6">¿Qué quieres hacer hoy?</h1>
                 <p className="mx-auto mt-3 max-w-[44ch] text-muted">
-                  Cambia precios, pausa productos o pide un reporte. Escríbele a tu agente.
+                  Pregunta, guarda memorias o consulta tus documentos. Escríbele a tu agente.
                 </p>
-              </>
-            )}
           </motion.div>
         )}
         {loadingHistory && (
@@ -269,11 +237,6 @@ export function ChatView() {
           </p>
         )}
         <div ref={endRef} />
-        {restaurant && (
-          <p data-testid="chat-restaurant-chip" className="mx-auto mb-2 w-fit rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
-            Trabajando en: <span className="font-medium text-fg">{restaurant.name}</span>
-          </p>
-        )}
         <div className="sticky bottom-0 -mx-5 bg-gradient-to-t from-bg from-70% to-transparent px-5 pb-5 pt-4 sm:-mx-8 sm:px-8">
           <form onSubmit={onSubmit} className="composer card relative flex items-end gap-3 p-3 pl-5">
             <Sparkles className="mb-2.5 size-5 shrink-0 text-accent" aria-hidden />
@@ -283,8 +246,7 @@ export function ChatView() {
               ref={inputRef}
               data-testid="chat-input"
               rows={1}
-              placeholder={blocked ? "Selecciona un restaurante para chatear" : "Escríbele a tu agente…"}
-              disabled={blocked || restaurantLoading}
+              placeholder="Escríbele a tu agente…"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -305,9 +267,9 @@ export function ChatView() {
               <ArrowUp className="size-5" />
             </button>
           </form>
-          {empty && restaurant && (
+          {empty && (
             <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Ejemplos">
-              {suggestions.map((p) => (
+              {SUGGESTIONS.map((p) => (
                 <button
                   key={p}
                   type="button"

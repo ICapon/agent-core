@@ -26,10 +26,10 @@ describe("<ImageUploader>", () => {
 
   it("sube un archivo valido y entrega el asset a onUploaded", () => {
     const onUploaded = vi.fn();
-    renderWithClient(<ImageUploader organizationId="o" kind="menu_item" restaurantId="r" onUploaded={onUploaded} />);
+    renderWithClient(<ImageUploader organizationId="o" kind="other" onUploaded={onUploaded} />);
     const file = new File([new Uint8Array(5)], "a.png", { type: "image/png" });
     pick(file);
-    expect(mutate).toHaveBeenCalledWith({ file, kind: "menu_item", restaurantId: "r", visibility: undefined }, expect.any(Object));
+    expect(mutate).toHaveBeenCalledWith({ file, kind: "other", visibility: undefined }, expect.any(Object));
     mutate.mock.calls[0][1].onSuccess({ id: "m1" });
     expect(onUploaded).toHaveBeenCalledWith({ id: "m1" });
   });

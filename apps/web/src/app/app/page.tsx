@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { AppHome } from "@/components/auth/app-home";
-
-export const metadata: Metadata = { title: "Mi cuenta" };
+import { redirect } from "next/navigation";
+import { APP_HOME } from "@/lib/auth/redirect";
 
 export default function AppPage() {
-  return <AppHome />;
+  redirect(APP_HOME);
 }

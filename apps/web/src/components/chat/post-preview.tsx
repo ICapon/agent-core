@@ -1,7 +1,7 @@
 "use client";
 
 import { useMedia } from "@/lib/media/queries";
-import { useRestaurants } from "@/lib/clients/queries";
+import { useActiveOrganization } from "@/lib/organizations/active-organization";
 import type { ProposalOut } from "@/lib/proposals/types";
 
 export const POST_MAX_CHARS = 2000;
@@ -56,8 +56,7 @@ export function PostPreview({ pageName, message, imageUrl, imageName, imageUnava
 export function MetaPostPreview({ proposal }: { proposal: ProposalOut }) {
   const after = proposal.after as { message?: unknown; media_asset_id?: unknown; image?: unknown; page_name?: unknown };
   const mediaId = typeof after.media_asset_id === "string" ? after.media_asset_id : null;
-  const restaurants = useRestaurants();
-  const orgId = restaurants.data?.find((r) => r.id === proposal.restaurant_id)?.organization_id ?? null;
+  const { organizationId: orgId, isLoading: orgLoading } = useActiveOrganization();
   const media = useMedia(orgId, mediaId);
   const imageName = typeof after.image === "string" ? after.image : null;
   const url = media.data ? (media.data.variants?.w1080?.url ?? media.data.url) : null;
@@ -67,7 +66,7 @@ export function MetaPostPreview({ proposal }: { proposal: ProposalOut }) {
       message={typeof after.message === "string" ? after.message : ""}
       imageUrl={mediaId ? url : undefined}
       imageName={imageName}
-      imageUnavailable={mediaId !== null && (media.isError || (restaurants.isSuccess && orgId === null))}
+      imageUnavailable={mediaId !== null && (media.isError || (!orgLoading && orgId === null))}
     />
   );
 }

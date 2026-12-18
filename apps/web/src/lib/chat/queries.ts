@@ -7,21 +7,20 @@ import { toChatMessages } from "./agent-chat";
 
 export const chatKeys = {
   all: ["conversations"] as const,
-  list: (restaurantId?: string | null) => [...chatKeys.all, "list", restaurantId ?? null] as const,
+  list: () => [...chatKeys.all, "list"] as const,
   lists: () => [...chatKeys.all, "list"] as const,
   messages: (id: string) => [...chatKeys.all, id, "messages"] as const,
 };
 
 const PAGE_SIZE = 20;
 
-/** Conversaciones del restaurante activo (paginacion keyset por cursor); sin restaurante no consulta. */
-export function useConversations(restaurantId: string | null | undefined) {
+/** Conversaciones del usuario (paginacion keyset por cursor). */
+export function useConversations() {
   return useInfiniteQuery({
-    queryKey: chatKeys.list(restaurantId),
-    enabled: !!restaurantId,
+    queryKey: chatKeys.list(),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
-      (await getApis().conversations.listConversations({ restaurantId, limit: PAGE_SIZE, cursor: pageParam })).data,
+      (await getApis().conversations.listConversations({ limit: PAGE_SIZE, cursor: pageParam })).data,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
 }

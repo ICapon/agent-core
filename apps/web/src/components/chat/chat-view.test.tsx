@@ -5,13 +5,6 @@ import { chatErrorMessage, type StreamEvent } from "@/lib/chat/agent-chat";
 import { renderWithClient } from "@/test/query-wrapper";
 import { ChatView } from "./chat-view";
 
-const active = vi.hoisted(() => ({ value: { restaurant: null, restaurantId: null, setRestaurantId: () => {}, isLoading: false, restaurants: [] } as Record<string, unknown> }));
-vi.mock("@/lib/restaurants/active-restaurant", () => ({ useActiveRestaurant: () => active.value }));
-const toastInfo = vi.hoisted(() => vi.fn());
-vi.mock("sonner", () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn() } }));
-
-const rest = (id: string, name: string) => ({ restaurant: { id, name }, restaurantId: id, setRestaurantId: () => {}, isLoading: false, restaurants: [] });
-
 const sendMessage = vi.fn();
 const listConversationMessages = vi.fn();
 const listConversations = vi.fn();
@@ -33,8 +26,6 @@ async function* events(...evs: StreamEvent[]) {
 beforeEach(() => {
   window.history.replaceState(null, "", "/app/chat");
   sendMessage.mockReset();
-  toastInfo.mockReset();
-  active.value = rest("r1", "Taquería Norte");
   listConversationMessages.mockReset();
   listConversations.mockReset();
   deleteConversation.mockReset();
@@ -43,6 +34,13 @@ beforeEach(() => {
 });
 
 describe("ChatView", () => {
+  it("muestra sugerencias en el chat vacío y las copia al input", async () => {
+    const user = userEvent.setup();
+    renderWithClient(<ChatView />);
+    await user.click(screen.getByRole("button", { name: /¿Qué puedes hacer por mí\?/ }));
+    expect(screen.getByTestId("chat-input")).toHaveValue("¿Qué puedes hacer por mí?");
+  });
+
   it("envia un mensaje, muestra la respuesta en streaming y fija ?c=", async () => {
     sendMessage.mockReturnValue(
       events(
@@ -60,7 +58,7 @@ describe("ChatView", () => {
     expect(await screen.findByText("Hola, agente.")).toBeInTheDocument();
     expect(screen.getByTestId("chat-message-user")).toHaveTextContent("hola");
     expect(screen.getByTestId("chat-message-assistant")).toHaveAttribute("data-status", "complete");
-    expect(sendMessage).toHaveBeenCalledWith("hola", { conversationId: undefined, restaurantId: "r1" });
+    expect(sendMessage).toHaveBeenCalledWith("hola", { conversationId: undefined });
     expect(window.location.search).toBe("?c=c1");
   });
 
@@ -98,63 +96,7 @@ describe("ChatView", () => {
     await waitFor(() => expect(screen.getByTestId("chat-error")).toHaveTextContent("El agente no respondió"));
   });
 
-  it("sin restaurante activo bloquea input y boton e indica la sidebar", () => {
-    active.value = { ...rest("r1", "x"), restaurant: null, restaurantId: null };
-    renderWithClient(<ChatView />);
-    expect(screen.getByText("Selecciona un restaurante para chatear con el agente")).toBeInTheDocument();
-    expect(screen.getByTestId("chat-blocked")).toHaveTextContent("barra lateral");
-    expect(screen.getByTestId("chat-input")).toBeDisabled();
-    expect(screen.getByTestId("chat-send")).toBeDisabled();
-  });
-
-  it("muestra skeleton mientras carga el restaurante", () => {
-    active.value = { ...rest("r1", "x"), restaurant: null, restaurantId: null, isLoading: true };
-    renderWithClient(<ChatView />);
-    expect(screen.getByTestId("chat-skeleton")).toBeInTheDocument();
-    expect(screen.queryByTestId("chat-blocked")).not.toBeInTheDocument();
-  });
-
-  it("muestra chip y sugerencias con el nombre del restaurante", () => {
-    renderWithClient(<ChatView />);
-    expect(screen.getByTestId("chat-restaurant-chip")).toHaveTextContent("Trabajando en: Taquería Norte");
-    expect(screen.getByRole("button", { name: /Se acabó el pastor en Taquería Norte/ })).toBeInTheDocument();
-  });
-
-  it("cambiar de restaurante en una conversacion la reinicia y avisa", async () => {
-    sendMessage.mockReturnValue(
-      events(
-        { event: "meta", data: { conversation_id: "c1", user_message_id: "u", user_seq: 1 } },
-        { event: "done", data: { message_id: "m", seq: 2, conversation_id: "c1" } },
-      ),
-    );
-    const user = userEvent.setup();
-    const { rerender } = renderWithClient(<ChatView />);
-    await user.type(screen.getByTestId("chat-input"), "hola");
-    await user.click(screen.getByTestId("chat-send"));
-    await waitFor(() => expect(window.location.search).toBe("?c=c1"));
-    expect(toastInfo).not.toHaveBeenCalled();
-
-    active.value = rest("r2", "Sucursal Sur");
-    rerender(<ChatView />);
-    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith("Cambiaste de restaurante: nueva conversación"));
-    expect(window.location.search).toBe("");
-    expect(screen.queryByTestId("chat-message-user")).not.toBeInTheDocument();
-
-    sendMessage.mockReturnValue(events());
-    await user.type(screen.getByTestId("chat-input"), "otra");
-    await user.click(screen.getByTestId("chat-send"));
-    expect(sendMessage).toHaveBeenLastCalledWith("otra", { conversationId: undefined, restaurantId: "r2" });
-  });
-
-  it("no reinicia ni avisa en el primer render", () => {
-    window.history.replaceState(null, "", "/app/chat?c=c9");
-    listConversationMessages.mockResolvedValue({ data: { items: [] } });
-    renderWithClient(<ChatView />);
-    expect(toastInfo).not.toHaveBeenCalled();
-    expect(window.location.search).toBe("?c=c9");
-  });
-
-  it("muestra el 409 de una conversacion de otro restaurante sin romper la UI", async () => {
+  it("muestra el 409 de una conversacion sin romper la UI", async () => {
     window.history.replaceState(null, "", "/app/chat?c=c9");
     listConversationMessages.mockResolvedValue({ data: { items: [] } });
     sendMessage.mockImplementation(async function* () {
@@ -164,7 +106,7 @@ describe("ChatView", () => {
     renderWithClient(<ChatView />);
     await user.type(screen.getByTestId("chat-input"), "hola");
     await user.click(screen.getByTestId("chat-send"));
-    await waitFor(() => expect(screen.getByTestId("chat-error")).toHaveTextContent("pertenece a otro restaurante"));
+    await waitFor(() => expect(screen.getByTestId("chat-error")).toHaveTextContent("No se pudo continuar la conversación"));
     expect(screen.getByTestId("chat-input")).toBeEnabled();
   });
   describe("panel de conversaciones", () => {
@@ -172,13 +114,12 @@ describe("ChatView", () => {
       id,
       title,
       title_source: "auto",
-      restaurant_id: "r1",
       archived_at: null,
       created_at: "2026-11-25T10:00:00Z",
       updated_at: "2026-11-25T10:00:00Z",
     });
 
-    it("lista las conversaciones del restaurante activo y abre una al hacer clic", async () => {
+    it("lista las conversaciones del usuario y abre una al hacer clic", async () => {
       listConversations.mockResolvedValue({
         data: {
           items: [conv("c1", "Sube precios"), conv("c2", null)],
@@ -204,7 +145,6 @@ describe("ChatView", () => {
       expect(await screen.findByText("Sube precios")).toBeInTheDocument();
       expect(screen.getByText("Nueva conversación")).toBeInTheDocument();
       expect(listConversations).toHaveBeenCalledWith({
-        restaurantId: "r1",
         limit: 20,
         cursor: undefined,
       });
@@ -258,7 +198,6 @@ describe("ChatView", () => {
       await user.click(await screen.findByTestId("conversation-more"));
       expect(await screen.findByText("Dos")).toBeInTheDocument();
       expect(listConversations).toHaveBeenLastCalledWith({
-        restaurantId: "r1",
         limit: 20,
         cursor: "cur1",
       });

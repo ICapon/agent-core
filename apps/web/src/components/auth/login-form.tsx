@@ -35,7 +35,7 @@ export function LoginForm() {
   return (
     <AuthCard
       title="Iniciar sesión"
-      description="Entra a tu cuenta para administrar tus restaurantes."
+      description="Entra a tu cuenta para usar tu asistente."
       footer={
         <>
           ¿No tienes cuenta?{" "}

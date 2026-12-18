@@ -88,19 +88,19 @@ export async function* parseSse(stream: ReadableStream<Uint8Array>): AsyncGenera
   }
 }
 
-/** Mensajes claros por status HTTP del chat (404/409/502/503 salen del backend con restaurant_id). */
+/** Mensajes claros por status HTTP del chat (404/409/502/503 salen del backend). */
 export function chatErrorMessage(status: number, detail?: string): string {
   switch (status) {
     case 401:
       return "Sesión expirada";
     case 404:
-      return "El restaurante o la conversación no existe o no te pertenece";
+      return "La conversación no existe o no te pertenece";
     case 409:
-      // 409 tiene dos causas: turno en curso (conversation_busy) o conversacion de otro restaurante; se distinguen por el detail.
+      // 409: turno en curso (conversation_busy).
       if (detail && /turno en curso/i.test(detail)) return "Hay un turno en curso en esta conversación, espera a que termine.";
-      return "Esta conversación pertenece a otro restaurante. Inicia una conversación nueva para el restaurante activo.";
+      return "No se pudo continuar la conversación. Inicia una conversación nueva.";
     case 502:
-      return "No se pudo verificar el restaurante: el servicio de negocio no responde. Inténtalo de nuevo en unos minutos.";
+      return "No se pudo verificar tu organización: el servicio no responde. Inténtalo de nuevo en unos minutos.";
     case 503:
       return "El servicio de negocio no está disponible por ahora. Inténtalo más tarde.";
     default:
@@ -118,15 +118,15 @@ async function errorDetail(response: Response): Promise<string | undefined> {
   }
 }
 
-export type SendOptions = { conversationId?: string; restaurantId?: string | null };
+export type SendOptions = { conversationId?: string };
 
 /** Envia un mensaje y emite los eventos SSE del turno. */
-export async function* sendMessage(message: string, { conversationId, restaurantId }: SendOptions = {}): AsyncGenerator<StreamEvent> {
+export async function* sendMessage(message: string, { conversationId }: SendOptions = {}): AsyncGenerator<StreamEvent> {
   const response = await fetch(`${getAgentBaseUrl()}/api/agent/v1/chat`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ message, conversation_id: conversationId ?? null, restaurant_id: restaurantId ?? null }),
+    body: JSON.stringify({ message, conversation_id: conversationId ?? null }),
   });
   if (!response.ok || !response.body) throw new Error(chatErrorMessage(response.status, await errorDetail(response)));
   yield* parseSse(response.body);

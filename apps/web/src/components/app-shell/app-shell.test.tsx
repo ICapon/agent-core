@@ -7,17 +7,13 @@ import { SIDEBAR_COLLAPSED_KEY } from "./use-sidebar-collapsed";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/chat", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/user-menu", () => ({ AuthActions: () => <div>usuario</div> }));
-vi.mock("./restaurant-switcher", () => ({ RestaurantSwitcher: () => <div>switcher</div> }));
-vi.mock("@/lib/restaurants/active-restaurant", () => ({ useActiveRestaurant: () => ({ restaurant: null }) }));
-const api = { organizations: { listOrganizations: vi.fn() } };
-vi.mock("@/lib/http/client", () => ({ getApis: () => api }));
+vi.mock("@/lib/organizations/active-organization", () => ({ useActiveOrganization: () => ({ organizationId: "o1" }) }));
 
 const aside = () => document.querySelector("aside") as HTMLElement;
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   window.localStorage.clear();
-  api.organizations.listOrganizations.mockResolvedValue({ data: [{ id: "o1", name: "N", type: "restaurant", role: "owner" }] });
 });
 afterEach(() => vi.restoreAllMocks());
 

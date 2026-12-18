@@ -8,65 +8,6 @@ import { KIND_LABEL, STATUS_LABEL, type ProposalKind, type ProposalOut, type Pro
 
 const fmtValue = (v: unknown) => (v !== null && typeof v === "object" ? JSON.stringify(v) : String(v ?? "—"));
 
-type Change = { name?: string; before?: unknown; after?: unknown; price?: unknown; currency?: string; branch?: string };
-
-const isChange = (v: unknown): v is Change => v !== null && typeof v === "object" && !Array.isArray(v);
-const toChanges = (d: Record<string, unknown>): Change[] => (Array.isArray(d.changes) ? d.changes.filter(isChange) : []);
-const num = (v: unknown) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
-
-/** Precio como moneda (MXN por defecto); si no es numerico, el valor tal cual. */
-function money(v: unknown, currency = "MXN") {
-  const n = num(v);
-  if (n === null) return "—";
-  try {
-    return new Intl.NumberFormat("es-MX", { style: "currency", currency }).format(n);
-  } catch {
-    return n.toFixed(2);
-  }
-}
-
-/** Tabla producto / antes / despues para cambios masivos de precio (`changes[]`). */
-function ChangesTable({ before, after }: { before: Record<string, unknown>; after: Record<string, unknown> }) {
-  const afterRows = toChanges(after);
-  const beforeRows = toChanges(before);
-  const rows = (afterRows.length ? afterRows : beforeRows).map((c, i) => {
-    const prev = num(c.before ?? c.price ?? beforeRows[i]?.price);
-    const next = num(c.after ?? afterRows[i]?.after);
-    const pct = prev && next !== null ? ((next - prev) / prev) * 100 : null;
-    return { c, prev, next, pct };
-  });
-  return (
-    <div data-testid="proposal-changes" className="mt-3 overflow-x-auto rounded-xl bg-bg">
-      <table className="w-full text-left text-xs">
-        <thead className="text-muted">
-          <tr className="border-b border-line">
-            <th className="px-3 py-2 font-medium">Producto</th>
-            <th className="px-3 py-2 text-right font-medium">Antes</th>
-            <th className="px-3 py-2 text-right font-medium">Después</th>
-            <th className="px-3 py-2 text-right font-medium">Cambio</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ c, prev, next, pct }, i) => (
-            <tr key={i} className="border-b border-line/50 last:border-0">
-              <td className="px-3 py-2 font-medium">
-                {c.name ?? "—"}
-                {c.branch && <span className="block font-normal text-muted">{c.branch}</span>}
-              </td>
-              <td className="px-3 py-2 text-right tabular-nums text-muted">{money(prev, c.currency)}</td>
-              <td className="px-3 py-2 text-right font-medium tabular-nums">{money(next, c.currency)}</td>
-              <td className={`px-3 py-2 text-right tabular-nums ${pct === null ? "text-muted" : pct > 0 ? "text-accent" : "text-destructive"}`}>
-                {pct === null ? "—" : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-const APPLIED_KINDS: Record<string, true> = { price_change: true, pause: true };
 
 function Fields({ title, data }: { title: string; data: Record<string, unknown> }) {
   const entries = Object.entries(data).filter(([, v]) => v !== null && v !== undefined && v !== "");
@@ -95,18 +36,16 @@ export function effectiveStatus(p: Pick<ProposalOut, "status" | "expires_at">, n
 }
 
 /** Vista de una propuesta ya cargada. Aprobar NO publica nada: queda aprobada y pendiente de aplicar. */
-export function ProposalView({ proposal, readOnly: readOnlyProp = false }: { proposal: ProposalOut; readOnly?: boolean }) {
-  // `readOnly` (la plataforma no soporta el cambio) solo aplica a precio/pausa; horarios y cierres se deciden siempre.
-  const readOnly = readOnlyProp && proposal.kind in APPLIED_KINDS;
+export function ProposalView({ proposal }: { proposal: ProposalOut }) {
   const approve = useApproveProposal();
   const reject = useRejectProposal();
   const [decided, setDecided] = useState<ProposalStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = decided ?? effectiveStatus(proposal);
   const busy = approve.isPending || reject.isPending;
-  const canDecide = status === "pending" && !decided && !readOnly;
+  const canDecide = status === "pending" && !decided;
   // Aplicar en la plataforma puede fallar (error) o quedar sin confirmar: se reintenta aprobando de nuevo (idempotente).
-  const canRetry = (status === "error" || (status === "approved" && (proposal.kind in APPLIED_KINDS || proposal.kind === "meta_post" || proposal.kind === "meta_comment_reply"))) && !readOnly;
+  const canRetry = (status === "error" || (status === "approved" && (proposal.kind === "meta_post" || proposal.kind === "meta_comment_reply")));
   const kind = KIND_LABEL[proposal.kind as ProposalKind] ?? proposal.kind;
 
   const decide = (action: "approve" | "reject") => {
@@ -131,8 +70,6 @@ export function ProposalView({ proposal, readOnly: readOnlyProp = false }: { pro
         <MetaPostPreview proposal={proposal} />
       ) : proposal.kind === "meta_comment_reply" ? (
         <MetaReplyPreview proposal={proposal} />
-      ) : [...toChanges(proposal.after), ...toChanges(proposal.before)].some((c) => num(c.after ?? c.before ?? c.price) !== null) ? (
-        <ChangesTable before={proposal.before} after={proposal.after} />
       ) : (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Fields title="Antes" data={proposal.before} />
@@ -159,8 +96,7 @@ export function ProposalView({ proposal, readOnly: readOnlyProp = false }: { pro
           {status === "approved" && "Aprobada. Queda pendiente de aplicar: aún no se publicó ningún cambio."}
           {status === "rejected" && "Rechazada. No se hizo ningún cambio."}
           {status === "applied" && "El cambio ya se aplicó."}
-          {status === "error" && "No se pudo aplicar el cambio en la plataforma. No se marcó como aplicado."}
-          {status === "pending" && readOnly && "Pendiente. La plataforma conectada no permite aprobar este tipo de cambio."}
+          {status === "error" && "No se pudo aplicar el cambio. No se marcó como aplicado."}
           {status === "expired" && "La propuesta expiró sin decisión. No se hizo ningún cambio."}
         </p>
         {canRetry && (

@@ -7,17 +7,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useActiveRestaurant } from "@/lib/restaurants/active-restaurant";
 import { memoryErrorMessage, useDeleteMemory, useMemories } from "@/lib/memory/queries";
 import { KIND_LABELS, MEMORY_KINDS, type MemoryKind, type MemoryOut } from "@/lib/memory/types";
 import { MemoryFormDialog } from "./memory-form-dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 
 
-/** Panel de memoria: reglas, preferencias y datos que el agente recuerda del negocio (y por restaurante). */
+/** Panel de memoria: reglas, preferencias y datos que el agente recuerda de ti. */
 export function MemoryPanel() {
-  const { restaurant, restaurantId, isLoading: restaurantLoading } = useActiveRestaurant();
-  const [scope, setScope] = useState<"restaurant" | "all">("restaurant");
   const [kind, setKind] = useState<MemoryKind | "">("");
   const [editing, setEditing] = useState<MemoryOut | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -25,10 +22,8 @@ export function MemoryPanel() {
   const del = useDeleteMemory();
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const byRestaurant = scope === "restaurant" && !!restaurantId;
-  const query = useMemories({ restaurantId: byRestaurant ? restaurantId : null, kind: kind || null }, !restaurantLoading);
+  const query = useMemories({ kind: kind || null });
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const activeRestaurant = restaurant ? { id: restaurant.id, name: restaurant.name } : null;
 
   function openForm(memory: MemoryOut | null) {
     setEditing(memory);
@@ -53,7 +48,7 @@ export function MemoryPanel() {
         <div>
           <h1 className="text-2xl font-semibold">Memoria del agente</h1>
           <p className="mt-1 text-sm text-muted">
-            Lo que el agente recuerda de tu negocio. Tú decides qué se guarda: puedes agregar, editar o borrar cualquier memoria.
+            Lo que el agente recuerda de ti. Tú decides qué se guarda: puedes agregar, editar o borrar cualquier memoria.
           </p>
         </div>
         <Button size="sm" onClick={() => openForm(null)}>
@@ -62,13 +57,6 @@ export function MemoryPanel() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          Alcance
-          <NativeSelect aria-label="Alcance" value={scope} onChange={(e) => setScope(e.target.value as "restaurant" | "all")}>
-            <option value="restaurant">{restaurant ? `${restaurant.name} y generales` : "Todo el negocio"}</option>
-            <option value="all">Todo el negocio</option>
-          </NativeSelect>
-        </label>
         <label className="flex items-center gap-2 text-sm">
           Tipo
           <NativeSelect aria-label="Tipo" value={kind} onChange={(e) => setKind(e.target.value as MemoryKind | "")}>
@@ -108,7 +96,6 @@ export function MemoryPanel() {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex gap-2">
                     <Badge variant="outline">{KIND_LABELS[m.kind]}</Badge>
-                    <Badge variant="outline">{m.scope === "tenant" ? "Todo el negocio" : "Restaurante"}</Badge>
                   </div>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label="Editar memoria" onClick={() => openForm(m)}>
@@ -132,7 +119,7 @@ export function MemoryPanel() {
         )}
       </div>
 
-      <MemoryFormDialog open={formOpen} onOpenChange={setFormOpen} memory={editing} restaurant={activeRestaurant} />
+      <MemoryFormDialog open={formOpen} onOpenChange={setFormOpen} memory={editing} />
 
       <Dialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <DialogContent>

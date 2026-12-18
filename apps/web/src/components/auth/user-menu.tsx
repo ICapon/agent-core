@@ -15,13 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth/auth-context";
 import { APP_HOME } from "@/lib/auth/redirect";
-import { clearActiveRestaurant } from "@/lib/restaurants/active-restaurant";
 
 export function useLogout() {
   const { logout } = useAuth();
   const router = useRouter();
   return async () => {
-    clearActiveRestaurant();
     try {
       await logout();
     } catch {
@@ -69,7 +67,7 @@ export function AuthActions({ compact = false }: { compact?: boolean } = {}) {
   return (
     <>
       <Button variant="ghost" size="sm" asChild><Link href="/login">Iniciar sesión</Link></Button>
-      <Button size="sm" asChild><Link href="/register">Prueba gratis</Link></Button>
+      <Button size="sm" asChild><Link href="/register">Empieza gratis</Link></Button>
     </>
   );
 }
@@ -97,7 +95,7 @@ export function MobileAuthActions({ onNavigate }: { onNavigate: () => void }) {
   return (
     <>
       <li><Link href="/login" onClick={onNavigate} className="block py-3 text-lg text-muted">Iniciar sesión</Link></li>
-      <li><Link href="/register" onClick={onNavigate} className="block py-3 text-lg text-muted">Prueba gratis</Link></li>
+      <li><Link href="/register" onClick={onNavigate} className="block py-3 text-lg text-muted">Empieza gratis</Link></li>
     </>
   );
 }

@@ -7,8 +7,8 @@ describe("applyStreamEvent / partes tipadas", () => {
     const evs: StreamEvent[] = [
       { event: "delta", data: { text: "Voy " } },
       { event: "delta", data: { text: "a revisar." } },
-      { event: "tool_call", data: { type: "tool_call", id: "t1", name: "get_menu", args: { a: 1 } } as never },
-      { event: "tool_result", data: { type: "tool_result", id: "t1", name: "get_menu", ok: true, summary: "12 productos", ref: null } as never },
+      { event: "tool_call", data: { type: "tool_call", id: "t1", name: "list_rules", args: { a: 1 } } as never },
+      { event: "tool_result", data: { type: "tool_result", id: "t1", name: "list_rules", ok: true, summary: "12 reglas", ref: null } as never },
       { event: "interrupt", data: { proposal_id: "p1", kind: "price_change" } },
       { event: "usage", data: { model: "m", input_tokens: 1, output_tokens: 2, latency_ms: 3 } },
       { event: "title", data: { conversation_id: "c", title: "T" } },

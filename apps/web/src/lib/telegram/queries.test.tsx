@@ -27,15 +27,13 @@ describe("hooks de Telegram", () => {
     vi.useRealTimers();
   });
 
-  it("crear token envia restaurant_id opcional e invalida el vinculo", async () => {
+  it("crear token invalida el vinculo", async () => {
     const client = createTestQueryClient();
     const spy = vi.spyOn(client, "invalidateQueries");
     api.integrations.createTelegramLinkToken.mockResolvedValue({ data: { deep_link: "https://t.me/b?start=x", expires_at: "2030-01-01T00:00:00Z" } });
     const { result } = renderHook(() => useCreateTelegramLinkToken(), { wrapper: queryWrapper(client) });
-    await act(() => result.current.mutateAsync("r1"));
-    expect(api.integrations.createTelegramLinkToken).toHaveBeenCalledWith({ createTelegramLinkTokenDto: { restaurant_id: "r1" } });
-    await act(() => result.current.mutateAsync(undefined));
-    expect(api.integrations.createTelegramLinkToken).toHaveBeenLastCalledWith({ createTelegramLinkTokenDto: undefined });
+    await act(() => result.current.mutateAsync());
+    expect(api.integrations.createTelegramLinkToken).toHaveBeenCalledWith({});
     expect(spy).toHaveBeenCalledWith({ queryKey: telegramKeys.link() });
   });
 

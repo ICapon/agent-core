@@ -23,7 +23,6 @@ export interface UploadEntry {
 interface Props {
   organizationId: string;
   kind: DocumentKind;
-  restaurantId?: string;
   /** Se llama por cada archivo subido (documento recién creado, normalmente `pending`). */
   onUploaded: (doc: DocumentItem) => void;
   /** Se llama cuando un archivo ya existía (409); `documentId` puede ser null si no se pudo extraer del mensaje. */
@@ -37,7 +36,7 @@ const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} M
 let seq = 0;
 
 /** Zona de arrastrar y soltar con subida directa a S3 (presignada) de varios documentos, con progreso por archivo. */
-export function FileUploader({ organizationId, kind, restaurantId, onUploaded, onDuplicate, concurrency = 3, maxFiles = 20 }: Props) {
+export function FileUploader({ organizationId, kind, onUploaded, onDuplicate, concurrency = 3, maxFiles = 20 }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -55,7 +54,7 @@ export function FileUploader({ organizationId, kind, restaurantId, onUploaded, o
     async (localId: string, file: File) => {
       patch(localId, { status: "uploading", progress: 0, error: undefined });
       try {
-        const doc = await uploadDocumentFile(organizationId, { file, kind, restaurantId }, (pct) => patch(localId, { progress: pct }));
+        const doc = await uploadDocumentFile(organizationId, { file, kind }, (pct) => patch(localId, { progress: pct }));
         patch(localId, { status: "done", progress: 100 });
         onUploaded(doc);
       } catch (e) {
@@ -70,7 +69,7 @@ export function FileUploader({ organizationId, kind, restaurantId, onUploaded, o
         invalidate();
       }
     },
-    [organizationId, kind, restaurantId, onUploaded, onDuplicate, patch, invalidate],
+    [organizationId, kind, onUploaded, onDuplicate, patch, invalidate],
   );
 
   async function addFiles(list: FileList | File[]) {

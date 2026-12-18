@@ -4,13 +4,12 @@ export type MediaAsset = MediaDto;
 export type MediaList = MediaListDto;
 export type MediaUpload = MediaUploadDto;
 /** Uniones de string propias: los enums generados son nominales; se castean en `queries.ts` al llamar a la API. */
-export type MediaKind = "marketing_post" | "menu_item" | "menu_category" | "finance_receipt" | "other";
-export const MEDIA_KINDS: readonly MediaKind[] = ["marketing_post", "menu_item", "menu_category", "finance_receipt", "other"];
+export type MediaKind = "marketing_post" | "other";
+export const MEDIA_KINDS: readonly MediaKind[] = ["marketing_post", "other"];
 export type MediaVisibility = "private" | "public";
 
 export interface MediaFilters {
   kind?: MediaKind;
-  restaurantId?: string;
   limit?: number;
   offset?: number;
 }

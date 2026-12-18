@@ -31,10 +31,7 @@ export function useTelegramLink(polling = false) {
 export function useCreateTelegramLinkToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (restaurantId?: string) =>
-      (await getApis().integrations.createTelegramLinkToken({
-        createTelegramLinkTokenDto: restaurantId ? { restaurant_id: restaurantId } : undefined,
-      })).data,
+    mutationFn: async () => (await getApis().integrations.createTelegramLinkToken({})).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: telegramKeys.link() }),
   });
 }

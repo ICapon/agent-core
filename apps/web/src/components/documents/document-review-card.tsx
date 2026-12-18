@@ -7,14 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { documentErrorMessage, useConfirmDocument, useReclassifyDocument } from "@/lib/documents/queries";
-import { DOCUMENT_CATEGORIES, SENSITIVE_CATEGORIES, type DocumentCategory, type DocumentItem, type DocumentPatch } from "@/lib/documents/types";
+import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentItem, type DocumentPatch } from "@/lib/documents/types";
 import { CATEGORY_LABELS, ERROR_LABELS, STATUS_LABELS } from "./labels";
 
 interface Props {
   organizationId: string;
   doc: DocumentItem;
   /** Rol del usuario: approver/proposer no pueden ver ni asignar categorías sensibles (contrato 2.3). */
-  role?: string;
   /** En la biblioteca se permite guardar cambios sin cambiar el estado; en el wizard solo confirmar. */
   onDone?: () => void;
 }
@@ -54,7 +53,7 @@ export function buildPatch(doc: DocumentItem, draft: Draft): DocumentPatch {
 const pct = (c: number | null) => (c == null ? null : `${Math.round(c * 100)}%`);
 
 /** Tarjeta de revisión de un documento: estado, clasificación sugerida, campos editables y acciones (confirmar / reclasificar). */
-export function DocumentReviewCard({ organizationId, doc, role, onDone }: Props) {
+export function DocumentReviewCard({ organizationId, doc, onDone }: Props) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(doc));
   const confirm = useConfirmDocument(organizationId);
   const reclassify = useReclassifyDocument(organizationId);
@@ -63,8 +62,6 @@ export function DocumentReviewCard({ organizationId, doc, role, onDone }: Props)
   const patch = buildPatch(doc, draft);
   const reasons = Array.isArray(doc.extracted_meta?.reasons) ? doc.extracted_meta.reasons : [];
   const warnings = Array.isArray(doc.extracted_meta?.quality_warnings) ? doc.extracted_meta.quality_warnings : [];
-  const sensitive = !!draft.category && (SENSITIVE_CATEGORIES as readonly string[]).includes(draft.category);
-  const limitedRole = role === "approver" || role === "proposer";
   const failedNeedsCategory = status === "failed" && !draft.category;
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setDraft((d) => ({ ...d, [k]: e.target.value }));
 
@@ -76,7 +73,7 @@ export function DocumentReviewCard({ organizationId, doc, role, onDone }: Props)
           toast.success("Documento confirmado");
           onDone?.();
         },
-        onError: (e) => toast.error(sensitive && (e as { status?: number }).status === 403 ? "Tu rol no puede asignar una categoría sensible (nómina, estado de cuenta): solo propietarios y administradores." : documentErrorMessage(e)),
+        onError: (e) => toast.error(documentErrorMessage(e)),
       },
     );
   }
@@ -159,8 +156,6 @@ export function DocumentReviewCard({ organizationId, doc, role, onDone }: Props)
               <Input value={draft.currency} onChange={set("currency")} maxLength={3} placeholder="MXN" />
             </label>
           </div>
-          {sensitive && !limitedRole && <p className="text-xs text-amber-500">Categoría sensible: solo propietarios y administradores podrán ver este documento. Aprobadores y proponentes dejarán de verlo.</p>}
-          {sensitive && limitedRole && <p role="alert" className="text-xs text-destructive">Tu rol no puede asignar una categoría sensible (nómina, estado de cuenta): solo propietarios y administradores. Pídeles que lo clasifiquen; si la IA lo clasifica así, dejarás de ver este documento.</p>}
         </>
       )}
 
@@ -171,7 +166,7 @@ export function DocumentReviewCard({ organizationId, doc, role, onDone }: Props)
           </Button>
         )}
         {status !== "pending" && status !== "confirmed" && (
-          <Button type="button" size="sm" disabled={busy || failedNeedsCategory || (sensitive && limitedRole)} onClick={onConfirm} title={failedNeedsCategory ? "Elige una categoría para confirmar" : undefined}>
+          <Button type="button" size="sm" disabled={busy || failedNeedsCategory} onClick={onConfirm} title={failedNeedsCategory ? "Elige una categoría para confirmar" : undefined}>
             Confirmar
           </Button>
         )}

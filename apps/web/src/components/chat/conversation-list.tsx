@@ -26,7 +26,6 @@ function relativeTime(iso: string): string {
 }
 
 type Props = {
-  restaurantId: string | null | undefined;
   activeId: string | undefined;
   /** Bloquea el cambio de conversacion (p. ej. mientras hay un turno en curso). */
   disabled?: boolean;
@@ -35,9 +34,9 @@ type Props = {
   onDeleted: (id: string) => void;
 };
 
-/** Panel lateral con las conversaciones del restaurante activo: abrir, crear, renombrar y borrar (con modal). */
-export function ConversationList({ restaurantId, activeId, disabled, onSelect, onNew, onDeleted }: Props) {
-  const list = useConversations(restaurantId);
+/** Panel lateral con las conversaciones del usuario: abrir, crear, renombrar y borrar (con modal). */
+export function ConversationList({ activeId, disabled, onSelect, onNew, onDeleted }: Props) {
+  const list = useConversations();
   const rename = useRenameConversation();
   const remove = useDeleteConversation();
   const [toRename, setToRename] = useState<Conv | null>(null);
@@ -93,7 +92,7 @@ export function ConversationList({ restaurantId, activeId, disabled, onSelect, o
         <Plus className="size-4" aria-hidden /> Nuevo chat
       </button>
 
-      {!restaurantId ? null : list.isLoading ? (
+      {list.isLoading ? (
         <div data-testid="conversation-skeleton" aria-busy className="space-y-2">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-11 w-full" />

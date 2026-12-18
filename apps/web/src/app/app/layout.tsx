@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { RequireAuth } from "@/lib/auth/require-auth";
-import { ActiveRestaurantProvider } from "@/lib/restaurants/active-restaurant";
+import { ActiveOrganizationProvider } from "@/lib/organizations/active-organization";
 import { AppShell } from "@/components/app-shell/app-shell";
 
 const loading = <div className="grid min-h-screen place-items-center text-muted">Cargando…</div>;
@@ -10,9 +10,9 @@ export default function PrivateLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={loading}>
       <RequireAuth fallback={loading}>
-        <ActiveRestaurantProvider>
+        <ActiveOrganizationProvider>
           <AppShell>{children}</AppShell>
-        </ActiveRestaurantProvider>
+        </ActiveOrganizationProvider>
       </RequireAuth>
     </Suspense>
   );

@@ -22,7 +22,7 @@ export function useMediaList(organizationId: OrgId, filters: MediaFilters = {}) 
     queryKey: mediaKeys.list(organizationId ?? "", filters),
     enabled: !!organizationId,
     queryFn: async () =>
-      (await getApis().media.listMedia({ organizationId: organizationId!, kind: filters.kind as ListMediaKindEnum | undefined, restaurantId: filters.restaurantId, limit: filters.limit, offset: filters.offset })).data,
+      (await getApis().media.listMedia({ organizationId: organizationId!, kind: filters.kind as ListMediaKindEnum | undefined, limit: filters.limit, offset: filters.offset })).data,
   });
 }
 
@@ -49,7 +49,6 @@ export function useDeleteMedia(organizationId: string) {
 export interface UploadMediaInput {
   file: File;
   kind: MediaKind;
-  restaurantId?: string;
   visibility?: MediaVisibility;
 }
 
@@ -69,7 +68,7 @@ export function useUploadMedia(organizationId: string) {
   const qc = useQueryClient();
   const [progress, setProgress] = useState(0);
   const mutation = useMutation({
-    mutationFn: async ({ file, kind, restaurantId, visibility }: UploadMediaInput): Promise<MediaAsset> => {
+    mutationFn: async ({ file, kind, visibility }: UploadMediaInput): Promise<MediaAsset> => {
       setProgress(0);
       const apis = getApis().media;
       const { asset_id, url, fields } = (
@@ -80,7 +79,6 @@ export function useUploadMedia(organizationId: string) {
             content_type: file.type,
             size_bytes: file.size,
             filename: file.name,
-            restaurant_id: restaurantId,
             visibility: visibility as unknown as CreateMediaUploadDto["visibility"],
           },
         })

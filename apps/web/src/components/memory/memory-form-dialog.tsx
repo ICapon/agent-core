@@ -15,8 +15,6 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   /** Memoria a editar; null = crear. */
   memory: MemoryOut | null;
-  /** Restaurante activo (para el alcance al crear). */
-  restaurant: { id: string; name: string } | null;
 };
 
 export function MemoryFormDialog(props: Props) {
@@ -30,12 +28,11 @@ export function MemoryFormDialog(props: Props) {
   );
 }
 
-function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
+function MemoryForm({ onOpenChange, memory }: Props) {
   const create = useCreateMemory();
   const update = useUpdateMemory();
   const [content, setContent] = useState(memory?.content ?? "");
   const [kind, setKind] = useState<MemoryKind>(memory?.kind ?? "rule");
-  const [scope, setScope] = useState<"tenant" | "restaurant">(restaurant ? "restaurant" : "tenant");
   const [error, setError] = useState<string | null>(null);
   const pending = create.isPending || update.isPending;
   const trimmed = content.trim();
@@ -50,7 +47,7 @@ function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
         await update.mutateAsync({ id: memory.id, patch: { content: trimmed, kind: kind as MemoryPatch["kind"] } });
         toast.success("Memoria actualizada");
       } else {
-        await create.mutateAsync({ content: trimmed, kind, restaurant_id: scope === "restaurant" && restaurant ? restaurant.id : null });
+        await create.mutateAsync({ content: trimmed, kind });
         toast.success("Memoria guardada");
       }
       onOpenChange(false);
@@ -64,7 +61,7 @@ function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
       <DialogHeader>
         <DialogTitle>{memory ? "Editar memoria" : "Nueva memoria"}</DialogTitle>
         <DialogDescription>
-          El agente usará esto como una regla de tu negocio. No incluyas correos ni teléfonos de clientes.
+          El agente usará esto como una regla o dato tuyo. No incluyas datos personales de terceros.
         </DialogDescription>
       </DialogHeader>
       <label className="grid gap-1.5 text-sm font-medium">
@@ -73,7 +70,7 @@ function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
           aria-label="Contenido"
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="Ej.: Nunca subir precios en DiDi Food sin avisarme"
+          placeholder="Ej.: Respóndeme siempre en español y de forma breve"
           aria-invalid={tooLong}
           rows={4}
         />
@@ -81,7 +78,7 @@ function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
           {content.length}/{MEMORY_MAX_LENGTH} caracteres
         </span>
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <label className="grid gap-1.5 text-sm font-medium">
           Tipo
           <NativeSelect wrapperClassName="w-full" value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
@@ -92,15 +89,6 @@ function MemoryForm({ onOpenChange, memory, restaurant }: Props) {
             ))}
           </NativeSelect>
         </label>
-        {!memory && (
-          <label className="grid gap-1.5 text-sm font-medium">
-            Alcance
-            <NativeSelect wrapperClassName="w-full" value={scope} onChange={(e) => setScope(e.target.value as "tenant" | "restaurant")}>
-              <option value="tenant">Todo el negocio</option>
-              {restaurant && <option value="restaurant">Solo {restaurant.name}</option>}
-            </NativeSelect>
-          </label>
-        )}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

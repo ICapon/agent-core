@@ -11,17 +11,16 @@ interface Props {
   organizationId: string;
   /** Limita la biblioteca a un tipo (p. ej. `marketing_post`). */
   kind?: MediaKind;
-  restaurantId?: string;
   /** Se llama al confirmar con la imagen elegida (usa `asset.id` como `media_asset_id`). */
   onSelect: (asset: MediaAsset) => void;
   trigger?: ReactNode;
 }
 
 /** Elegir una imagen de la biblioteca. Reutilizable por cualquier modulo (marketing, menú, finanzas). */
-export function MediaPicker({ organizationId, kind, restaurantId, onSelect, trigger }: Props) {
+export function MediaPicker({ organizationId, kind, onSelect, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<MediaAsset | null>(null);
-  const list = useMediaList(open ? organizationId : null, { kind, restaurantId, limit: 100 });
+  const list = useMediaList(open ? organizationId : null, { kind, limit: 100 });
 
   function confirm() {
     if (!selected) return;

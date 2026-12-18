@@ -14,9 +14,9 @@ describe("hooks de memoria", () => {
     api.memories.listMemories
       .mockResolvedValueOnce({ data: { items: [{ id: "m1" }], next_cursor: "c2" } })
       .mockResolvedValueOnce({ data: { items: [{ id: "m2" }], next_cursor: null } });
-    const { result } = renderHook(() => useMemories({ restaurantId: "r1", kind: "rule" }), { wrapper: queryWrapper() });
+    const { result } = renderHook(() => useMemories({ kind: "rule" }), { wrapper: queryWrapper() });
     await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
-    expect(api.memories.listMemories).toHaveBeenCalledWith({ restaurantId: "r1", includeTenant: true, kind: "rule", cursor: null });
+    expect(api.memories.listMemories).toHaveBeenCalledWith({ kind: "rule", cursor: null });
     expect(result.current.hasNextPage).toBe(true);
     await act(async () => {
       await result.current.fetchNextPage();
@@ -25,11 +25,11 @@ describe("hooks de memoria", () => {
     await waitFor(() => expect(result.current.hasNextPage).toBe(false));
   });
 
-  it("useMemories sin restaurante no envia includeTenant y puede deshabilitarse", async () => {
+  it("useMemories sin filtros y puede deshabilitarse", async () => {
     api.memories.listMemories.mockResolvedValue({ data: { items: [], next_cursor: null } });
     const { result } = renderHook(() => useMemories({}), { wrapper: queryWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(api.memories.listMemories).toHaveBeenCalledWith({ restaurantId: undefined, includeTenant: undefined, kind: undefined, cursor: null });
+    expect(api.memories.listMemories).toHaveBeenCalledWith({ kind: undefined, cursor: null });
     const off = renderHook(() => useMemories({}, false), { wrapper: queryWrapper() });
     expect(off.result.current.fetchStatus).toBe("idle");
   });
@@ -40,8 +40,8 @@ describe("hooks de memoria", () => {
     api.memories.deleteMemory.mockResolvedValue({});
     const w = queryWrapper();
     const c = renderHook(() => useCreateMemory(), { wrapper: w });
-    await act(async () => void (await c.result.current.mutateAsync({ content: "a", kind: "rule", restaurant_id: null })));
-    expect(api.memories.createMemory).toHaveBeenCalledWith({ memoryCreate: { content: "a", kind: "rule", restaurant_id: null } });
+    await act(async () => void (await c.result.current.mutateAsync({ content: "a", kind: "rule" })));
+    expect(api.memories.createMemory).toHaveBeenCalledWith({ memoryCreate: { content: "a", kind: "rule" } });
     const u = renderHook(() => useUpdateMemory(), { wrapper: w });
     await act(async () => void (await u.result.current.mutateAsync({ id: "m1", patch: { content: "b" } })));
     expect(api.memories.updateMemory).toHaveBeenCalledWith({ memoryId: "m1", memoryPatch: { content: "b" } });

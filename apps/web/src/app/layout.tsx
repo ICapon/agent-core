@@ -10,10 +10,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: `${BRAND} — Tu restaurante en todas las apps, desde un chat`,
-  description:
-    "Conecta Uber Eats, Rappi y DiDi Food. Cambia precios, pausa productos y recibe reportes con solo escribirle a tu agente de IA.",
-  openGraph: { locale: "es_MX", type: "website", title: `${BRAND} — Agente de IA para delivery` },
+  title: `${BRAND} — Asistente de IA`,
+  description: "Un asistente de IA con chat, memoria, documentos y canales como Telegram.",
+  openGraph: { locale: "es_MX", type: "website", title: `${BRAND} — Asistente de IA` },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

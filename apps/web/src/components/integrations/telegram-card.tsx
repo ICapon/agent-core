@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useActiveRestaurant } from "@/lib/restaurants/active-restaurant";
 import { isTelegramUnavailable, useCreateTelegramLinkToken, useDeleteTelegramLink, useTelegramLink } from "@/lib/telegram/queries";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -14,7 +13,6 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("es-MX", { dateStyle: 
 
 /** Tarjeta "Conectar Telegram": genera un deep link de un solo uso y refleja cuando el usuario toca /start. */
 export function TelegramCard() {
-  const { restaurantId } = useActiveRestaurant();
   const [token, setToken] = useState<{ deep_link: string; expires_at: string } | null>(null);
   const link = useTelegramLink(token !== null);
   const create = useCreateTelegramLinkToken();
@@ -23,7 +21,7 @@ export function TelegramCard() {
   const pending = token !== null && !linked;
 
   function generate() {
-    create.mutate(restaurantId ?? undefined, {
+    create.mutate(undefined, {
       onSuccess: (t) => setToken({ deep_link: t.deep_link, expires_at: t.expires_at }),
       onError: (e) =>
         toast.error(isTelegramUnavailable(e) ? "Telegram no está disponible en este entorno" : errMsg(e, "No se pudo generar el enlace")),

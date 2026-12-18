@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clientsKeys } from "@/lib/clients/queries";
+import { organizationKeys } from "@/lib/organizations/queries";
 import { createTestQueryClient, queryWrapper } from "@/test/query-wrapper";
 import { teamKeys, useAcceptInvitation, useChangeMemberRole, useInvitations, useMembers } from "./queries";
 
@@ -43,7 +43,7 @@ describe("hooks de equipo", () => {
     const { result } = renderHook(() => useAcceptInvitation(), { wrapper: queryWrapper(client) });
     await act(() => result.current.mutateAsync("tok"));
     expect(api.invitations.acceptInvitation).toHaveBeenCalledWith({ token: "tok" });
-    expect(spy).toHaveBeenCalledWith({ queryKey: clientsKeys.all });
+    expect(spy).toHaveBeenCalledWith({ queryKey: organizationKeys.all });
     expect(spy).toHaveBeenCalledWith({ queryKey: teamKeys.all });
   });
 });

@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Download, FileText, Lock, Pencil, ReceiptText, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Lock, Pencil, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useOrganizations, useRestaurant, useRestaurants } from "@/lib/clients/queries";
-import { canCreateEntryFromDocument } from "@/lib/documents/finance";
+import { useActiveOrganization } from "@/lib/organizations/active-organization";
 import { documentErrorMessage, isForbidden, useDeleteDocument, useDocumentDownloadUrl, useDocuments } from "@/lib/documents/queries";
 import {
   CLASSIFICATION_STATUSES,
@@ -19,7 +17,6 @@ import {
   type DocumentFilters,
   type DocumentItem,
 } from "@/lib/documents/types";
-import { CreateEntryFromDocumentDialog } from "./create-entry-dialog";
 import { DocumentReviewCard } from "./document-review-card";
 import { DocumentWizard } from "./document-wizard";
 import { CATEGORY_LABELS, STATUS_LABELS } from "./labels";
@@ -36,30 +33,24 @@ function useDebounced<T>(value: T, ms = 300): T {
   return v;
 }
 
-/** Biblioteca de documentos del cliente: filtros, búsqueda, descarga (URL presignada), edición, borrado y subida con wizard. */
-export function DocumentsLibraryView({ restaurantId }: { restaurantId: string }) {
-  const restaurant = useRestaurant(restaurantId);
-  const orgId = restaurant.data?.organization_id;
-  const orgs = useOrganizations();
-  const restaurants = useRestaurants();
-  const role = orgs.data?.find((o) => o.id === orgId)?.role;
+/** Biblioteca de documentos de la organización: filtros, búsqueda, descarga (URL presignada), edición, borrado y subida con wizard. */
+export function DocumentsLibraryView() {
+  const { organization, organizationId: orgId, isLoading } = useActiveOrganization();
+  const role = organization?.role;
   const canUpload = role !== "viewer";
 
   const [category, setCategory] = useState<DocumentCategory | "">("");
   const [status, setStatus] = useState<ClassificationStatus | "">("");
-  const [restaurantFilter, setRestaurantFilter] = useState("");
   const [periodFrom, setPeriodFrom] = useState("");
   const [periodTo, setPeriodTo] = useState("");
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
   const [wizard, setWizard] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [entryFor, setEntryFor] = useState<string | null>(null);
 
   const filters: DocumentFilters = {
     category: category || undefined,
     classificationStatus: status || undefined,
-    restaurantId: restaurantFilter || undefined,
     periodFrom: periodFrom || undefined,
     periodTo: periodTo || undefined,
     q: q || undefined,
@@ -69,12 +60,10 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
   const del = useDeleteDocument(orgId ?? "");
   const download = useDocumentDownloadUrl(orgId ?? "");
 
-  if (restaurant.isLoading) return <div aria-busy className="h-32 animate-pulse rounded-2xl bg-surface" />;
-  if (restaurant.isError || !orgId) return <p role="alert" className="text-sm text-destructive">No se encontró el restaurante.</p>;
+  if (isLoading) return <div aria-busy className="h-32 animate-pulse rounded-2xl bg-surface" />;
+  if (!orgId) return <p role="alert" className="text-sm text-destructive">No se encontró la organización.</p>;
 
-  const orgRestaurants = (restaurants.data ?? []).filter((r) => r.organization_id === orgId);
   const editingDoc = list.data?.items.find((d) => d.media_asset_id === editing);
-  const entryDoc = list.data?.items.find((d) => d.media_asset_id === entryFor);
 
   function remove(d: DocumentItem) {
     if (!window.confirm(`¿Borrar ${d.title ?? d.media.original_filename ?? "el documento"}?`)) return;
@@ -92,8 +81,8 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
       <header className="flex flex-wrap items-start gap-3">
         <div className="flex-1 space-y-1">
-          <h1 className="text-xl font-semibold">Documentos · {restaurant.data?.name}</h1>
-          <p className="text-sm text-muted">Facturas, reportes, contratos y más. La IA los clasifica y los hace consultables desde el chat.</p>
+          <h1 className="text-xl font-semibold">Documentos</h1>
+          <p className="text-sm text-muted">Reportes, contratos y más. La IA los clasifica y los hace consultables desde el chat.</p>
         </div>
         {canUpload && !wizard && (
           <Button type="button" onClick={() => setWizard(true)}>
@@ -102,14 +91,11 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
         )}
       </header>
 
-      {(role === "approver" || role === "proposer") && (
-        <p className="text-xs text-muted" data-testid="sensitive-note">Los documentos de categoría sensible (nómina, estado de cuenta) solo los ven propietarios y administradores: si un documento tuyo se clasifica así, dejará de aparecer en esta lista.</p>
-      )}
       <QuotaPanel organizationId={orgId} />
 
       {wizard ? (
         <section aria-label="Subir documentos" className="rounded-2xl border border-line p-4">
-          <DocumentWizard organizationId={orgId} restaurantId={restaurantId} role={role} onClose={() => setWizard(false)} />
+          <DocumentWizard organizationId={orgId} onClose={() => setWizard(false)} />
         </section>
       ) : (
         <>
@@ -133,13 +119,6 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
               </NativeSelect>
             </label>
             <label className="space-y-1 text-sm">
-              <span className="block text-muted">Restaurante</span>
-              <NativeSelect value={restaurantFilter} onChange={(e) => setRestaurantFilter(e.target.value)}>
-                <option value="">Todos</option>
-                {orgRestaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </NativeSelect>
-            </label>
-            <label className="space-y-1 text-sm">
               <span className="block text-muted">Periodo desde</span>
               <Input type="date" value={periodFrom} onChange={(e) => setPeriodFrom(e.target.value)} className="w-40" />
             </label>
@@ -152,11 +131,11 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
           {list.isLoading && <div aria-busy className="h-32 animate-pulse rounded-2xl bg-surface" />}
           {list.isError && isForbidden(list.error) && (
             <div role="alert" className="flex items-center gap-2 rounded-2xl border border-line p-4 text-sm">
-              <Lock className="size-4 text-muted" aria-hidden /> Tu rol no tiene acceso a los documentos de este cliente. Pide a un propietario o administrador que te dé permisos.
+              <Lock className="size-4 text-muted" aria-hidden /> Tu rol no tiene acceso a los documentos de esta organización. Pide a un propietario o administrador que te dé permisos.
             </div>
           )}
           {list.isError && !isForbidden(list.error) && <p role="alert" className="text-sm text-destructive">{documentErrorMessage(list.error)}</p>}
-          {list.data && list.data.items.length === 0 && <p className="text-sm text-muted">{q || category || status || restaurantFilter || periodFrom || periodTo ? "Ningún documento coincide con los filtros." : "Todavía no hay documentos."}</p>}
+          {list.data && list.data.items.length === 0 && <p className="text-sm text-muted">{q || category || status || periodFrom || periodTo ? "Ningún documento coincide con los filtros." : "Todavía no hay documentos."}</p>}
           {list.data && list.data.items.length > 0 && (
             <ul className="divide-y divide-line rounded-2xl border border-line" aria-label="Documentos">
               {list.data.items.map((d) => {
@@ -167,23 +146,14 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium" title={name}>{name}</p>
                       <p className="truncate text-xs text-muted">
-                        {d.category ? CATEGORY_LABELS[d.category as DocumentCategory] : "Sin categoría"} · {kb(d.media.size_bytes)}
+                        {d.category ? (CATEGORY_LABELS[d.category as DocumentCategory] ?? d.category) : "Sin categoría"} · {kb(d.media.size_bytes)}
                         {d.vendor ? ` · ${d.vendor}` : ""}
                         {d.period_from ? ` · ${d.period_from}${d.period_to && d.period_to !== d.period_from ? ` → ${d.period_to}` : ""}` : ""}
                         {d.amount ? ` · ${d.amount} ${d.currency ?? ""}` : ""}
                       </p>
                     </div>
                     <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{STATUS_LABELS[d.classification_status as ClassificationStatus]}</span>
-                    {d.usage_count > 0 && (
-                      <Link href={`/app/r/${restaurantId}/finance`} className="text-xs text-muted underline-offset-2 hover:underline" title="Ver el movimiento de finanzas que usa este documento">
-                        En uso ({d.usage_count})
-                      </Link>
-                    )}
-                    {canCreateEntryFromDocument(d, role) && (
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Crear movimiento de finanzas con ${name}`} title="Crear movimiento de finanzas" onClick={() => setEntryFor(d.media_asset_id)}>
-                        <ReceiptText className="size-4" aria-hidden />
-                      </Button>
-                    )}
+                    {d.usage_count > 0 && <span className="text-xs text-muted">En uso ({d.usage_count})</span>}
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={`Descargar ${name}`} disabled={download.isPending} onClick={() => open(d)}>
                       <Download className="size-4" aria-hidden />
                     </Button>
@@ -205,17 +175,13 @@ export function DocumentsLibraryView({ restaurantId }: { restaurantId: string })
         </>
       )}
 
-      {entryDoc && canCreateEntryFromDocument(entryDoc, role) && (
-        <CreateEntryFromDocumentDialog organizationId={orgId} restaurantId={restaurantId} doc={entryDoc} onClose={() => setEntryFor(null)} />
-      )}
-
       <Dialog open={!!editingDoc} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Editar documento</DialogTitle>
             <DialogDescription>Corrige la clasificación o confírmala.</DialogDescription>
           </DialogHeader>
-          {editingDoc && <DocumentReviewCard key={`${editingDoc.media_asset_id}:${editingDoc.updated_at}`} organizationId={orgId} doc={editingDoc} role={role} onDone={() => setEditing(null)} />}
+          {editingDoc && <DocumentReviewCard key={`${editingDoc.media_asset_id}:${editingDoc.updated_at}`} organizationId={orgId} doc={editingDoc} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
     </div>

@@ -15,9 +15,9 @@ const png = () => new File([new Uint8Array(10)], "a.png", { type: "image/png" })
 describe("media queries", () => {
   it("lista con filtros y la organizacion", async () => {
     api.listMedia.mockResolvedValue({ data: { items: [], total: 0 } });
-    const { result } = renderHook(() => useMediaList("org-1", { kind: "menu_item", limit: 10 }), { wrapper: queryWrapper() });
+    const { result } = renderHook(() => useMediaList("org-1", { kind: "other", limit: 10 }), { wrapper: queryWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(api.listMedia).toHaveBeenCalledWith({ organizationId: "org-1", kind: "menu_item", restaurantId: undefined, limit: 10, offset: undefined });
+    expect(api.listMedia).toHaveBeenCalledWith({ organizationId: "org-1", kind: "other", limit: 10, offset: undefined });
   });
 
   it("no consulta sin organizacion", () => {
@@ -41,7 +41,7 @@ describe("media queries", () => {
     expect(asset).toMatchObject({ id: "a-1" });
     expect(api.createMediaUpload).toHaveBeenCalledWith({
       organizationId: "org-1",
-      createMediaUploadDto: { kind: "marketing_post", content_type: "image/png", size_bytes: 10, filename: "a.png", restaurant_id: undefined, visibility: undefined },
+      createMediaUploadDto: { kind: "marketing_post", content_type: "image/png", size_bytes: 10, filename: "a.png", visibility: undefined },
     });
     const [url, form, cfg] = vi.mocked(axios.post).mock.calls[0] as [string, FormData, { withCredentials: boolean }];
     expect(url).toBe("https://s3.test/b");

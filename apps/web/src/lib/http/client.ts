@@ -5,21 +5,15 @@
  */
 import axios, { type AxiosInstance } from "axios";
 import {
-  AnalyticsApi,
   AuthApi,
   Configuration,
   DocumentsApi,
-  FinanceApi,
   IntegrationsApi,
   InvitationsApi,
   MediaApi,
   MembersApi,
-  MenuApi,
   MetaApi,
   OrganizationsApi,
-  PlatformsApi,
-  RestaurantsApi,
-  TenantsApi,
 } from "@agent-core/app-api-client";
 import { Configuration as AgentConfiguration, ConversationsApi, MemoriesApi, MessagesApi } from "@agent-core/agent-api-client";
 import { toApiError } from "./errors";
@@ -66,18 +60,12 @@ function createApis() {
   return {
     auth: new AuthApi(app, appBase, client),
     organizations: new OrganizationsApi(app, appBase, client),
-    restaurants: new RestaurantsApi(app, appBase, client),
-    platforms: new PlatformsApi(app, appBase, client),
     integrations: new IntegrationsApi(app, appBase, client),
     invitations: new InvitationsApi(app, appBase, client),
     members: new MembersApi(app, appBase, client),
-    menu: new MenuApi(app, appBase, client),
     meta: new MetaApi(app, appBase, client),
-    analytics: new AnalyticsApi(app, appBase, client),
-    finance: new FinanceApi(app, appBase, client),
     media: new MediaApi(app, appBase, client),
     documents: new DocumentsApi(app, appBase, client),
-    tenants: new TenantsApi(app, appBase, client),
     conversations: new ConversationsApi(agent, agentBase, agentClient),
     messages: new MessagesApi(agent, agentBase, agentClient),
     memories: new MemoriesApi(agent, agentBase, agentClient),

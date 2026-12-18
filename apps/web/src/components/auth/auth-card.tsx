@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Logo } from "@/components/sections/navbar";
+import { Logo } from "@/components/site/navbar";
 
 export function AuthCard({
   title,

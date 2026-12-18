@@ -95,11 +95,11 @@ describe("queries", () => {
     docs.getDocument.mockResolvedValue({ data: { media_asset_id: "a-1", classification_status: "pending" } });
     vi.mocked(axios.post).mockResolvedValue({ status: 204 });
     const progress = vi.fn();
-    const doc = await act(() => uploadDocumentFile("org-1", { file: file("f.pdf", "application/pdf"), kind: "finance_document", restaurantId: "r1" }, progress));
+    const doc = await act(() => uploadDocumentFile("org-1", { file: file("f.pdf", "application/pdf"), kind: "document_other" }, progress));
     expect(doc.media_asset_id).toBe("a-1");
     expect(media.createMediaUpload).toHaveBeenCalledWith({
       organizationId: "org-1",
-      createMediaUploadDto: { kind: "finance_document", content_type: "application/pdf", size_bytes: 10, filename: "f.pdf", restaurant_id: "r1" },
+      createMediaUploadDto: { kind: "document_other", content_type: "application/pdf", size_bytes: 10, filename: "f.pdf" },
     });
     const [url, form, cfg] = vi.mocked(axios.post).mock.calls[0] as unknown as [string, FormData, { withCredentials: boolean }];
     expect(url).toBe("https://s3.test/b");

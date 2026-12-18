@@ -6,7 +6,7 @@ import { renderWithClient } from "@/test/query-wrapper";
 import { ProposalCard, ProposalView } from "./proposal-card";
 import { ToolCard } from "./tool-card";
 
-vi.mock("@/lib/clients/queries", () => ({ useRestaurants: () => ({ data: [], isSuccess: true }) }));
+vi.mock("@/lib/organizations/active-organization", () => ({ useActiveOrganization: () => ({ organization: null, organizationId: null, isLoading: false }) }));
 vi.mock("@/lib/media/queries", () => ({ useMedia: () => ({ data: undefined, isError: false }) }));
 
 const api = { getProposal: vi.fn(), approveProposal: vi.fn(), rejectProposal: vi.fn(), listProposals: vi.fn() };
@@ -14,8 +14,8 @@ vi.mock("@/lib/proposals/api", () => ({ getProposalsApi: () => api }));
 
 const future = new Date(Date.now() + 3600_000).toISOString();
 const proposal = (over: Record<string, unknown> = {}) => ({
-  id: "p1", kind: "price_change", status: "pending", restaurant_id: "r", conversation_id: "c", summary: "Subir 10% hamburguesas",
-  before: { precio: 100 }, after: { precio: 110 }, created_by: "agent", decided_by: null, decided_at: null, decision_note: null,
+  id: "p1", kind: "generic_change", status: "pending", conversation_id: "c", summary: "Actualizar un valor",
+  before: { valor: 1 }, after: { valor: 2 }, created_by: "agent", decided_by: null, decided_at: null, decision_note: null,
   expires_at: future, created_at: "", updated_at: "", ...over,
 });
 
@@ -27,7 +27,7 @@ describe("ProposalCard", () => {
     api.approveProposal.mockResolvedValue({ data: proposal({ status: "approved" }) });
     const user = userEvent.setup();
     renderWithClient(<ProposalCard proposalId="p1" />);
-    expect(await screen.findByText("Cambio de precio")).toBeInTheDocument();
+    expect(await screen.findByText("generic_change")).toBeInTheDocument();
     expect(screen.getByText("Antes")).toBeInTheDocument();
     expect(screen.getByText("Después")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Aprobar/ }));
@@ -35,15 +35,6 @@ describe("ProposalCard", () => {
     expect(screen.getByTestId("proposal-outcome")).toHaveTextContent("no se publicó");
     expect(screen.queryByRole("button", { name: /Aprobar/ })).not.toBeInTheDocument();
     expect(api.approveProposal).toHaveBeenCalledWith({ proposalId: "p1", proposalDecisionIn: undefined });
-  });
-
-  it("cambios masivos de precio se muestran como tabla, no como JSON", () => {
-    const after = { percent: 10, changes: [{ name: "Refresco 355 ml", before: "28.00", after: "30.80", currency: "MXN", branch: "Torreon" }] };
-    renderWithClient(<ProposalView proposal={proposal({ before: { changes: [{ name: "Refresco 355 ml", price: "28.00" }] }, after }) as never} />);
-    expect(screen.getByTestId("proposal-changes")).toHaveTextContent("Refresco 355 ml");
-    expect(screen.getByTestId("proposal-changes")).toHaveTextContent("+10.0%");
-    expect(screen.getByTestId("proposal-changes")).toHaveTextContent("$30.80");
-    expect(screen.queryByText(/external_id/)).not.toBeInTheDocument();
   });
 
   it("aprobar muestra el estado real devuelto: aplicada o con error", async () => {
@@ -59,23 +50,18 @@ describe("ProposalCard", () => {
     await waitFor(() => expect(screen.getByTestId("proposal-outcome")).toHaveTextContent("No se pudo aplicar"));
   });
 
-  it("readOnly solo bloquea precio/pausa: un horario especial se sigue pudiendo decidir", () => {
-    renderWithClient(<ProposalView proposal={proposal({ kind: "holiday_hours" }) as never} readOnly />);
-    expect(screen.getByRole("button", { name: /Aprobar/ })).toBeInTheDocument();
-  });
-
   it("una propuesta con error de aplicacion ofrece reintentar y muestra el estado real", async () => {
-    api.approveProposal.mockResolvedValue({ data: proposal({ kind: "price_change", status: "applied" }) });
+    api.approveProposal.mockResolvedValue({ data: proposal({ kind: "meta_post", status: "applied" }) });
     const user = userEvent.setup();
-    renderWithClient(<ProposalView proposal={proposal({ kind: "price_change", status: "error" }) as never} />);
+    renderWithClient(<ProposalView proposal={proposal({ kind: "meta_post", status: "error" }) as never} />);
     await user.click(screen.getByRole("button", { name: /Reintentar/ }));
     await waitFor(() => expect(screen.getByTestId("proposal-outcome")).toHaveTextContent("ya se aplicó"));
     expect(api.approveProposal).toHaveBeenCalledWith({ proposalId: "p1", proposalDecisionIn: undefined });
   });
 
-  it("post de Facebook: se puede decidir aunque readOnly, y aprobado sin publicar ofrece reintentar", () => {
+  it("post de Facebook: aprobado sin publicar ofrece reintentar", () => {
     const post = proposal({ kind: "meta_post", status: "approved", summary: "Publicar en Facebook (Hijos de la Birria): Hoy 2x1", before: { page_name: "Hijos de la Birria" }, after: { message: "Hoy 2x1" } });
-    renderWithClient(<ProposalView proposal={post as never} readOnly />);
+    renderWithClient(<ProposalView proposal={post as never} />);
     expect(screen.getByText("Post de Facebook")).toBeInTheDocument();
     expect(screen.getByTestId("post-preview")).toBeInTheDocument(); // se ve como publicación, no como Antes/Después
     expect(screen.getByTestId("post-preview-text")).toHaveTextContent("Hoy 2x1");
@@ -129,12 +115,12 @@ describe("ProposalCard", () => {
 });
 
 describe("ToolCard", () => {
-  const call = { type: "tool_call" as const, id: "t1", name: "get_menu", args: { q: "x" } };
+  const call = { type: "tool_call" as const, id: "t1", name: "list_rules", args: { q: "x" } };
   it("muestra resumen del resultado y colapsa los argumentos", async () => {
     const user = userEvent.setup();
-    renderWithClient(<ToolCard call={call} result={{ type: "tool_result", id: "t1", name: "get_menu", ok: true, summary: "12 productos", ref: null }} />);
+    renderWithClient(<ToolCard call={call} result={{ type: "tool_result", id: "t1", name: "list_rules", ok: true, summary: "12 reglas", ref: null }} />);
     expect(screen.getByTestId("tool-card")).toHaveAttribute("data-state", "ok");
-    expect(screen.getByText("12 productos")).toBeInTheDocument();
+    expect(screen.getByText("12 reglas")).toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: /Ver detalles/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("tool-args")).not.toBeVisible();
@@ -143,7 +129,7 @@ describe("ToolCard", () => {
   });
 
   it("estado de error con alerta", () => {
-    renderWithClient(<ToolCard call={call} result={{ type: "tool_result", id: "t1", name: "get_menu", ok: false, summary: "falló", ref: null }} />);
+    renderWithClient(<ToolCard call={call} result={{ type: "tool_result", id: "t1", name: "list_rules", ok: false, summary: "falló", ref: null }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("falló");
   });
 

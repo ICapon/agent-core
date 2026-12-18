@@ -8,20 +8,19 @@ import type { ProposalFilters } from "./types";
 
 export const proposalKeys = {
   all: ["proposals"] as const,
-  list: (f: ProposalFilters) => [...proposalKeys.all, "list", f.status ?? null, f.restaurantId ?? null, f.conversationId ?? null] as const,
+  list: (f: ProposalFilters) => [...proposalKeys.all, "list", f.status ?? null, f.conversationId ?? null] as const,
   detail: (id: string) => [...proposalKeys.all, "detail", id] as const,
 };
 
-/** Propuestas por restaurante y/o conversacion (y estado). Requiere al menos un filtro de alcance. */
+/** Propuestas de una conversacion (y estado). Requiere `conversationId`. */
 export function useProposals(filters: ProposalFilters) {
   return useQuery({
     queryKey: proposalKeys.list(filters),
-    enabled: !!(filters.restaurantId || filters.conversationId),
+    enabled: !!filters.conversationId,
     queryFn: async () =>
       (
         await getProposalsApi().listProposals({
           status: filters.status as never,
-          restaurantId: filters.restaurantId ?? undefined,
           conversationId: filters.conversationId ?? undefined,
         })
       ).data,

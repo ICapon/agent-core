@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isMetaUnavailable, useDisconnectMeta, useMetaConnection, useSelectMetaAssets, useStartMetaConnection } from "@/lib/meta/queries";
-import { useActiveRestaurant } from "@/lib/restaurants/active-restaurant";
+import { useActiveOrganization } from "@/lib/organizations/active-organization";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const KIND_LABEL = { page: "Página de Facebook", instagram_account: "Cuenta de Instagram", ad_account: "Cuenta publicitaria" } as const;
@@ -16,12 +16,12 @@ const KINDS = ["page", "instagram_account", "ad_account"] as const;
 
 /** Tarjeta "Conectar Facebook/Instagram": inicia el login de Meta, muestra los activos y deja elegir cuáles usa Agent Core. */
 export function MetaCard() {
-  const { restaurantId } = useActiveRestaurant();
+  const { organizationId } = useActiveOrganization();
   const params = useSearchParams();
-  const conn = useMetaConnection(restaurantId);
-  const start = useStartMetaConnection(restaurantId);
-  const select = useSelectMetaAssets(restaurantId);
-  const disconnect = useDisconnectMeta(restaurantId);
+  const conn = useMetaConnection(organizationId);
+  const start = useStartMetaConnection(organizationId);
+  const select = useSelectMetaAssets(organizationId);
+  const disconnect = useDisconnectMeta(organizationId);
   const result = params.get("platform") === "meta" ? params.get("result") : null;
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function MetaCard() {
   }
 
   function remove() {
-    if (!window.confirm("¿Desconectar Meta? Se borrarán los permisos guardados de este restaurante.")) return;
+    if (!window.confirm("¿Desconectar Meta? Se borrarán los permisos guardados de esta organización.")) return;
     disconnect.mutate(undefined, {
       onSuccess: () => toast.success("Meta desconectado"),
       onError: (e) => toast.error(errMsg(e, "No se pudo desconectar Meta")),
@@ -58,8 +58,8 @@ export function MetaCard() {
   );
 
   let body: React.ReactNode;
-  if (!restaurantId) {
-    body = <p className="text-sm text-muted">Selecciona un restaurante para conectar Meta.</p>;
+  if (!organizationId) {
+    body = <p className="text-sm text-muted">No hay una organización activa.</p>;
   } else if (conn.isLoading) {
     body = <Skeleton className="h-10 w-full" aria-label="Cargando" />;
   } else if (conn.isError) {
@@ -119,7 +119,7 @@ export function MetaCard() {
     <Card aria-label="Meta">
       <CardHeader>
         <CardTitle>Facebook e Instagram</CardTitle>
-        <CardDescription>Enlaza la Página, el Instagram y la cuenta de anuncios de este restaurante.</CardDescription>
+        <CardDescription>Enlaza la Página, el Instagram y la cuenta de anuncios de esta organización.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">{body}</CardContent>
     </Card>

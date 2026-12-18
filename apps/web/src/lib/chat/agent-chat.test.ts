@@ -36,12 +36,12 @@ describe("sendMessage / toChatMessages", () => {
         }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const events = await collect(sendMessage("hola", { conversationId: "c1", restaurantId: "r1" }));
+    const events = await collect(sendMessage("hola", { conversationId: "c1" }));
     expect(events.map((e) => e.event)).toEqual(["meta", "delta"]);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(new URL(url).pathname).toBe("/api/agent/v1/chat");
     expect(init.credentials).toBe("include");
-    expect(JSON.parse(String(init.body))).toEqual({ message: "hola", conversation_id: "c1", restaurant_id: "r1" });
+    expect(JSON.parse(String(init.body))).toEqual({ message: "hola", conversation_id: "c1" });
   });
 
   it("falla con mensaje claro ante 401", async () => {
@@ -51,25 +51,19 @@ describe("sendMessage / toChatMessages", () => {
 
   it.each([
     [404, "no existe o no te pertenece"],
-    [409, "otro restaurante"],
+    [409, "No se pudo continuar"],
     [502, "no responde"],
     [503, "no está disponible"],
     [500, "El agente no respondió"],
   ])("mapea el status %i a un mensaje claro", async (status, text) => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
-    await expect(collect(sendMessage("hola", { restaurantId: "r1" }))).rejects.toThrow(text);
+    await expect(collect(sendMessage("hola", {}))).rejects.toThrow(text);
   });
 
-  it("409 por turno en curso (conversation_busy) no dice que sea de otro restaurante", async () => {
+  it("409 por turno en curso (conversation_busy) tiene su propio mensaje", async () => {
     const detail = "La conversacion tiene un turno en curso; espera a que termine e intenta de nuevo";
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 409, headers: { "content-type": "application/json" } })));
     await expect(collect(sendMessage("hola", { conversationId: "c1" }))).rejects.toThrow("Hay un turno en curso en esta conversación, espera a que termine.");
-  });
-
-  it("409 de otro restaurante conserva su mensaje", async () => {
-    const detail = "La conversacion pertenece a otro restaurante; inicia una conversacion nueva";
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 409, headers: { "content-type": "application/json" } })));
-    await expect(collect(sendMessage("hola", { conversationId: "c1", restaurantId: "r1" }))).rejects.toThrow("otro restaurante");
   });
 
   it("toChatMessages devuelve del mas antiguo al mas nuevo", () => {

@@ -10,7 +10,6 @@ import { MEDIA_ACCEPT, type MediaAsset, type MediaKind, type MediaVisibility } f
 interface Props {
   organizationId: string;
   kind: MediaKind;
-  restaurantId?: string;
   visibility?: MediaVisibility;
   /** Se llama con el asset `ready` (usa `asset.id` como `media_asset_id` en el modulo consumidor). */
   onUploaded: (asset: MediaAsset) => void;
@@ -18,7 +17,7 @@ interface Props {
 }
 
 /** Sube una imagen directo a S3 (presigned POST) con barra de progreso. Reutilizable por cualquier modulo. */
-export function ImageUploader({ organizationId, kind, restaurantId, visibility, onUploaded, label = "Subir imagen" }: Props) {
+export function ImageUploader({ organizationId, kind, visibility, onUploaded, label = "Subir imagen" }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const upload = useUploadMedia(organizationId);
@@ -29,7 +28,7 @@ export function ImageUploader({ organizationId, kind, restaurantId, visibility, 
     setError(invalid);
     if (invalid) return;
     upload.mutate(
-      { file, kind, restaurantId, visibility },
+      { file, kind, visibility },
       {
         onSuccess: (asset) => {
           toast.success("Imagen subida");

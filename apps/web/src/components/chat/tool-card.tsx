@@ -10,17 +10,9 @@ export type ToolResult = Extract<MessagePart, { type: "tool_result" }>;
 const TOOL_LABELS: Record<string, string> = {
   explain_capabilities: "Revisando qué puedo hacer",
   forget_rule: "Olvidando una memoria",
-  get_branch: "Consultando la sucursal",
   get_current_context: "Leyendo el contexto actual",
-  get_menu: "Consultando el menú",
-  get_restaurant: "Consultando el restaurante",
-  list_clients: "Listando clientes",
-  list_platform_connections: "Revisando conexiones con plataformas",
-  list_restaurants: "Listando restaurantes",
   list_rules: "Revisando memorias guardadas",
   recall_rules: "Buscando en memorias",
-  propose_closure: "Preparando un cierre temporal",
-  propose_holiday_hours: "Preparando un horario especial",
   propose_facebook_post: "Preparando un post de Facebook",
 };
 

@@ -28,10 +28,10 @@ describe("<FileUploader>", () => {
       return doc(i.file.name);
     });
     const onUploaded = vi.fn();
-    renderWithClient(<FileUploader organizationId="o1" kind="finance_document" restaurantId="r1" onUploaded={onUploaded} />);
+    renderWithClient(<FileUploader organizationId="o1" kind="document_other" onUploaded={onUploaded} />);
     pick([pdf("a.pdf"), pdf("b.pdf")]);
     await waitFor(() => expect(onUploaded).toHaveBeenCalledTimes(2));
-    expect(upload).toHaveBeenCalledWith("o1", { file: expect.any(File), kind: "finance_document", restaurantId: "r1" }, expect.any(Function));
+    expect(upload).toHaveBeenCalledWith("o1", { file: expect.any(File), kind: "document_other" }, expect.any(Function));
     expect(screen.getByText("a.pdf")).toBeInTheDocument();
     expect(screen.getByText("b.pdf")).toBeInTheDocument();
   });

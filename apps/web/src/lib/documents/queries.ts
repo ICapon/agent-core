@@ -43,7 +43,6 @@ export function useDocuments(organizationId: OrgId, filters: DocumentFilters = {
           organizationId: organizationId!,
           category: filters.category as ListDocumentsCategoryEnum | undefined,
           classificationStatus: filters.classificationStatus as ListDocumentsClassificationStatusEnum | undefined,
-          restaurantId: filters.restaurantId,
           periodFrom: filters.periodFrom,
           periodTo: filters.periodTo,
           q: filters.q || undefined,
@@ -168,7 +167,6 @@ export function validateDocumentFile(file: File): string | null {
 export interface UploadDocumentInput {
   file: File;
   kind: DocumentKind;
-  restaurantId?: string;
 }
 
 /** Cuota superada (413/429 con `code: quota_exceeded`, contrato 12.4): `quota` ∈ max_documents | max_bytes | max_uploads_per_day. */
@@ -206,11 +204,11 @@ export function duplicateDocumentId(err: unknown): string | null {
  */
 export async function uploadDocumentFile(organizationId: string, input: UploadDocumentInput, onProgress: (pct: number) => void): Promise<DocumentItem> {
   const { media, documents } = getApis();
-  const { file, kind, restaurantId } = input;
+  const { file, kind } = input;
   const { asset_id, url, fields } = (
     await media.createMediaUpload({
       organizationId,
-      createMediaUploadDto: { kind: kind as unknown as CreateMediaUploadDto["kind"], content_type: resolveContentType(file), size_bytes: file.size, filename: file.name, restaurant_id: restaurantId },
+      createMediaUploadDto: { kind: kind as unknown as CreateMediaUploadDto["kind"], content_type: resolveContentType(file), size_bytes: file.size, filename: file.name },
     })
   ).data;
   const form = new FormData();

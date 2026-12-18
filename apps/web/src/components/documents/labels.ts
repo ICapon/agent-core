@@ -1,21 +1,13 @@
 import type { ClassificationStatus, DocumentCategory, DocumentKind } from "@/lib/documents/types";
 
 export const KIND_LABELS: Record<DocumentKind, string> = {
-  finance_document: "Documento financiero",
   report: "Reporte",
   document_other: "Otro documento",
 };
 
 export const CATEGORY_LABELS: Record<DocumentCategory, string> = {
-  expense_receipt: "Ticket de gasto",
-  supplier_invoice: "Factura de proveedor",
-  sales_report: "Reporte de ventas",
-  bank_statement: "Estado de cuenta",
-  payroll: "Nómina",
-  tax_document: "Documento fiscal",
-  inventory_sheet: "Inventario",
   contract: "Contrato",
-  menu_or_price_list: "Menú o lista de precios",
+  report: "Reporte",
   other: "Otro",
 };
 

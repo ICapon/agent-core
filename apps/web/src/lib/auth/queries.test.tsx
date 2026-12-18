@@ -9,13 +9,13 @@ describe("hooks de auth", () => {
     const backend = createFakeBackend();
     backend.users.set("a@b.c", { password: "pw", user: { id: "1", name: "Ana", email: "a@b.c", is_active: true, created_at: "" } });
     const client = createTestQueryClient();
-    client.setQueryData(["clients", "organizations"], [{ id: "viejo" }]);
+    client.setQueryData(["organizations", "list"], [{ id: "viejo" }]);
     const wrapper = queryWrapper(client);
 
     const login = renderHook(() => useLoginMutation(), { wrapper });
     await act(() => login.result.current.mutateAsync({ email: "a@b.c", password: "pw" }));
     expect(client.getQueryData(authKeys.me())).toMatchObject({ email: "a@b.c" });
-    expect(client.getQueryData(["clients", "organizations"])).toBeUndefined();
+    expect(client.getQueryData(["organizations", "list"])).toBeUndefined();
 
     const logout = renderHook(() => useLogoutMutation(), { wrapper });
     await act(() => logout.result.current.mutateAsync());
