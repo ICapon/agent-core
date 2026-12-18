@@ -24,9 +24,7 @@ from agent_core.documents.classifier.prompt import (
     prepare_input,
 )
 from agent_core.documents.classifier.taxonomy import (
-    FINANCE_ENTRY_CATEGORIES,
     FORCE_REVIEW_WARNINGS,
-    default_action,
 )
 from agent_core.documents.types import ClassificationOutcome, ClassificationResult, ExtractedDocument
 
@@ -148,15 +146,10 @@ def finalize_result(
     if doc.truncated or trimmed:
         warn("truncated")
 
-    # La accion sugerida se acota en codigo: solo tickets/facturas con monto pueden proponer un movimiento.
+    # La accion sugerida se acota en codigo: `other` siempre va a revision manual.
     action = result.suggested_action
     if result.category == "other":
         action = "manual_review"
-    elif action == "propose_finance_entry":
-        if result.category not in FINANCE_ENTRY_CATEGORIES:
-            action = default_action(result.category)
-        elif result.amount is None:
-            action = "manual_review"
     updates["suggested_action"] = action
 
     updates["reasons"] = [r[:200] for r in result.reasons[:5]]

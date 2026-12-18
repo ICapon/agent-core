@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from agent_core.schemas.parts import TOOL_CALL_ID_EX, ToolCallPart, ToolResultPart
 
@@ -11,50 +11,19 @@ class ErrorOut(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(
-        min_length=1, max_length=10_000, description="Mensaje del usuario.", examples=["Sube 10% las hamburguesas"]
+        min_length=1, max_length=10_000, description="Mensaje del usuario.", examples=["Busca en mis documentos el contrato de arrendamiento"]
     )
     conversation_id: uuid.UUID | None = Field(
         default=None,
         description="Conversacion existente. Si se omite se crea una nueva (su id llega en el evento `meta`).",
         examples=["3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10"],
     )
-    restaurant_id: uuid.UUID | None = Field(
-        default=None,
-        description=(
-            "Restaurante sobre el que opera el agente. tenant_id y user_id salen del JWT, nunca del body. Se valida "
-            "contra el tenant del JWT (404 si no existe o es de otro tenant; 409 si la conversacion ya es de otro "
-            "restaurante). Si se omite en una conversacion existente se usa el restaurante de la conversacion."
-        ),
-        examples=["9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"],
-    )
-
-    branch_id: uuid.UUID | None = Field(
-        default=None,
-        description=(
-            "Sucursal activa del turno (opcional; requiere `restaurant_id`). Se valida contra las sucursales del "
-            "restaurante (404 si no pertenece). Es solo el valor por defecto del turno: el agente la usa cuando el "
-            "usuario no nombra otra sucursal; sin ella opera sobre todas. No se guarda en la conversacion."
-        ),
-        examples=["5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03"],
-    )
-
-    @model_validator(mode="after")
-    def _branch_needs_restaurant(self) -> "ChatIn":
-        if self.branch_id is not None and self.restaurant_id is None:
-            raise ValueError("branch_id requiere restaurant_id")
-        return self
-
     model_config = {
         "json_schema_extra": {
             "examples": [
-                {"message": "Sube 10% las hamburguesas", "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"},
+                {"message": "Busca en mis documentos el contrato de arrendamiento"},
                 {
-                    "message": "Cierra hoy a las 6pm",
-                    "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
-                    "branch_id": "5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03",
-                },
-                {
-                    "message": "Y las bebidas?",
+                    "message": "Y cuando vence?",
                     "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
                 },
             ]
@@ -132,8 +101,8 @@ class ChatToolCallEvent(ToolCallPart):
                 {
                     "type": "tool_call",
                     "id": TOOL_CALL_ID_EX,
-                    "name": "get_restaurant",
-                    "args": {"restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"},
+                    "name": "search_documents",
+                    "args": {"query": "contrato de arrendamiento"},
                 }
             ]
         }
@@ -150,9 +119,9 @@ class ChatToolResultEvent(ToolResultPart):
                 {
                     "type": "tool_result",
                     "id": TOOL_CALL_ID_EX,
-                    "name": "get_restaurant",
+                    "name": "search_documents",
                     "ok": True,
-                    "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte).",
+                    "summary": "2 fragmentos encontrados.",
                     "ref": None,
                 }
             ]
@@ -182,7 +151,7 @@ class ChatTitleEvent(BaseModel):
     title: str = Field(max_length=200, description="Nuevo titulo.")
 
     model_config = ConfigDict(
-        json_schema_extra={"examples": [{"conversation_id": CONV_ID_EX, "title": "Precios de hamburguesas"}]}
+        json_schema_extra={"examples": [{"conversation_id": CONV_ID_EX, "title": "Contrato de arrendamiento"}]}
     )
 
 

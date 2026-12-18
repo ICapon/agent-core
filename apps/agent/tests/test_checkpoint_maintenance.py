@@ -130,8 +130,8 @@ async def test_ttl_uses_injected_clock(client, app, admin, token_factory):
 
 
 async def test_ttl_keeps_threads_with_pending_interrupt_untouched(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, branch = actor()
-    _, conv = await propose_via_chat(pclient, llm, h, rid, branch)
+    h, tenant, _ = actor()
+    _, conv = await propose_via_chat(pclient, llm, h)
     n = await count(admin, "checkpoints", conv)
     await age(admin, conv, 90)
     await run_cleanup(papp)
@@ -142,8 +142,8 @@ async def test_ttl_keeps_threads_with_pending_interrupt_untouched(pclient, papp,
 
 
 async def test_ttl_prunes_thread_when_its_proposal_expired(pclient, papp, llm, actor, admin):
-    h, _, _, rid, branch = actor()
-    _, conv = await propose_via_chat(pclient, llm, h, rid, branch)
+    h, _, _ = actor()
+    _, conv = await propose_via_chat(pclient, llm, h)
     n = await count(admin, "checkpoints", conv)
     await admin.execute("UPDATE agent.change_proposals SET expires_at = now() - interval '1 hour'")
     await age(admin, conv, 90)
@@ -176,11 +176,11 @@ async def test_delete_thread_checkpoints_only_touches_that_thread(client, app, a
 
 
 async def test_cleanup_removes_orphans_and_expires_their_proposals(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, branch = actor()
-    _, conv = await propose_via_chat(pclient, llm, h, rid, branch)
-    other_h, _, _, other_rid, _ = actor()
+    h, tenant, _ = actor()
+    _, conv = await propose_via_chat(pclient, llm, h)
+    other_h, _, _ = actor()
     llm.script = [AIMessage("ok")]
-    await chat(pclient, other_h, other_rid)
+    await chat(pclient, other_h)
     other = await admin.fetchval("SELECT id FROM agent.conversations WHERE id <> $1", conv)
     # borrado logico directo (sin pasar por el endpoint): el checkpoint y la propuesta pending quedan huerfanos
     await admin.execute("UPDATE agent.conversations SET deleted_at = now() WHERE id = $1", conv)
@@ -194,10 +194,10 @@ async def test_cleanup_removes_orphans_and_expires_their_proposals(pclient, papp
 async def test_delete_tenant_removes_proposals_and_memories_without_touching_other_tenants(
     pclient, papp, llm, actor, admin
 ):
-    h1, t1, _, r1, b1 = actor()
-    h2, t2, _, r2, b2 = actor()
-    _, c1 = await propose_via_chat(pclient, llm, h1, r1, b1)
-    _, c2 = await propose_via_chat(pclient, llm, h2, r2, b2)
+    h1, t1, _ = actor()
+    h2, t2, _ = actor()
+    _, c1 = await propose_via_chat(pclient, llm, h1)
+    _, c2 = await propose_via_chat(pclient, llm, h2)
     for t in (t1, t2):
         await admin.execute(
             "INSERT INTO agent.memories (id, tenant_id, content, embedding, embedding_model, embedding_dim, created_by) "
@@ -401,11 +401,11 @@ async def test_incompatible_version_resets_thread_seeded_from_messages(client, a
 
 
 async def test_incompatible_version_invalidates_pending_proposal_and_warns(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, branch = actor()
-    _, conv = await propose_via_chat(pclient, llm, h, rid, branch)
+    h, tenant, _ = actor()
+    _, conv = await propose_via_chat(pclient, llm, h)
     await papp.state.graph.aupdate_state({"configurable": {"thread_id": str(conv)}}, {"graph_version": 99})
     llm.script = [AIMessage("hola de nuevo")]
-    events = await chat(pclient, h, rid, "sigo", conversation_id=str(conv))
+    events = await chat(pclient, h, message="sigo", conversation_id=str(conv))
     names = [n for n, _ in events]
     assert names[-1] == "done" and "interrupt" not in names
     assert "se actualizo" in "".join(d["text"] for n, d in events if n == "delta")

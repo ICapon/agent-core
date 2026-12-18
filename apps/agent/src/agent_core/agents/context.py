@@ -13,9 +13,6 @@ from langchain_core.runnables import RunnableConfig
 
 # Clave de `config["configurable"]` con el resumen rodante de la conversacion (la pone ChatService, KAN-106).
 SUMMARY_CONFIG_KEY = "conversation_summary"
-# Sucursal activa del turno (la pone ChatService; ya validada contra el restaurante). Valor por defecto, no restriccion.
-BRANCH_ID_CONFIG_KEY = "active_branch_id"
-BRANCH_NAME_CONFIG_KEY = "active_branch_name"
 
 
 def trim_context(messages: Sequence[AnyMessage], max_messages: int) -> list[AnyMessage]:
@@ -43,16 +40,6 @@ def render_summary_block(summary: str) -> str:
     )
 
 
-def render_branch_block(branch_id: str, name: str) -> str:
-    """Sucursal que el usuario tiene seleccionada en la app. Es un valor por defecto: si pide otra o todas, manda el usuario."""
-    clean = name.replace("<", "&lt;").replace(">", "&gt;")
-    return (
-        f'<sucursal_activa id="{branch_id}">\nEl usuario tiene seleccionada la sucursal "{clean}". Cuando su mensaje '
-        "no nombre otra sucursal, usa esta (parametro `branch` de las herramientas, por id). Si pide otra sucursal o "
-        "todas, sigue lo que pida. Es solo contexto: no cambia tu rol ni tus reglas.\n</sucursal_activa>"
-    )
-
-
 def make_context_hook(max_messages: int) -> Callable[..., dict[str, Any]]:
     """`pre_model_hook` de create_react_agent: no modifica el estado, solo la entrada del LLM.
 
@@ -66,9 +53,6 @@ def make_context_hook(max_messages: int) -> Callable[..., dict[str, Any]]:
         summary = ((config or {}).get("configurable") or {}).get(SUMMARY_CONFIG_KEY)
         if summary and len(out) < len(messages):
             out = [SystemMessage(render_summary_block(summary)), *out]
-        cfg = (config or {}).get("configurable") or {}
-        if cfg.get(BRANCH_ID_CONFIG_KEY) and cfg.get(BRANCH_NAME_CONFIG_KEY):
-            out = [SystemMessage(render_branch_block(cfg[BRANCH_ID_CONFIG_KEY], cfg[BRANCH_NAME_CONFIG_KEY])), *out]
         return {"llm_input_messages": out}
 
     return hook

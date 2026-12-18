@@ -20,7 +20,7 @@ async def test_high_confidence_is_classified():
     out = await classify_document(make_doc(), llm=scripted(result()), min_confidence=0.85)
     assert out.status == "classified"
     assert out.prompt_version == CLASSIFIER_PROMPT_VERSION
-    assert out.result.suggested_action == "propose_finance_entry"
+    assert out.result.suggested_action == "index_only"
 
 
 @pytest.mark.parametrize("confidence,status", [(0.85, "classified"), (0.849, "needs_review"), (0.2, "needs_review")])
@@ -101,7 +101,7 @@ def test_detect_injection_heuristics():
 
 
 async def test_inverted_period_is_dropped_and_confidence_capped():
-    llm = scripted(result(category="sales_report", suggested_action="index_only", period_from="2026-12-31", period_to="2026-12-01", confidence=0.95))
+    llm = scripted(result(category="contract", suggested_action="index_only", period_from="2026-12-31", period_to="2026-12-01", confidence=0.95))
     out = await classify_document(make_doc(), llm=llm, min_confidence=0.85)
     assert out.result.period_from is None and out.result.period_to is None
     assert "missing_period" in out.result.quality_warnings
@@ -113,13 +113,6 @@ async def test_receipt_with_single_date_gets_period_to():
     llm = scripted(result(category="expense_receipt", period_from="2026-11-18"))
     out = await classify_document(make_doc(), llm=llm)
     assert str(out.result.period_to) == "2026-11-18"
-
-
-async def test_propose_finance_entry_requires_eligible_category_and_amount():
-    out = await classify_document(make_doc(), llm=scripted(result(category="contract", suggested_action="propose_finance_entry")))
-    assert out.result.suggested_action == default_action("contract") == "index_only"
-    out = await classify_document(make_doc(), llm=scripted(result(amount=None)))
-    assert out.result.suggested_action == "manual_review"
 
 
 async def test_reasons_and_fields_are_bounded():
@@ -197,9 +190,9 @@ def test_prepare_input_untouched_when_it_fits():
 
 
 def test_taxonomy_matches_contract():
-    assert len(CATEGORIES) == 10 and set(CATEGORIES) == set(TAXONOMY)
+    assert len(CATEGORIES) == 8 and set(CATEGORIES) == set(TAXONOMY)
     assert {c for c, s in TAXONOMY.items() if s.sensitive} == set(SENSITIVE_CATEGORIES) == {"bank_statement", "payroll"}
-    assert {c for c in CATEGORIES if default_action(c) == "propose_finance_entry"} == {"expense_receipt", "supplier_invoice"}
+    assert {c for c in CATEGORIES if c != "other"} == {c for c in CATEGORIES if default_action(c) == "index_only"}
     assert default_action("other") == "manual_review"
 
 
@@ -216,6 +209,6 @@ async def test_mapping_to_classification_update():
     assert payload["amount"] == "1884.00" and payload["currency"] == "MXN" and payload["category"] == "supplier_invoice"
     assert payload["classification_confidence"] == 0.93 and payload["period_from"] == "2026-12-01"
     meta = payload["extracted_meta"]
-    assert meta["suggested_action"] == "propose_finance_entry" and meta["fields"] == {"folio": "A-1042"}
+    assert meta["suggested_action"] == "index_only" and meta["fields"] == {"folio": "A-1042"}
     assert meta["sections"] == 1 and meta["prompt_version"] == CLASSIFIER_PROMPT_VERSION
     assert set(meta) >= {"language", "reasons", "quality_warnings", "truncated", "ocr_used", "model"}

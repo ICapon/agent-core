@@ -26,8 +26,8 @@ from agent_core.services.locks import acquire_conversation_lock
 
 
 async def test_decision_while_a_turn_is_running_is_recorded_without_resuming(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, _ = actor()
-    event, conv = await propose_via_chat(pclient, llm, h, rid)
+    h, tenant, _ = actor()
+    event, conv = await propose_via_chat(pclient, llm, h)
     async with papp.state.session_factory() as s, s.begin():
         owner = await acquire_conversation_lock(s, conv, tenant, 300)  # turno en curso simulado
     r = await pclient.post(f"{PROPS}/{event['proposal_id']}/approve", headers=h)
@@ -39,8 +39,8 @@ async def test_decision_while_a_turn_is_running_is_recorded_without_resuming(pcl
 
 
 async def test_resume_takes_and_releases_the_conversation_lock(pclient, papp, llm, actor, admin):
-    h, _, _, rid, _ = actor()
-    event, conv = await propose_via_chat(pclient, llm, h, rid)
+    h, _, _ = actor()
+    event, conv = await propose_via_chat(pclient, llm, h)
     r = await pclient.post(f"{PROPS}/{event['proposal_id']}/approve", headers=h)
     assert r.json()["conversation_resumed"] is True
     assert await admin.fetchval("SELECT count(*) FROM agent.conversation_locks WHERE conversation_id = $1", conv) == 0
@@ -73,24 +73,22 @@ async def test_lock_is_released_when_the_stream_generator_never_starts(papp, adm
 
 
 def fixed_call(call_id: str, **args) -> AIMessage:
-    from test_proposals import future
-
-    args = {"date": future(), "opens": "10:00", "closes": "15:00", "note": "x", **args}
-    return AIMessage(content="", tool_calls=[{"name": "propose_holiday_hours", "args": args, "id": call_id}])
+    args = {"message": "Hoy 2x1 en la tienda", **args}
+    return AIMessage(content="", tool_calls=[{"name": "propose_facebook_post", "args": args, "id": call_id}])
 
 
 async def test_same_tool_call_id_in_two_conversations_creates_two_proposals(pclient, papp, llm, actor, admin):
     from test_proposals import chat
 
-    h, tenant, _, rid, _ = actor()
+    h, tenant, _ = actor()
     llm.script = [fixed_call("call_0"), AIMessage("Listo.")]
-    first = await chat(pclient, h, rid)
+    first = await chat(pclient, h)
     p1 = next(d["proposal_id"] for n, d in first if n == "interrupt")
     assert (await pclient.post(f"{PROPS}/{p1}/approve", headers=h)).json()["status"] == "applied"
 
     # otra conversacion, el proveedor repite el id `call_0`
     llm.script = [fixed_call("call_0"), AIMessage("Listo otra vez.")]
-    second = await chat(pclient, h, rid)
+    second = await chat(pclient, h)
     p2 = next(d["proposal_id"] for n, d in second if n == "interrupt")
     assert p1 != p2
     stored = {str(r["id"]): r["status"] for r in await rows(admin, tenant)}
@@ -100,9 +98,9 @@ async def test_same_tool_call_id_in_two_conversations_creates_two_proposals(pcli
 async def test_resume_stays_idempotent_inside_the_same_conversation(pclient, papp, llm, actor, admin):
     from test_proposals import chat
 
-    h, tenant, _, rid, _ = actor()
+    h, tenant, _ = actor()
     llm.script = [fixed_call("call_0"), AIMessage("Listo.")]
-    events = await chat(pclient, h, rid)
+    events = await chat(pclient, h)
     pid = next(d["proposal_id"] for n, d in events if n == "interrupt")
     r = await pclient.post(f"{PROPS}/{pid}/approve", headers=h)
     assert r.json()["conversation_resumed"] is True
@@ -110,9 +108,9 @@ async def test_resume_stays_idempotent_inside_the_same_conversation(pclient, pap
 
 
 async def test_deleting_a_conversation_expires_its_pending_proposals_only(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, _ = actor()
-    event, conv = await propose_via_chat(pclient, llm, h, rid)
-    other, _ = await propose_via_chat(pclient, llm, h, rid)  # otra conversacion: no se toca
+    h, tenant, _ = actor()
+    event, conv = await propose_via_chat(pclient, llm, h)
+    other, _ = await propose_via_chat(pclient, llm, h)  # otra conversacion: no se toca
     assert (await pclient.delete(f"/api/agent/v1/conversations/{conv}", headers=h)).status_code == 204
     stored = {str(r["id"]): r["status"] for r in await rows(admin, tenant)}
     assert stored[event["proposal_id"]] == "expired" and stored[other["proposal_id"]] == "pending"
@@ -122,8 +120,8 @@ async def test_deleting_a_conversation_expires_its_pending_proposals_only(pclien
 
 
 async def test_deleting_a_foreign_conversation_expires_nothing(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, _ = actor()
-    _, conv = await propose_via_chat(pclient, llm, h, rid)
+    h, tenant, _ = actor()
+    _, conv = await propose_via_chat(pclient, llm, h)
     h2, *_ = actor()  # otro tenant
     assert (await pclient.delete(f"/api/agent/v1/conversations/{conv}", headers=h2)).status_code == 404
     assert (await rows(admin, tenant))[0]["status"] == "pending"
@@ -133,8 +131,8 @@ async def test_deleting_a_foreign_conversation_expires_nothing(pclient, papp, ll
 
 
 async def test_new_message_with_a_dangling_interrupt_answers_and_keeps_proposal_pending(pclient, papp, llm, actor, admin):
-    h, tenant, _, rid, _ = actor()
-    event, conv = await propose_via_chat(pclient, llm, h, rid)
+    h, tenant, _ = actor()
+    event, conv = await propose_via_chat(pclient, llm, h)
     llm.script = [AIMessage("Claro, sigamos con otra cosa.")]
     r = await pclient.post(CHAT, json={"message": "mejor dime el horario", "conversation_id": str(conv)}, headers=h)
     assert r.status_code == 200, r.text
@@ -157,9 +155,9 @@ async def test_new_message_with_a_dangling_interrupt_answers_and_keeps_proposal_
 async def test_unique_index_is_per_conversation_and_treats_no_conversation_as_one(papp, actor, admin):
     from test_proposals import ProposalRepository
 
-    _, tenant, user, rid, _ = actor()
+    _, tenant, user = actor()
     kw = {
-        "restaurant_id": rid, "kind": "closure", "summary": "s", "before": {}, "after": {},
+        "kind": "meta_post", "summary": "s", "before": {}, "after": {},
         "created_by": user, "tool_call_id": "call_0", "ttl": timedelta(hours=1),
     }
     conv_a, conv_b = uuid.uuid4(), uuid.uuid4()

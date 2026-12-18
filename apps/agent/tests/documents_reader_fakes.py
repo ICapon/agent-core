@@ -12,7 +12,6 @@ def record(tenant: uuid.UUID, **over: Any) -> DocumentRecord:
     base: dict[str, Any] = dict(
         media_asset_id=uuid.uuid4(),
         tenant_id=tenant,
-        restaurant_id=None,
         title="Factura Su Karne diciembre",
         category="supplier_invoice",
         doc_type="factura",
@@ -50,8 +49,6 @@ class FakeDocumentsReader:
         items = [r for r in self.records if r.tenant_id == tenant_id]
         if kw.get("category"):
             items = [r for r in items if r.category == kw["category"]]
-        if kw.get("restaurant_id"):
-            items = [r for r in items if r.restaurant_id == kw["restaurant_id"]]
         return DocumentPage(items=items[: kw.get("limit", 20)], total=len(items))
 
 

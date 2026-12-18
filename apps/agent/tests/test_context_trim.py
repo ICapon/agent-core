@@ -64,12 +64,6 @@ async def test_graph_llm_sees_trimmed_context_but_state_keeps_everything():
     assert len(out["messages"]) == 12  # historial completo intacto en el estado
 
 
-def test_hook_prepends_active_branch_block_only_when_configured():
-    from agent_core.agents.context import BRANCH_ID_CONFIG_KEY, BRANCH_NAME_CONFIG_KEY
-
-    cfg = {"configurable": {BRANCH_ID_CONFIG_KEY: "b-1", BRANCH_NAME_CONFIG_KEY: "Morelos <x>"}}
-    out = make_context_hook(10)({"messages": convo(3)}, cfg)["llm_input_messages"]
-    assert out[0].type == "system" and 'id="b-1"' in out[0].content and "Morelos &lt;x&gt;" in out[0].content
-    assert len(out) == 7
-    assert len(make_context_hook(10)({"messages": convo(3)}, {"configurable": {}})["llm_input_messages"]) == 6
-
+def test_hook_only_trims_and_adds_no_system_block():
+    out = make_context_hook(10)({"messages": convo(3)}, {"configurable": {}})["llm_input_messages"]
+    assert len(out) == 6 and all(m.type != "system" for m in out)

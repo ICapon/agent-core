@@ -31,11 +31,10 @@ SUMMARY_MAX_LINE_CHARS = 240
 SUMMARY_MAX_CHARS = 2400
 DESCRIPTION_MAX_CHARS = 160
 
-# Lo que el agente aun NO puede hacer (Confluence 2555935, seccion B: bloqueado por datos/integraciones).
+# Lo que el agente NO hace (limites fijos; se amplia al sumar grupos de tools).
 NOT_YET_AVAILABLE: tuple[str, ...] = (
-    "Crear o editar productos y menus: el menu vive en la plataforma (Uber Eats) y aqui solo se consulta una copia sincronizada.",
-    "Analitica de ventas y rentabilidad por plataforma (requiere ingestion de ordenes).",
-    "Cambios de precio y pausas en Rappi o DiDi Food: hoy solo Uber Eats tiene integracion de escritura (y siempre con aprobacion humana).",
+    "Aplicar cambios o publicar contenido externo sin que una persona lo apruebe antes.",
+    "Acceder a documentos sensibles (nomina, estados de cuenta) desde el chat: se ven en la seccion de documentos.",
 )
 
 

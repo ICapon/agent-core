@@ -9,9 +9,8 @@ from agent_core.schemas.parts import MessagePart
 CONV_ID = "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10"
 CONV_EXAMPLE = {
     "id": CONV_ID,
-    "title": "Sube 10% las hamburguesas",
+    "title": "Busca en mis documentos el contrato",
     "title_source": "auto",
-    "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
     "archived_at": None,
     "created_at": "2026-11-25T10:00:00Z",
     "updated_at": "2026-11-25T10:02:31Z",
@@ -39,10 +38,6 @@ class ConversationOut(BaseModel):
     title_source: Literal["auto", "user"] = Field(
         description="`auto`: generado por el agente; `user`: lo puso el usuario (no se sobrescribe)."
     )
-    restaurant_id: uuid.UUID | None = Field(
-        default=None,
-        description="Restaurante de la conversacion; null en conversaciones anteriores a F7 o creadas sin restaurante.",
-    )
     archived_at: datetime | None = Field(
         default=None, description="Cuando se archivo; null si no esta archivada (aparece en el listado por defecto)."
     )
@@ -62,7 +57,7 @@ class ConversationPage(BaseModel):
 
 
 class ConversationPatch(BaseModel):
-    model_config = ConfigDict(json_schema_extra={"examples": [{"title": "Precios de hamburguesas"}, {"archived": True}]})
+    model_config = ConfigDict(json_schema_extra={"examples": [{"title": "Contrato de arrendamiento"}, {"archived": True}]})
 
     title: str | None = Field(
         default=None, min_length=1, max_length=200, description="Nuevo titulo (fija `title_source` en `user`)."
@@ -79,7 +74,7 @@ class ConversationPatch(BaseModel):
 
 
 class MessageEdit(BaseModel):
-    model_config = ConfigDict(json_schema_extra={"examples": [{"text": "Sube 15% las hamburguesas"}]})
+    model_config = ConfigDict(json_schema_extra={"examples": [{"text": "Busca el contrato de arrendamiento"}]})
 
     text: str = Field(min_length=1, max_length=10_000, description="Nuevo texto del mensaje del usuario.")
 

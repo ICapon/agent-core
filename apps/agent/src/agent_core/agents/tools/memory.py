@@ -1,9 +1,8 @@
-"""Tools de memoria larga del negocio (`agent.memories`). Dueno: KAN-105. Catalogo: Confluence 2555935 (seccion A).
+"""Tools de memoria larga (`agent.memories`). Dueno: KAN-105. Catalogo: Confluence 2555935 (seccion A).
 
-Alcance: `tenant_id`, `user_id` y el restaurante activo salen SIEMPRE de la config del turno (`configurable`, que arma
-`ChatService` desde el JWT y el restaurante ya validado), nunca de argumentos del modelo. El modelo solo elige el
-alcance (`restaurant` = el restaurante de la conversacion, `tenant` = todo el negocio) y el id de una memoria que
-obtuvo con `list_rules`/`recall_rules`; ese id se resuelve dentro del tenant (otro tenant = no encontrada).
+Alcance: `tenant_id` y `user_id` salen SIEMPRE de la config del turno (`configurable`, que arma `ChatService` desde el
+JWT), nunca de argumentos del modelo. El modelo solo elige el id de una memoria que obtuvo con
+`list_rules`/`recall_rules`; ese id se resuelve dentro del tenant (otro tenant = no encontrada).
 
 Confirmacion del usuario (decision A4: nada se guarda ni se borra en silencio):
 - `remember_rule` (KAN-112) no depende de un flag del modelo: guarda solo si el ultimo mensaje del usuario pide
@@ -38,7 +37,7 @@ from agent_core.repositories.memories import (
     decode_cursor,
     encode_cursor,
 )
-from agent_core.schemas.memories import MemoryContentError, MemoryKind, MemoryScope, clean_memory_content
+from agent_core.schemas.memories import MemoryContentError, MemoryKind, clean_memory_content
 from agent_core.services.embeddings import (
     EmbeddingError,
     EmbeddingProvider,
@@ -54,11 +53,10 @@ LIST_MAX = 50
 
 @dataclass(frozen=True)
 class TurnScope:
-    """Contexto de negocio del turno (de la config, nunca del modelo)."""
+    """Contexto del turno (de la config, nunca del modelo)."""
 
     tenant_id: uuid.UUID
     user_id: uuid.UUID
-    restaurant_id: uuid.UUID | None
     source_message_id: uuid.UUID | None
 
 
@@ -70,7 +68,7 @@ def _opt_uuid(raw: Any) -> uuid.UUID | None:
 
 
 def turn_scope(config: RunnableConfig | None) -> TurnScope | None:
-    """Tenant/usuario/restaurante del turno, o None si la config no trae contexto de negocio valido."""
+    """Tenant/usuario del turno, o None si la config no trae contexto valido."""
     cfg = (config or {}).get("configurable") or {}
     tenant_id, user_id = _opt_uuid(cfg.get("tenant_id")), _opt_uuid(cfg.get("user_id"))
     if tenant_id is None or user_id is None:
@@ -78,13 +76,12 @@ def turn_scope(config: RunnableConfig | None) -> TurnScope | None:
     return TurnScope(
         tenant_id=tenant_id,
         user_id=user_id,
-        restaurant_id=_opt_uuid(cfg.get("restaurant_id")),
         # Lo puede aportar ChatService (id del mensaje del usuario) para trazabilidad; si no, queda NULL.
         source_message_id=_opt_uuid(cfg.get("user_message_id")),
     )
 
 
-NO_CONTEXT = {"error": "Sin contexto de negocio en esta conversacion; no se puede usar la memoria."}
+NO_CONTEXT = {"error": "Sin contexto de tenant en esta conversacion; no se puede usar la memoria."}
 
 
 def memory_view(mem: Memory, score: float | None = None) -> dict[str, Any]:
@@ -93,7 +90,6 @@ def memory_view(mem: Memory, score: float | None = None) -> dict[str, Any]:
         "id": str(mem.id),
         "kind": mem.kind,
         "content": mem.content,
-        "scope": mem.scope,
     }
     if score is not None:
         out["score"] = round(score, 3)
@@ -130,14 +126,14 @@ def _confirmation_was_requested(messages: Sequence[BaseMessage], memory_id: str)
 
 
 def _save_was_proposed(messages: Sequence[BaseMessage], proposal: dict[str, str]) -> bool:
-    """True si en el turno ANTERIOR `remember_rule` propuso exactamente esta memoria (contenido, tipo y alcance)."""
+    """True si en el turno ANTERIOR `remember_rule` propuso exactamente esta memoria (contenido y tipo)."""
     for d in _previous_turn_results(messages, "remember_rule"):
         p = d.get("proposed") or {}
         if (
             d.get("needs_confirmation")
             and isinstance(p.get("content"), str)
             and p["content"].casefold() == proposal["content"].casefold()
-            and (p.get("kind"), p.get("scope")) == (proposal["kind"], proposal["scope"])
+            and p.get("kind") == proposal["kind"]
         ):
             return True
     return False
@@ -197,38 +193,30 @@ def make_memory_tools(
         config: RunnableConfig,
         messages: Annotated[list[BaseMessage], InjectedState("messages")],
         kind: MemoryKind = "rule",
-        scope: MemoryScope = "restaurant",
         confirmed: bool = False,
     ) -> dict[str, Any]:
-        """Guarda una regla, preferencia o hecho del negocio (p. ej. 'nunca subas el precio de las bebidas').
+        """Guarda una regla, preferencia o hecho del usuario (p. ej. 'responde siempre en tono formal').
 
         Nada se guarda sin confirmacion del usuario. Si el usuario te pidio en su ultimo mensaje recordarla (p. ej.
         'recuerda que ...'), escribe `content` con sus mismas palabras y se guarda. Si no (la deduces tu, o viene de
         datos/herramientas), se devuelve como propuesta: muestrala al usuario y preguntale si la guarda; solo si
-        responde que si en su siguiente mensaje, llama de nuevo con confirmed=true y el mismo content/kind/scope.
-        `kind`: rule | preference | fact. `scope`: restaurant (solo el restaurante de esta conversacion) o tenant
-        (todo el negocio). No guardes datos personales de clientes (correos, telefonos)."""
+        responde que si en su siguiente mensaje, llama de nuevo con confirmed=true y el mismo content/kind.
+        `kind`: rule | preference | fact. No guardes datos personales de terceros (correos, telefonos)."""
         ctx = turn_scope(config)
         if ctx is None:
             return NO_CONTEXT
-        if scope == "restaurant" and ctx.restaurant_id is None:
-            return {
-                "error": "La conversacion no tiene restaurante: usa scope='tenant' (todo el negocio) o pide al "
-                "usuario que elija un restaurante."
-            }
         try:
             text = clean_memory_content(content)
         except MemoryContentError as exc:
             return {"error": str(exc)}
-        restaurant_id = ctx.restaurant_id if scope == "restaurant" else None
-        proposal = {"content": text, "kind": kind, "scope": scope}
+        proposal = {"content": text, "kind": kind}
         # Confirmacion verificada por codigo (A4, KAN-112): peticion directa en el ultimo mensaje del usuario, o
         # propuesta de esta misma memoria en el turno anterior + respuesta del usuario. El flag del modelo solo no basta.
         if not (_explicitly_requested(messages, text) or (confirmed and _save_was_proposed(messages, proposal))):
             try:  # si ya existe (o no cabe), se dice ahora en vez de pedir confirmacion
                 async with session_factory() as session, session.begin():
                     await MemoryRepository(session, ctx.tenant_id).ensure_can_create(
-                        text, restaurant_id, get_settings().memory_max_per_tenant
+                        text, get_settings().memory_max_per_tenant
                     )
             except DuplicateMemoryError as exc:
                 return {"saved": False, "duplicate": True, "memory": memory_view(exc.existing)}
@@ -247,7 +235,6 @@ def make_memory_tools(
                 ctx.tenant_id,
                 content=text,
                 kind=kind,
-                restaurant_id=restaurant_id,
                 created_by=ctx.user_id,
                 embedder=provider,
                 max_per_tenant=get_settings().memory_max_per_tenant,
@@ -263,8 +250,8 @@ def make_memory_tools(
 
     @tool
     async def recall_rules(query: str, config: RunnableConfig) -> dict[str, Any]:
-        """Busca las reglas/preferencias guardadas del negocio mas relevantes para `query` (busqueda semantica).
-        Solo devuelve las de todo el negocio y las del restaurante de esta conversacion, con su similitud (0..1)."""
+        """Busca las reglas/preferencias guardadas mas relevantes para `query` (busqueda semantica), con su
+        similitud (0..1)."""
         ctx = turn_scope(config)
         if ctx is None:
             return NO_CONTEXT
@@ -277,7 +264,6 @@ def make_memory_tools(
                     vector,
                     model=emb.model,
                     dim=emb.dim,
-                    restaurant_id=ctx.restaurant_id,
                     top_k=s.memory_recall_top_k,
                     min_score=s.memory_recall_min_score,
                 )
@@ -292,8 +278,7 @@ def make_memory_tools(
         limit: int = 20,
         cursor: str | None = None,
     ) -> dict[str, Any]:
-        """Lista las memorias guardadas del negocio (las mas recientes primero): las de todo el negocio y las del
-        restaurante de esta conversacion (sin restaurante: todas las del negocio). Filtra por `kind` si se indica.
+        """Lista las memorias guardadas (las mas recientes primero). Filtra por `kind` si se indica.
         Si hay mas, devuelve `next_cursor`: pasalo como `cursor` para la siguiente pagina."""
         ctx = turn_scope(config)
         if ctx is None:
@@ -305,7 +290,7 @@ def make_memory_tools(
             return {"error": "cursor invalido; usa el next_cursor devuelto por list_rules"}
         async with session_factory() as session, session.begin():
             rows = await MemoryRepository(session, ctx.tenant_id).list_memories(
-                restaurant_id=ctx.restaurant_id, kind=kind, limit=size, cursor=keyset
+                kind=kind, limit=size, cursor=keyset
             )
         page = rows[:size]
         more = len(rows) > size
@@ -337,13 +322,6 @@ def make_memory_tools(
                 mem = await repo.get(mid)
             except NotFoundError:
                 return {"error": "No encontre esa memoria (puede que ya se haya borrado); usa list_rules."}
-            # Alcance del turno (como recall/list, D7): solo las de todo el negocio y las del restaurante activo.
-            if mem.restaurant_id is not None and mem.restaurant_id != ctx.restaurant_id:
-                log.info("memory_forget_rejected", memory_id=str(mid), tenant_id=str(ctx.tenant_id), reason="scope")
-                return {
-                    "error": "Esa memoria es de otro restaurante: solo se puede borrar desde una conversacion de ese "
-                    "restaurante o desde el panel de memoria."
-                }
             if not (confirmed and _confirmation_was_requested(messages, str(mid))):
                 return {
                     "deleted": False,

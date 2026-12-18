@@ -14,8 +14,8 @@ import uuid
 
 import httpx
 import pytest
-from documents_fakes import FakeDocumentsClient
 from agent_core_internal_client import InternalApiClient
+from documents_fakes import FakeDocumentsClient
 
 from agent_core.services.documents_client import (
     ClassificationUpdate,
@@ -40,7 +40,7 @@ CLASSIFICATION_KEYS = {
 }
 INDEX_KEYS = {"claim_id", "index_status", "chunk_count", "error_code", "error_detail", "retryable", "retry_after_seconds"}
 JOB_KEYS = {
-    "job_type", "claim_id", "lease_expires_at", "attempt", "tenant_id", "document_id", "restaurant_id", "kind",
+    "job_type", "claim_id", "lease_expires_at", "attempt", "tenant_id", "document_id", "kind",
     "content_type", "size_bytes", "original_filename", "checksum_sha256", "title", "category", "period_from",
     "period_to", "classification_status",
 }
@@ -138,7 +138,7 @@ async def test_http_adapter_claim_accepts_null_category_and_sends_service_token(
         job = {
             "job_type": "classify", "claim_id": str(uuid.uuid4()), "lease_expires_at": "2026-12-06T18:00:00.000Z",
             "attempt": 1, "tenant_id": str(uuid.uuid4()), "document_id": str(uuid.uuid4()), "restaurant_id": None,
-            "kind": "finance_document", "content_type": "text/plain", "size_bytes": 10, "original_filename": "a.txt",
+            "kind": "document_other", "content_type": "text/plain", "size_bytes": 10, "original_filename": "a.txt",
             "checksum_sha256": None, "title": None, "category": None, "period_from": None, "period_to": None,
             "classification_status": "pending",
         }

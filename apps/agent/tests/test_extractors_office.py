@@ -36,13 +36,13 @@ async def test_docx_corrupt():
 
 
 async def test_xlsx_two_sheets_with_headers():
-    doc = await extract_document(fixture("sales_report.xlsx"), mime=XLSX)
+    doc = await extract_document(fixture("report.xlsx"), mime=XLSX)
     ventas, resumen = doc.sections
     assert (ventas.kind, ventas.sheet, ventas.label) == ("sheet", "Ventas", "Ventas")
     assert ventas.headers == ["Fecha", "Plataforma", "Pedidos", "Total"]
     assert ventas.row_count == 31 and ventas.total_rows == 31 and ventas.truncated is False
     assert ventas.markdown is not None and ventas.markdown.startswith("| Fecha | Plataforma | Pedidos | Total |")
-    assert "2026-11-01 | Uber Eats | 11" in ventas.text
+    assert "2026-11-01 | Canal A | 11" in ventas.text
     assert resumen.headers == ["Concepto", "Valor"] and resumen.row_count == 3
     assert doc.metadata["sheet_count"] == 2 and doc.warnings == []
 

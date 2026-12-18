@@ -1,7 +1,6 @@
 """Lectura de documentos de la App API para las tools del chat (KAN-324, F7).
 
-- `DocumentsReader` (Protocol) + modelos Pydantic: es lo que usan `list_documents`, `get_document_summary` y
-  `propose_finance_entry_from_document`; los tests usan `FakeDocumentsReader` (tests/documents_reader_fakes.py).
+- `DocumentsReader` (Protocol) + modelos Pydantic: es lo que usan `list_documents` y `get_document_summary`; los tests usan `FakeDocumentsReader` (tests/documents_reader_fakes.py).
 - `HttpDocumentsReader`: adaptador REAL sobre el cliente generado `agent_core_app_api` (operaciones `listInternalDocuments` /
   `getInternalDocument`), verificado contra la App API real en `test_contract_documents.py` (`-m contract`).
 
@@ -33,7 +32,6 @@ class DocumentRecord(BaseModel):
 
     media_asset_id: uuid.UUID
     tenant_id: uuid.UUID
-    restaurant_id: uuid.UUID | None = None
     title: str | None = None
     category: str | None = None
     doc_type: str | None = None
@@ -74,7 +72,6 @@ class DocumentsReader(Protocol):
         *,
         category: str | None = None,
         status: str | None = None,
-        restaurant_id: uuid.UUID | None = None,
         period_from: date | None = None,
         period_to: date | None = None,
         limit: int = 20,
@@ -89,7 +86,7 @@ _TRANSPORT_ERRORS: tuple[type[Exception], ...] = (httpx2.HTTPError, KeyError, Va
 
 
 class HttpDocumentsReader:
-    """Lectura con el cliente generado y el token de servicio del cliente interno (como `HttpFinanceSource`)."""
+    """Lectura con el cliente generado y el token de servicio del cliente interno."""
 
     def __init__(self, internal_client: Any) -> None:
         self._api = internal_client  # `InternalApiClient` de agent_core_internal_client
@@ -117,7 +114,6 @@ class HttpDocumentsReader:
         *,
         category: str | None = None,
         status: str | None = None,
-        restaurant_id: uuid.UUID | None = None,
         period_from: date | None = None,
         period_to: date | None = None,
         limit: int = 20,
@@ -135,7 +131,6 @@ class HttpDocumentsReader:
                 client=self._client,
                 category=ListInternalDocumentsCategory(category) if category else UNSET,
                 status=ListInternalDocumentsStatus(status) if status else UNSET,
-                restaurant_id=restaurant_id if restaurant_id is not None else UNSET,
                 period_from=period_from.isoformat() if period_from else UNSET,
                 period_to=period_to.isoformat() if period_to else UNSET,
                 exclude_sensitive=exclude_sensitive,

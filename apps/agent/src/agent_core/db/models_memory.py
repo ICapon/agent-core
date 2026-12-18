@@ -1,11 +1,10 @@
-"""Modelos ORM de la memoria larga del agente (`agent.memories`, pgvector). Dueno: KAN-105 (migracion 0004).
+"""Modelos ORM de la memoria larga del agente (`agent.memories`, pgvector). Dueno: KAN-105.
 
-Plan Confluence 2228237 (seccion 3): una fila por regla/preferencia/hecho del negocio, con alcance de tenant
-(`restaurant_id` NULL) o de restaurante. `tenant_id` sale siempre del JWT / config del turno. El embedding guarda su
+Plan Confluence 2228237 (seccion 3): una fila por regla/preferencia/hecho, con alcance de tenant. `tenant_id` sale siempre del JWT / config del turno. El embedding guarda su
 modelo y dimension por fila (A1) para poder reindexar si cambia el proveedor. Borrado logico (`deleted_at`); la purga
 dura la hace un job (`repositories.memories.purge_deleted_memories`).
 
-pgvector vive en el esquema `public` (igual que en la BD compartida con la App API, ver migracion 0004); el rol
+pgvector vive en el esquema `public` (igual que en la BD compartida con la App API, ver la migracion baseline); el rol
 `agent_rw` tiene `search_path = agent`, por eso el tipo y el operador de distancia se califican con `VECTOR_SCHEMA`.
 No se usa el paquete `pgvector` de Python: el tipo `Vector` de abajo serializa en el formato de texto de pgvector.
 """
@@ -64,13 +63,8 @@ class Memory(Base):
         CheckConstraint(f"kind IN {MEMORY_KINDS}", name="kind"),
         # La dimension registrada es la real del vector (se reindexa por fila si cambia el modelo).
         CheckConstraint(f"{VECTOR_SCHEMA}.vector_dims(embedding) = embedding_dim", name="embedding_dim"),
-        # Listado/recuperacion por alcance (tenant y restaurante); solo filas vivas.
-        Index(
-            "ix_memories_tenant_restaurant",
-            "tenant_id",
-            "restaurant_id",
-            postgresql_where=text("deleted_at IS NULL"),
-        ),
+        # Listado/recuperacion por tenant; solo filas vivas.
+        Index("ix_memories_tenant", "tenant_id", postgresql_where=text("deleted_at IS NULL")),
         # Vecinos mas cercanos por coseno. El filtro por tenant va en el WHERE (con iterative scan de pgvector 0.8).
         Index(
             "ix_memories_embedding_hnsw",
@@ -82,10 +76,8 @@ class Memory(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Del JWT / config del turno, nunca de argumentos del modelo. Sin FK: el negocio vive en `public` (Nest).
+    # Del JWT / config del turno, nunca de argumentos del modelo. Sin FK: el tenant vive en `public` (Nest).
     tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
-    # NULL = alcance tenant (aplica a todos sus restaurantes); valor = solo ese restaurante (plan 2228237 D7).
-    restaurant_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     kind: Mapped[str] = mapped_column(String(16), server_default="rule")
     content: Mapped[str] = mapped_column(Text)
     # deferred: los listados no traen los 1536 floats; solo se cargan si se piden.
@@ -98,8 +90,3 @@ class Memory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-    @property
-    def scope(self) -> str:
-        """`tenant` (aplica a todo el negocio) o `restaurant` (solo a `restaurant_id`)."""
-        return "tenant" if self.restaurant_id is None else "restaurant"

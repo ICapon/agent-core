@@ -90,7 +90,7 @@ def create_app(llm: BaseChatModel | None = None, business_client: BusinessClient
     """`llm` y `business_client` permiten inyectar fakes (tests); en produccion se usan los configurados."""
     s = get_settings()
     app = FastAPI(
-        title="Agent Agent Core Agent API",
+        title="Agent Core Agent API",
         version="0.1.0",
         description=(
             "API del agente (LangGraph): chat con streaming SSE y conversaciones. "
@@ -111,7 +111,7 @@ def create_app(llm: BaseChatModel | None = None, business_client: BusinessClient
             },
             {
                 "name": "memories",
-                "description": "Memoria larga del negocio (reglas, preferencias y hechos) por tenant y restaurante",
+                "description": "Memoria larga (reglas, preferencias y hechos) por tenant",
             },
             {
                 "name": "proposals",

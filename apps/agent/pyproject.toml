@@ -1,7 +1,7 @@
 [project]
 name = "agent-core-agent"
 version = "0.1.0"
-description = "Agent Agent Core Agent API: FastAPI + LangGraph (chat, conversaciones)"
+description = "Agent Core Agent API: FastAPI + LangGraph (chat, conversaciones)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.20.1",

@@ -39,32 +39,26 @@ def by_name(tools, name):
     return next(t for t in tools if t.name == name)
 
 
-def test_help_group_registered_for_operations_only():
+def test_help_group_registered_for_the_general_agent():
     groups = build_tools(None)
     assert {t.name for t in groups["help"]} == {"explain_capabilities", "summarize_conversation"}
-    assert {t.name for t in tools_for("operations", groups)} >= {"explain_capabilities", "summarize_conversation"}
-    assert not {t.name for t in tools_for("analytics", groups)}
+    assert {t.name for t in tools_for("general", groups)} >= {"explain_capabilities", "summarize_conversation"}
 
 
 async def test_explain_capabilities_lists_only_registered_tools():
-    groups = build_tools(object())  # con client: tools de negocio activas
+    groups = build_tools(object())
     out = await by_name(groups["help"], "explain_capabilities").ainvoke({})
     names = {t["name"] for t in out["available"]}
-    registered = {t.name for t in tools_for("operations", groups)}
-    assert names == registered
-    assert {"list_restaurants", "explain_capabilities"} <= names
+    assert names == {t.name for t in tools_for("general", groups)}
+    assert "explain_capabilities" in names
     assert all(t["description"] for t in out["available"])
-    # stubs retirados: ni listados como disponibles
-    assert not names & {"propose_price_change", "propose_pause", "sales_summary"}
     assert out["not_yet_available"]
-    # precios y pausas ya existen (con aprobacion): no se anuncian como no disponibles
-    assert not any("Cambiar precios" in x or "Pausar o reanudar" in x for x in out["not_yet_available"])
 
 
 async def test_explain_capabilities_follows_the_registry():
-    tools = [by_name(build_tools(object())["business"], "list_clients")]
+    tools = [by_name(build_tools(None)["help"], "summarize_conversation")]
     out = await make_help_tools(lambda: tools)[0].ainvoke({})
-    assert [t["name"] for t in out["available"]] == ["list_clients"]
+    assert [t["name"] for t in out["available"]] == ["summarize_conversation"]
 
 
 async def test_summarize_from_history_is_bounded_and_deterministic():

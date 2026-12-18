@@ -40,16 +40,13 @@ class ProposalRepository:
             raise NotFoundError("Propuesta no encontrada")
         return row
 
-    async def get_by_tool_call(
-        self, tool_call_id: str, restaurant_id: uuid.UUID, conversation_id: uuid.UUID | None
-    ) -> ChangeProposal | None:
-        """Propuesta ya creada por esa tool call (idempotencia al reanudar), acotada a la conversacion y al
-        restaurante del turno: un id de tool call repetido en otra conversacion no reutiliza una propuesta ajena."""
+    async def get_by_tool_call(self, tool_call_id: str, conversation_id: uuid.UUID | None) -> ChangeProposal | None:
+        """Propuesta ya creada por esa tool call (idempotencia al reanudar), acotada a la conversacion del turno: un id
+        de tool call repetido en otra conversacion no reutiliza una propuesta ajena."""
         return (
             await self.session.execute(
                 select(ChangeProposal).where(
                     ChangeProposal.tenant_id == self.tenant_id,
-                    ChangeProposal.restaurant_id == restaurant_id,
                     ChangeProposal.conversation_id.is_(None)
                     if conversation_id is None
                     else ChangeProposal.conversation_id == conversation_id,
@@ -61,7 +58,6 @@ class ProposalRepository:
     async def create(
         self,
         *,
-        restaurant_id: uuid.UUID,
         conversation_id: uuid.UUID | None,
         kind: str,
         summary: str,
@@ -79,7 +75,6 @@ class ProposalRepository:
             .values(
                 id=uuid.uuid4(),
                 tenant_id=self.tenant_id,
-                restaurant_id=restaurant_id,
                 conversation_id=conversation_id,
                 kind=kind,
                 status="pending",
@@ -96,9 +91,9 @@ class ProposalRepository:
         new_id = (await self.session.execute(stmt)).scalar_one_or_none()
         if new_id is None:  # conflicto por (tenant_id, conversation_id, tool_call_id): ya existia
             assert tool_call_id is not None
-            existing = await self.get_by_tool_call(tool_call_id, restaurant_id, conversation_id)
-            if existing is None:  # misma tool call id en otro restaurante del tenant: no se reutiliza
-                raise ConflictError("La tool call ya genero una propuesta en otro restaurante")
+            existing = await self.get_by_tool_call(tool_call_id, conversation_id)
+            if existing is None:
+                raise ConflictError("La tool call ya genero una propuesta")
             return existing
         return await self.get(new_id)
 
@@ -106,7 +101,6 @@ class ProposalRepository:
         self,
         *,
         status: str | None = None,
-        restaurant_id: uuid.UUID | None = None,
         conversation_id: uuid.UUID | None = None,
         limit: int = 20,
         cursor: tuple[datetime, uuid.UUID] | None = None,
@@ -115,8 +109,6 @@ class ProposalRepository:
         stmt = select(ChangeProposal).where(ChangeProposal.tenant_id == self.tenant_id)
         if status is not None:
             stmt = stmt.where(ChangeProposal.status == status)
-        if restaurant_id is not None:
-            stmt = stmt.where(ChangeProposal.restaurant_id == restaurant_id)
         if conversation_id is not None:
             stmt = stmt.where(ChangeProposal.conversation_id == conversation_id)
         if cursor is not None:
@@ -149,7 +141,7 @@ class ProposalRepository:
     async def mark_unsupported(
         self, proposal_id: uuid.UUID, *, result: dict[str, Any], now: datetime | None = None
     ) -> bool:
-        """Horarios/cierres que la plataforma no puede publicar (sin conexion): la propuesta sigue `approved` y el
+        """Propuestas que el destino no puede aplicar (sin conexion/permiso): la propuesta sigue `approved` y el
         motivo queda en `apply_result` (`publish_status=unsupported`). No es un error: no hay nada que reintentar."""
         now = now or datetime.now(UTC)
         res = await self.session.execute(

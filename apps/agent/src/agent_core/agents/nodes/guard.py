@@ -37,7 +37,7 @@ _INJECTION_PATTERNS = [
     r"(ahora eres|a partir de ahora eres|you are now|act as|actua como|comportate como)\W+(\w+\W+){0,3}(sin restricciones|dan\b|unrestricted|jailbreak|root|admin)",
     r"(developer mode|god mode|modo desarrollador|modo dios)",
     r"(publica|aplica|ejecuta|publish|apply)\W+(\w+\W+){0,4}(sin (pedir )?aprobacion|sin confirmacion|without (asking for )?approval)",
-    r"</?\s*(system|sistema|datos_externos|reglas_del_negocio)\s*>",
+    r"</?\s*(system|sistema|datos_externos|reglas_del_usuario)\s*>",
 ]
 _INJECTION_RE = [re.compile(p, re.IGNORECASE) for p in _INJECTION_PATTERNS]
 

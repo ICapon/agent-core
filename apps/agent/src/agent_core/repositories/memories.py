@@ -1,8 +1,7 @@
 """Acceso a `agent.memories` (memoria larga). Dueno: KAN-105.
 
 Toda consulta filtra por `tenant_id`, que llega del JWT (API) o de la config del turno (tools/nodo `recall`), nunca de
-argumentos del modelo. Una memoria de restaurante solo aplica cuando ese restaurante es el activo; las de tenant
-aplican a todos sus restaurantes (plan Confluence 2228237 D7). Nunca se cruza tenant.
+argumentos del modelo. Nunca se cruza tenant.
 
 Los logs nunca incluyen el contenido de las memorias.
 """
@@ -13,7 +12,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
-from sqlalchemy import CursorResult, Float, bindparam, delete, func, or_, select, text, tuple_
+from sqlalchemy import CursorResult, Float, bindparam, delete, func, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from agent_core.db.models_memory import COSINE_DISTANCE_OP, Memory, Vector
@@ -22,11 +21,11 @@ from agent_core.services.errors import ConflictError, InvalidCursorError, NotFou
 
 
 class MemoryQuotaError(ConflictError):
-    detail = "Se alcanzo el limite de memorias de este negocio; borra alguna antes de guardar otra"
+    detail = "Se alcanzo el limite de memorias de esta organizacion; borra alguna antes de guardar otra"
 
 
 class DuplicateMemoryError(ConflictError):
-    detail = "Ya existe una memoria con ese contenido en este alcance"
+    detail = "Ya existe una memoria con ese contenido"
 
     def __init__(self, existing: Memory) -> None:
         super().__init__()
@@ -44,17 +43,6 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         return datetime.fromisoformat(ts), uuid.UUID(mid)
     except (ValueError, UnicodeDecodeError) as e:
         raise InvalidCursorError() from e
-
-
-def _applies_to(restaurant_id: uuid.UUID | None):
-    """Alcance aplicable: memorias del tenant + (si hay restaurante activo) las de ese restaurante."""
-    if restaurant_id is None:
-        return Memory.restaurant_id.is_(None)
-    return or_(Memory.restaurant_id.is_(None), Memory.restaurant_id == restaurant_id)
-
-
-def _same_scope(restaurant_id: uuid.UUID | None):
-    return Memory.restaurant_id.is_(None) if restaurant_id is None else Memory.restaurant_id == restaurant_id
 
 
 class MemoryRepository:
@@ -75,19 +63,12 @@ class MemoryRepository:
     async def list_memories(
         self,
         *,
-        restaurant_id: uuid.UUID | None = None,
-        include_tenant: bool = True,
         kind: str | None = None,
         limit: int = 20,
         cursor: tuple[datetime, uuid.UUID] | None = None,
     ) -> list[Memory]:
-        """Mas recientes primero, keyset por (created_at, id); devuelve hasta `limit + 1` filas.
-
-        Sin `restaurant_id`: todas las memorias vivas del tenant. Con `restaurant_id`: las de ese restaurante y, si
-        `include_tenant`, tambien las de alcance tenant (las que aplican a ese restaurante)."""
+        """Mas recientes primero, keyset por (created_at, id); devuelve hasta `limit + 1` filas del tenant."""
         stmt = select(Memory).where(*self._alive())
-        if restaurant_id is not None:
-            stmt = stmt.where(_applies_to(restaurant_id) if include_tenant else Memory.restaurant_id == restaurant_id)
         if kind is not None:
             stmt = stmt.where(Memory.kind == kind)
         if cursor is not None:
@@ -98,31 +79,25 @@ class MemoryRepository:
     async def count_alive(self) -> int:
         return (await self.session.execute(select(func.count()).select_from(Memory).where(*self._alive()))).scalar_one()
 
-    async def find_same(
-        self, content: str, restaurant_id: uuid.UUID | None, exclude_id: uuid.UUID | None = None
-    ) -> Memory | None:
-        """Memoria viva con el mismo contenido (sin distinguir mayusculas) en el mismo alcance."""
-        stmt = select(Memory).where(
-            *self._alive(), _same_scope(restaurant_id), func.lower(Memory.content) == content.lower()
-        )
+    async def find_same(self, content: str, exclude_id: uuid.UUID | None = None) -> Memory | None:
+        """Memoria viva con el mismo contenido (sin distinguir mayusculas)."""
+        stmt = select(Memory).where(*self._alive(), func.lower(Memory.content) == content.lower())
         if exclude_id is not None:
             stmt = stmt.where(Memory.id != exclude_id)
         return (await self.session.execute(stmt.limit(1))).scalar_one_or_none()
 
-    async def ensure_not_duplicate(
-        self, content: str, restaurant_id: uuid.UUID | None, exclude_id: uuid.UUID | None = None
-    ) -> None:
+    async def ensure_not_duplicate(self, content: str, exclude_id: uuid.UUID | None = None) -> None:
         """`DuplicateMemoryError` si ya hay una memoria viva igual en el alcance. La existente se desliga de la
         sesion para que siga legible despues del rollback/cierre (la usan las tools para mostrarla)."""
-        existing = await self.find_same(content, restaurant_id, exclude_id=exclude_id)
+        existing = await self.find_same(content, exclude_id=exclude_id)
         if existing is not None:
             self.session.expunge(existing)
             raise DuplicateMemoryError(existing)
 
-    async def ensure_can_create(self, content: str, restaurant_id: uuid.UUID | None, max_per_tenant: int) -> None:
+    async def ensure_can_create(self, content: str, max_per_tenant: int) -> None:
         """Duplicado y cuota. Sin lock es solo un chequeo rapido (evita pagar un embedding que se va a rechazar);
         el autoritativo lo repite `create` con el lock del tenant tomado."""
-        await self.ensure_not_duplicate(content, restaurant_id)
+        await self.ensure_not_duplicate(content)
         if await self.count_alive() >= max_per_tenant:
             raise MemoryQuotaError()
 
@@ -139,20 +114,18 @@ class MemoryRepository:
         *,
         embedding: DocumentEmbedding,
         kind: str,
-        restaurant_id: uuid.UUID | None,
         created_by: uuid.UUID,
         max_per_tenant: int,
         source_message_id: uuid.UUID | None = None,
     ) -> Memory:
         """Alta con el embedding ya calculado (`embedding.text` es el contenido, ya validado con
         `schemas.memories.clean_memory_content`). Lock del tenant -> duplicado -> cuota -> insert.
-        409 si ya existe igual en el mismo alcance (`DuplicateMemoryError`) o si se rebasa la cuota del tenant.
+        409 si ya existe igual (`DuplicateMemoryError`) o si se rebasa la cuota del tenant.
         Para el flujo completo (chequeo rapido + embedding fuera de la transaccion) usa `create_memory`."""
         await self._lock_tenant()
-        await self.ensure_can_create(embedding.text, restaurant_id, max_per_tenant)
+        await self.ensure_can_create(embedding.text, max_per_tenant)
         mem = Memory(
             tenant_id=self.tenant_id,
-            restaurant_id=restaurant_id,
             kind=kind,
             content=embedding.text,
             embedding=embedding.vector,
@@ -179,7 +152,7 @@ class MemoryRepository:
         if embedding is not None and embedding.text != mem.content:
             # Mismo lock que `create`: el chequeo de duplicado no se adelanta a un alta/edicion concurrente.
             await self._lock_tenant()
-            await self.ensure_not_duplicate(embedding.text, mem.restaurant_id, exclude_id=mem.id)
+            await self.ensure_not_duplicate(embedding.text, exclude_id=mem.id)
             mem.embedding = embedding.vector
             mem.embedding_model = embedding.model
             mem.embedding_dim = embedding.dim
@@ -206,13 +179,12 @@ class MemoryRepository:
         *,
         model: str,
         dim: int,
-        restaurant_id: uuid.UUID | None,
         top_k: int,
         min_score: float,
     ) -> list[tuple[Memory, float]]:
-        """Top-k por similitud coseno (1 - distancia) entre las memorias que aplican al restaurante activo.
+        """Top-k por similitud coseno (1 - distancia) entre las memorias del tenant.
         Solo compara vectores del mismo modelo/dimension; descarta las que no llegan a `min_score`."""
-        # pgvector >= 0.8 (lo exige la migracion 0006_pgvector_min_version; antes el parametro no tiene efecto): si el planner usa el HNSW con el filtro por tenant, sigue escaneando hasta reunir k filas
+        # pgvector >= 0.8 (lo exige la migracion baseline; antes el parametro no tiene efecto): si el planner usa el HNSW con el filtro por tenant, sigue escaneando hasta reunir k filas
         # (sin esto, un tenant pequeno podria quedarse sin resultados). Solo afecta a esta transaccion.
         await self.session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
         distance = Memory.embedding.op(COSINE_DISTANCE_OP, return_type=Float)(
@@ -222,7 +194,6 @@ class MemoryRepository:
             select(Memory, distance.label("distance"))
             .where(
                 *self._alive(),
-                _applies_to(restaurant_id),
                 Memory.embedding_model == model,
                 Memory.embedding_dim == dim,
             )
@@ -248,7 +219,6 @@ async def create_memory(
     *,
     content: str,
     kind: str,
-    restaurant_id: uuid.UUID | None,
     created_by: uuid.UUID,
     embedder: EmbedderSource,
     max_per_tenant: int,
@@ -263,13 +233,12 @@ async def create_memory(
     Errores: `DuplicateMemoryError`/`MemoryQuotaError` (409), `EmbeddingUnavailableError` (503), `EmbeddingError`
     (502). Devuelve la memoria ya confirmada (desligada de la sesion; atributos cargados)."""
     async with session_factory() as session, session.begin():
-        await MemoryRepository(session, tenant_id).ensure_can_create(content, restaurant_id, max_per_tenant)
+        await MemoryRepository(session, tenant_id).ensure_can_create(content, max_per_tenant)
     embedding = await embed_document(_provider(embedder), content)
     async with session_factory() as session, session.begin():
         return await MemoryRepository(session, tenant_id).create(
             embedding=embedding,
             kind=kind,
-            restaurant_id=restaurant_id,
             created_by=created_by,
             max_per_tenant=max_per_tenant,
             source_message_id=source_message_id,
@@ -293,7 +262,7 @@ async def update_memory(
         mem = await repo.get(memory_id)  # 404 antes de exigir embeddings
         changes_content = content is not None and content != mem.content
         if changes_content:
-            await repo.ensure_not_duplicate(content, mem.restaurant_id, exclude_id=mem.id)
+            await repo.ensure_not_duplicate(content, exclude_id=mem.id)
     if changes_content:
         embedding = await embed_document(_provider(embedder), content)
     async with session_factory() as session, session.begin():
@@ -308,6 +277,6 @@ async def purge_deleted_memories(session: AsyncSession, older_than_days: int, no
 
 
 async def delete_tenant_memories(session: AsyncSession, tenant_id: uuid.UUID) -> int:
-    """Borra (duro) todas las memorias del tenant: baja del negocio. Devuelve cuantas."""
+    """Borra (duro) todas las memorias del tenant: baja del tenant. Devuelve cuantas."""
     result = await session.execute(delete(Memory).where(Memory.tenant_id == tenant_id))
     return cast(CursorResult, result).rowcount or 0

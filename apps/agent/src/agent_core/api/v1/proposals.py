@@ -3,7 +3,7 @@
 
 El agente nunca publica: las tools `propose_*` crean una propuesta `pending` y pausan el grafo (`interrupt()`). Estos
 endpoints la consultan y la deciden; decidir reanuda el hilo con `Command(resume=...)`. Solo el tenant del JWT ve y
-decide sus propuestas (otro tenant = 404). Aprobada queda en `approved`: aun no se aplica en las plataformas.
+decide sus propuestas (otro tenant = 404). Aprobada queda en `approved`; si el tipo de propuesta tiene aplicacion (p. ej. publicar en Facebook) se aplica al aprobar.
 """
 
 import uuid
@@ -106,7 +106,7 @@ _422_BODY = {
     summary="Listar propuestas de cambio",
     description=(
         "Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: "
-        "pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y "
+        "pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status` y "
         "`conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los "
         "datos validados por codigo; lo que se aprueba es `after`."
     ),
@@ -117,7 +117,6 @@ async def list_proposals(
     principal: CurrentPrincipal,
     service: ServiceDep,
     status: Annotated[ProposalStatus | None, Query(description="Filtra por estado.")] = None,
-    restaurant_id: Annotated[uuid.UUID | None, Query(description="Filtra por restaurante.")] = None,
     conversation_id: Annotated[uuid.UUID | None, Query(description="Filtra por conversacion de origen.")] = None,
     limit: Annotated[int, Query(ge=1, le=100, description="Tamano de pagina (1-100).")] = 20,
     cursor: Annotated[str | None, Query(description="`next_cursor` de la pagina anterior.")] = None,
@@ -126,7 +125,6 @@ async def list_proposals(
     rows = await service.list_proposals(
         principal,
         status=status,
-        restaurant_id=restaurant_id,
         conversation_id=conversation_id,
         limit=limit,
         cursor=keyset,
@@ -144,7 +142,7 @@ async def list_proposals(
     operation_id="getProposal",
     summary="Obtener una propuesta de cambio",
     description=(
-        "Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y "
+        "Detalle de una propuesta del tenant del JWT, con `before` (contexto al proponer) y "
         "`after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela "
         "su existencia). Una pendiente vencida se marca `expired` antes de responder."
     ),
@@ -171,11 +169,10 @@ _DECISION_NOTE = (
     summary="Aprobar una propuesta de cambio",
     description=(
         "Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. "
-        "Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API "
-        "relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en "
-        "`apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres "
-        "tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada "
-        "quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este "
+        "Los tipos con aplicacion (p. ej. `meta_post` y `meta_comment_reply`, que publican en la Pagina de Facebook via "
+        "la App API) se aplican al aprobarse: pasan a `applied` solo si el destino lo confirma; si no, quedan en `error` "
+        "con el detalle en `apply_result`, y si Facebook no esta conectado o falta el permiso quedan en `approved` con "
+        "`publish_status=unsupported`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este "
         "endpoint la reintenta (idempotente; no reanuda el grafo otra vez). " + _DECISION_NOTE
     ),
     response_model=ProposalDecisionOut,

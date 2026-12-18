@@ -8,16 +8,14 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MemoryKind = Literal["rule", "preference", "fact"]
-MemoryScope = Literal["tenant", "restaurant"]
 
 MEMORY_CONTENT_MAX_CHARS = 500
 
 MEM_ID_EX = "8d3f6b2a-4c1e-4f7a-9b0d-2e5c7a1f3b64"
-RESTAURANT_ID_EX = "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
 USER_ID_EX = "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e"
 MSG_ID_EX = "b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90"
 
-# Datos personales de clientes finales que nunca se guardan como memoria (plan 2228237, privacidad).
+# Datos personales de terceros que nunca se guardan como memoria (plan 2228237, privacidad).
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"(?:\+?\d[\s().-]?){10,}")
 _SPACES = re.compile(r"\s+")
@@ -51,9 +49,7 @@ class MemoryOut(BaseModel):
                 {
                     "id": MEM_ID_EX,
                     "kind": "rule",
-                    "content": "Nunca subas el precio de las bebidas",
-                    "scope": "restaurant",
-                    "restaurant_id": RESTAURANT_ID_EX,
+                    "content": "Responde siempre en tono formal",
                     "embedding_model": "text-embedding-3-small",
                     "source_message_id": MSG_ID_EX,
                     "created_by": USER_ID_EX,
@@ -65,10 +61,8 @@ class MemoryOut(BaseModel):
     )
 
     id: uuid.UUID
-    kind: MemoryKind = Field(description="rule (regla), preference (preferencia) o fact (hecho del negocio).")
+    kind: MemoryKind = Field(description="rule (regla), preference (preferencia) o fact (hecho).")
     content: str = Field(description="Texto en lenguaje natural.")
-    scope: MemoryScope = Field(description="tenant: aplica a todo el negocio; restaurant: solo a `restaurant_id`.")
-    restaurant_id: uuid.UUID | None = Field(description="Restaurante de la memoria; null si el alcance es tenant.")
     embedding_model: str = Field(description="Modelo con el que se calculo el embedding (A1).")
     source_message_id: uuid.UUID | None = Field(
         description="Mensaje del chat que origino la memoria; null si se creo desde el panel/API."
@@ -87,9 +81,7 @@ class MemoryPage(BaseModel):
                         {
                             "id": MEM_ID_EX,
                             "kind": "rule",
-                            "content": "Nunca subas el precio de las bebidas",
-                            "scope": "restaurant",
-                            "restaurant_id": RESTAURANT_ID_EX,
+                            "content": "Responde siempre en tono formal",
                             "embedding_model": "text-embedding-3-small",
                             "source_message_id": None,
                             "created_by": USER_ID_EX,
@@ -112,23 +104,16 @@ class MemoryCreate(BaseModel):
         json_schema_extra={
             "examples": [
                 {
-                    "content": "Nunca subas el precio de las bebidas",
+                    "content": "Responde siempre en tono formal",
                     "kind": "rule",
-                    "restaurant_id": RESTAURANT_ID_EX,
                 },
-                {"content": "Preferimos promociones los martes", "kind": "preference"},
+                {"content": "Prefiero resumenes con vinetas", "kind": "preference"},
             ]
         }
     )
 
-    content: str = _content_field("Regla, preferencia o hecho del negocio. Sin datos personales de clientes.")
+    content: str = _content_field("Regla, preferencia o hecho. Sin datos personales de terceros.")
     kind: MemoryKind = Field(default="rule", description="Tipo de memoria.")
-    restaurant_id: uuid.UUID | None = Field(
-        default=None,
-        description=(
-            "Restaurante al que aplica (se valida contra el tenant del JWT). Si se omite, aplica a todo el negocio."
-        ),
-    )
 
     @field_validator("content")
     @classmethod
@@ -139,7 +124,7 @@ class MemoryCreate(BaseModel):
 class MemoryPatch(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={
-            "examples": [{"content": "Nunca subas el precio de las bebidas ni de los postres"}, {"kind": "fact"}]
+            "examples": [{"content": "Responde siempre en tono formal y breve"}, {"kind": "fact"}]
         }
     )
 

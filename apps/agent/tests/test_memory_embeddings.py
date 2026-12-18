@@ -31,7 +31,7 @@ async def test_fake_is_deterministic_normalized_and_semantic_enough():
     assert math.isclose(math.sqrt(sum(x * x for x in a)), 1.0)
     # Comparte palabras (con acentos/plurales normalizados) => mas parecido que un texto sin relacion.
     related = await emb.embed_query("¿Subo el PRECIO de la bebida?")
-    unrelated = await emb.embed_query("horario festivo de la sucursal centro")
+    unrelated = await emb.embed_query("calendario de vacaciones de la oficina centro")
     assert cosine(a, related) > cosine(a, unrelated)
     # Texto sin palabras: vector unitario valido (pgvector no admite el vector cero con coseno).
     empty = await emb.embed_query("¿?")

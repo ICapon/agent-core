@@ -47,8 +47,8 @@ def test_legacy_text_content_is_valid_v1():
 def test_assistant_message_groups_tool_parts_in_order():
     pid = uuid.uuid4()
     content = [
-        {"type": "tool_call", "id": "call_1", "name": "get_restaurant", "args": {"restaurant_id": None}},
-        {"type": "tool_result", "id": "call_1", "name": "get_restaurant", "ok": True, "summary": "2 sucursales"},
+        {"type": "tool_call", "id": "call_1", "name": "search_documents", "args": {"query": "factura"}},
+        {"type": "tool_result", "id": "call_1", "name": "search_documents", "ok": True, "summary": "2 resultados"},
         {"type": "proposal_ref", "proposal_id": str(pid)},
         {"type": "text", "text": "Listo."},
     ]
@@ -86,11 +86,11 @@ def test_sse_event_registry():
 
 def test_tool_events_have_same_shape_as_parts():
     """El cliente puede anadir el `data` de tool_call/tool_result tal cual a las partes del mensaje en curso."""
-    call = ChatToolCallEvent(id="call_1", name="list_restaurants", args={})
-    result = ChatToolResultEvent(id="call_1", name="list_restaurants", ok=True, summary="3 restaurantes")
+    call = ChatToolCallEvent(id="call_1", name="search_documents", args={})
+    result = ChatToolResultEvent(id="call_1", name="search_documents", ok=True, summary="3 resultados")
     assert parse_parts([call.model_dump(mode="json"), result.model_dump(mode="json")]) == [
-        ToolCallPart(id="call_1", name="list_restaurants", args={}),
-        ToolResultPart(id="call_1", name="list_restaurants", ok=True, summary="3 restaurantes"),
+        ToolCallPart(id="call_1", name="search_documents", args={}),
+        ToolResultPart(id="call_1", name="search_documents", ok=True, summary="3 resultados"),
     ]
 
 

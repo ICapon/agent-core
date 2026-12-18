@@ -4,7 +4,6 @@ Reglas (plan Confluence 1146881, seccion 4):
 - El mensaje del usuario se guarda al recibirlo.
 - El del asistente se guarda UNA vez al terminar el turno (no por token). Si el stream se corta
   (cliente desconecta / cancelacion) se guarda lo acumulado con status=interrupted.
-- restaurant_id del body se valida contra el tenant del JWT (App API /internal); la conversacion lo guarda.
 - thread_id del checkpointer = conversation_id, que solo se acepta si pertenece al tenant/usuario del JWT.
 """
 
@@ -22,7 +21,7 @@ import structlog
 from langchain_core.messages import AIMessageChunk, HumanMessage, ToolMessage
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from agent_core.agents.context import BRANCH_ID_CONFIG_KEY, BRANCH_NAME_CONFIG_KEY, SUMMARY_CONFIG_KEY
+from agent_core.agents.context import SUMMARY_CONFIG_KEY
 from agent_core.agents.nodes.guard import turn_run_config
 from agent_core.agents.prompts import PROMPT_VERSION
 from agent_core.agents.state import GRAPH_VERSION
@@ -32,13 +31,7 @@ from agent_core.core.security import Principal
 from agent_core.repositories.conversations import ConversationRepository
 from agent_core.schemas.chat import ChatIn, ChatInterruptEvent, ChatToolCallEvent, ChatToolResultEvent, ChatUsageEvent
 from agent_core.schemas.parts import ProposalRefPart, TextPart, ToolCallPart, ToolResultPart, dump_parts
-from agent_core.services.business_client import BusinessClient, BusinessClientError, BusinessNotFoundError
-from agent_core.services.errors import (
-    BadGatewayError,
-    ConflictError,
-    NotFoundError,
-    ServiceUnavailableError,
-)
+from agent_core.services.business_client import BusinessClient
 from agent_core.services.graph_compat import INCOMPATIBLE_NOTICE, CompatResult, check_thread_compat
 from agent_core.services.locks import acquire_conversation_lock, release_conversation_lock
 from agent_core.services.proposals import pending_proposal_interrupts
@@ -56,11 +49,8 @@ class Turn:
     user_seq: int
     principal: Principal
     message: str
-    restaurant_id: uuid.UUID | None
     summary: str | None = None  # resumen rodante vigente (KAN-106); lo antepone agents/context.py a la ventana
     lock_owner: uuid.UUID | None = None  # token del lock por conversacion (KAN-110); stream() lo libera siempre
-    branch_id: uuid.UUID | None = None  # sucursal activa del turno (ya validada contra el restaurante); no se persiste
-    branch_name: str | None = None
 
 
 def sse(event: str, data: dict[str, Any]) -> str:
@@ -203,53 +193,24 @@ class ChatService:
         self.graph = graph
         self.business_client = business_client
 
-    async def _check_restaurant(self, restaurant_id: uuid.UUID, principal: Principal):
-        """El restaurante debe pertenecer al tenant del JWT. Falla cerrado: sin poder verificarlo no hay turno."""
-        if self.business_client is None:
-            raise ServiceUnavailableError("No se puede verificar el restaurante: servicio de negocio no configurado")
-        try:
-            return await self.business_client.get_restaurant(principal.tenant_id, restaurant_id)
-        except BusinessNotFoundError as exc:
-            # 404 (no 403): no revela si el restaurante existe en otro tenant.
-            raise NotFoundError("Restaurante no encontrado") from exc
-        except BusinessClientError as exc:
-            raise BadGatewayError("No se pudo verificar el restaurante; intenta de nuevo mas tarde") from exc
-
     async def start_turn(self, body: ChatIn, principal: Principal) -> Turn:
         """Valida/crea la conversacion y guarda el mensaje del usuario.
 
-        Falla antes de abrir el stream: 404 (conversacion o restaurante ajenos), 409 (restaurant_id distinto al de
-        la conversacion, o turno en curso en la conversacion: lock por conversacion, KAN-110), 502/503 (no se pudo verificar el restaurante contra la App API).
+        Falla antes de abrir el stream: 404 (conversacion ajena o inexistente) o 409 (turno en curso en la
+        conversacion: lock por conversacion, KAN-110).
         """
-        branch_name: str | None = None
-        if body.restaurant_id is not None:
-            detail = await self._check_restaurant(body.restaurant_id, principal)
-            if body.branch_id is not None:
-                branch = next((b for b in detail.branches if b.id == body.branch_id), None)
-                if branch is None:
-                    raise NotFoundError("Sucursal no encontrada")
-                branch_name = branch.name
         async with self.session_factory() as session, session.begin():
             repo = ConversationRepository(session, principal)
             if body.conversation_id is not None:
                 conv = await repo.get(body.conversation_id)
-                if body.restaurant_id is not None and conv.restaurant_id not in (None, body.restaurant_id):
-                    raise ConflictError("La conversacion pertenece a otro restaurante; inicia una conversacion nueva")
-                if conv.restaurant_id is None and body.restaurant_id is not None:
-                    conv.restaurant_id = body.restaurant_id  # conversacion legacy: se asocia (ya validado)
-                restaurant_id = conv.restaurant_id
             else:
-                restaurant_id = body.restaurant_id
-                conv = await repo.create(title=body.message.strip()[:TITLE_MAX], restaurant_id=restaurant_id)
+                conv = await repo.create(title=body.message.strip()[:TITLE_MAX])
             # Lock antes de guardar nada: si hay un turno en curso se responde 409 y el rollback no deja mensaje huerfano.
             owner = await acquire_conversation_lock(
                 session, conv.id, principal.tenant_id, get_settings().conversation_lock_ttl_seconds, self.clock()
             )
             msg = await repo.add_message(conv.id, "user", [{"type": "text", "text": body.message}])
-            return Turn(
-                conv.id, msg.id, msg.seq, principal, body.message, restaurant_id, conv.summary, owner,
-                body.branch_id, branch_name,
-            )
+            return Turn(conv.id, msg.id, msg.seq, principal, body.message, conv.summary, owner)
 
     async def _save_assistant(self, turn: Turn, rec: TurnRecorder, status: str, latency_ms: int | None = None):
         usage = rec.usage(latency_ms) if latency_ms is not None else {}
@@ -326,8 +287,6 @@ class ChatService:
             "user_id": turn.principal.user_id,
             "graph_version": GRAPH_VERSION,  # queda en cada checkpoint (D4); ver services/graph_compat.py
         }
-        if turn.restaurant_id is not None:
-            inputs["restaurant_id"] = turn.restaurant_id
         config: dict[str, Any] = {
             **turn_run_config(),  # recursion_limit (A6)
             "configurable": {
@@ -348,11 +307,6 @@ class ChatService:
             config["metadata"] = {**lf["metadata"], "prompt_version": PROMPT_VERSION}
         if turn.summary:
             config["configurable"][SUMMARY_CONFIG_KEY] = turn.summary
-        if turn.restaurant_id is not None:
-            config["configurable"]["restaurant_id"] = str(turn.restaurant_id)
-        if turn.branch_id is not None and turn.branch_name is not None:
-            config["configurable"][BRANCH_ID_CONFIG_KEY] = str(turn.branch_id)
-            config["configurable"][BRANCH_NAME_CONFIG_KEY] = turn.branch_name
         rec = TurnRecorder()
         started = _now()
 

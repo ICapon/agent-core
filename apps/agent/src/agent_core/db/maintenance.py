@@ -117,7 +117,9 @@ async def cleanup_old_checkpoints(session: AsyncSession, older_than_days: int, n
 async def expire_proposals(session: AsyncSession, now: datetime | None = None) -> int:
     """Job de expiracion (KAN-107): las propuestas `pending` con `expires_at` vencido pasan a `expired` (en todos
     los tenants). Se llama dentro de una transaccion del llamador. Devuelve cuantas expiro."""
-    from agent_core.repositories.proposals import expire_due_proposals  # import tardio: evita ciclos db <-> repositories
+    from agent_core.repositories.proposals import (
+        expire_due_proposals,  # import tardio: evita ciclos db <-> repositories
+    )
 
     return await expire_due_proposals(session, now)
 

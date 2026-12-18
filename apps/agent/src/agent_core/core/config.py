@@ -69,7 +69,8 @@ class Settings(BaseSettings):
     # --- Router, guardrails y rate limit (KAN-100, plan Confluence 2555905, decision A6) ---
     # Todos configurables por entorno (AGENT_CORE_<CLAVE>).
     router_classifier_enabled: bool = True
-    router_min_confidence: float = 0.6  # por debajo, fallback seguro a "operations"
+    router_min_confidence: float = 0.6  # por debajo, fallback seguro a "general"
+    agent_persona: str = ""  # persona/instrucciones base del agente; vacio = DEFAULT_PERSONA (agents/prompts)
     turn_recursion_limit: int = 12  # recursion_limit de LangGraph por turno
     turn_max_tool_calls: int = 6  # tool calls por turno
     turn_max_output_tokens: int = 4096  # tope de tokens de salida por respuesta

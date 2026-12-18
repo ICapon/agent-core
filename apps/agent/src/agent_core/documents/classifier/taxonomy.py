@@ -1,7 +1,6 @@
 """Taxonomia de documentos (contrato seccion 5.1): categorias, campos esperados y accion sugerida por defecto.
 
-La accion es solo una sugerencia que viaja en `extracted_meta`; nada se ejecuta solo (crear un movimiento es F7,
-siempre via propuestas con confirmacion humana).
+La accion es solo una sugerencia que viaja en `extracted_meta`; nada se ejecuta solo.
 """
 
 from dataclasses import dataclass
@@ -17,10 +16,6 @@ FORCE_REVIEW_WARNINGS: frozenset[str] = frozenset(
 )
 INFORMATIVE_WARNINGS: frozenset[str] = frozenset(set(get_args(QualityWarning)) - FORCE_REVIEW_WARNINGS)
 
-# Categorias para las que `propose_finance_entry` tiene sentido (y solo si hay monto).
-FINANCE_ENTRY_CATEGORIES: frozenset[str] = frozenset({"expense_receipt", "supplier_invoice"})
-
-
 @dataclass(frozen=True)
 class CategorySpec:
     category: str
@@ -35,18 +30,12 @@ _SPECS: tuple[CategorySpec, ...] = (
         "expense_receipt",
         "Ticket o recibo de un gasto puntual (compra, consumo, gasolina, insumos pagados en el momento).",
         "vendor, amount (total), currency, fecha en period_from=period_to, fields.items",
-        "propose_finance_entry",
+        "index_only",
     ),
     CategorySpec(
         "supplier_invoice",
         "Factura de un proveedor (folio fiscal, RFC, subtotal e IVA, a veces fecha de vencimiento).",
         "vendor, amount (total), currency, fields.folio, fields.tax_total, fields.due_date",
-        "propose_finance_entry",
-    ),
-    CategorySpec(
-        "sales_report",
-        "Reporte de ventas (de una plataforma como Uber Eats, Rappi, DiDi Food, o del punto de venta).",
-        "period_from/period_to, fields.platform, fields.total_sales",
         "index_only",
     ),
     CategorySpec(
@@ -79,12 +68,6 @@ _SPECS: tuple[CategorySpec, ...] = (
         "contract",
         "Contrato o convenio (arrendamiento, servicios, proveedor, laboral).",
         "fields.parties, period_from/period_to (vigencia)",
-        "index_only",
-    ),
-    CategorySpec(
-        "menu_or_price_list",
-        "Menu, carta o lista de precios.",
-        "vendor (restaurante), period_from/period_to (vigencia)",
         "index_only",
     ),
     CategorySpec(

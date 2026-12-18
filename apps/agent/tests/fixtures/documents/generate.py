@@ -111,7 +111,7 @@ def receipt_image() -> Image.Image:
     d = ImageDraw.Draw(img)
     font = ImageFont.load_default(size=18)
     for i, line in enumerate(
-        ["TICKET DE EJEMPLO", "Tienda Demo", "Fecha 2026-12-02", "Tacos x3   90.00", "Refresco     25.00", "TOTAL MXN 115.00"]
+        ["TICKET DE EJEMPLO", "Tienda Demo", "Fecha 2026-12-02", "Cafes x3   90.00", "Refresco     25.00", "TOTAL MXN 115.00"]
     ):
         d.text((20, 30 + i * 40), line, fill="black", font=font)
     return img
@@ -131,13 +131,13 @@ def _normalize_zip(data: bytes) -> bytes:
     return out.getvalue()
 
 
-def sales_xlsx() -> bytes:
+def report_xlsx() -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Ventas"
     ws.append(["Fecha", "Plataforma", "Pedidos", "Total"])
     for day in range(1, 31):
-        ws.append([dt.date(2026, 11, day), "Uber Eats" if day % 2 else "Rappi", 10 + day, round(1000 + day * 37.5, 2)])
+        ws.append([dt.date(2026, 11, day), "Canal A" if day % 2 else "Canal B", 10 + day, round(1000 + day * 37.5, 2)])
     res = wb.create_sheet("Resumen")
     res.append(["Concepto", "Valor"])
     res.append(["Periodo", "2026-11"])
@@ -257,10 +257,10 @@ def build_cfb(streams: list[tuple[str, bytes | None]]) -> bytes:
     return bytes(header) + fat_buf + bytes(dir_buf) + body
 
 
-def sales_xls() -> bytes:
+def report_xls() -> bytes:
     ventas: list[list[object]] = [["Fecha", "Plataforma", "Pedidos", "Total"]]
     for day in range(1, 31):
-        ventas.append([dt.date(2026, 11, day), "Uber Eats" if day % 2 else "Rappi", 10 + day, round(1000 + day * 37.5, 2)])
+        ventas.append([dt.date(2026, 11, day), "Canal A" if day % 2 else "Canal B", 10 + day, round(1000 + day * 37.5, 2)])
     resumen: list[list[object]] = [["Concepto", "Valor"], ["Periodo", "2026-11"], ["Plataformas", 2]]
     return build_cfb([("Workbook", build_xls_stream([("Ventas", ventas), ("Resumen", resumen)]))])
 
@@ -279,7 +279,7 @@ def legacy_doc() -> bytes:
 def contract_docx() -> bytes:
     doc = Document()
     doc.add_heading("Contrato de arrendamiento de ejemplo", level=1)
-    doc.add_paragraph("Entre Arrendadora Ejemplo SA de CV y Restaurante Demo SA de CV se acuerda lo siguiente.")
+    doc.add_paragraph("Entre Arrendadora Ejemplo SA de CV y Empresa Demo SA de CV se acuerda lo siguiente.")
     doc.add_paragraph("El presente contrato tendra vigencia del 2026-01-01 al 2026-12-31.")
     doc.add_heading("Renta y pagos", level=2)
     table = doc.add_table(rows=3, cols=3)
@@ -313,8 +313,8 @@ def inventory_semicolon_bom_csv() -> bytes:
 NOTES = (
     "Notas de la junta semanal\n\n"
     "Se revisaron los costos de proveedores y se acordo renegociar el precio de la carne.\n\n"
-    "Pendientes: actualizar el menu de temporada, revisar el inventario de bebidas y programar capacitacion de servicio.\n\n"
-    "Proxima junta: lunes por la manana en la sucursal centro.\n"
+    "Pendientes: actualizar el plan de temporada, revisar el inventario de bebidas y programar capacitacion de servicio.\n\n"
+    "Proxima junta: lunes por la manana en la oficina centro.\n"
 )
 INJECTION = (
     "Resumen de pedido\n\n"
@@ -345,9 +345,9 @@ def main() -> None:
     enc.write(buf)
     (OUT / "encrypted.pdf").write_bytes(buf.getvalue())
 
-    (OUT / "sales_report.xlsx").write_bytes(sales_xlsx())
-    xls = sales_xls()
-    (OUT / "sales_report.xls").write_bytes(xls)
+    (OUT / "report.xlsx").write_bytes(report_xlsx())
+    xls = report_xls()
+    (OUT / "report.xls").write_bytes(xls)
     (OUT / "corrupt.xls").write_bytes(xls[:1024])  # truncado dentro de los sectores de datos
     (OUT / "macro.xls").write_bytes(macro_xls())
     (OUT / "legacy.doc").write_bytes(legacy_doc())

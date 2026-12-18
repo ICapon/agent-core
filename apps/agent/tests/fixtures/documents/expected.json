@@ -15,9 +15,9 @@
   },
   "corrupt.pdf": {"mime": "application/pdf", "error": "corrupt_file"},
   "encrypted.pdf": {"mime": "application/pdf", "error": "corrupt_file"},
-  "sales_report.xlsx": {
+  "report.xlsx": {
     "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "sections": 2, "labels": ["Ventas", "Resumen"],
-    "category": "sales_report", "vendor": null, "amount": null, "currency": null,
+    "category": "other", "vendor": null, "amount": null, "currency": null,
     "period_from": "2026-11-01", "period_to": "2026-11-30"
   },
   "contract.docx": {

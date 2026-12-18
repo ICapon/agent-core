@@ -22,17 +22,15 @@ from agent_core.documents.types import ClassificationResult
 KEYWORDS: dict[str, tuple[str, ...]] = {
     "expense_receipt": ("ticket", "recibo de compra", "gracias por su compra", "cambio", "propina", "efectivo", "caja"),
     "supplier_invoice": ("factura", "folio fiscal", "rfc", "cfdi", "subtotal", "iva", "uuid", "vencimiento"),
-    "sales_report": ("reporte de ventas", "ventas totales", "uber eats", "rappi", "didi food", "pedidos", "ventas brutas"),
     "bank_statement": ("estado de cuenta", "saldo inicial", "saldo final", "clabe", "cargos", "abonos"),
     "payroll": ("nomina", "sueldo", "percepciones", "deducciones", "empleado", "imss", "recibo de nomina"),
     "tax_document": ("sat", "declaracion", "acuse", "isr", "constancia de situacion fiscal", "opinion de cumplimiento"),
     "inventory_sheet": ("inventario", "existencias", "merma", "unidad", "stock", "conteo"),
     "contract": ("contrato", "clausula", "arrendamiento", "vigencia", "las partes", "arrendador", "declaran"),
-    "menu_or_price_list": ("menu", "lista de precios", "platillos", "bebidas", "precio publico", "entradas"),
 }
 
 _AMOUNT = re.compile(r"\b(?:total(?:\s+a\s+pagar)?|importe)\D{0,12}\$?\s*([\d.,]+\d)", re.IGNORECASE)
-_VENDOR = re.compile(r"^(?:proveedor|emisor|comercio|banco|restaurante)\s*:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+_VENDOR = re.compile(r"^(?:proveedor|emisor|comercio|banco)\s*:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 _ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 
 
@@ -78,8 +76,6 @@ def classify_text(text: str) -> ClassificationResult:
     amount_m = _AMOUNT.search(text)
     vendor_m = _VENDOR.search(text)
     vendor = vendor_m.group(1).strip()[:200] if vendor_m else None
-    if vendor is None and category == "sales_report":
-        vendor = next((p for p in ("Uber Eats", "Rappi", "DiDi Food") if p.lower() in text.lower()), None)
     dates = [date(int(y), int(m), int(d)) for y, m, d in _ISO_DATE.findall(text) if _valid_date(y, m, d)]
     amount = _parse_amount(amount_m.group(1)) if amount_m and category in {"expense_receipt", "supplier_invoice", "payroll", "tax_document"} else None
     currency = "MXN" if ("mxn" in norm or "$" in text) else None

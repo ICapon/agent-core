@@ -108,14 +108,12 @@ async def test_tenants_are_isolated(app, admin):
 
 
 async def test_search_filters(app):
-    tenant, rest1, rest2 = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    docs = {k: uuid.uuid4() for k in ("org", "r1", "r2", "payroll", "none", "jan", "mar")}
+    tenant = uuid.uuid4()
+    docs = {k: uuid.uuid4() for k in ("org", "payroll", "none", "jan", "mar")}
     async with app.state.session_factory() as s, s.begin():
         repo = DocumentChunkRepository(s, tenant)
         text = ["reporte de ventas mensual"]
-        await store_texts(repo, meta(tenant, docs["org"], category="sales_report"), text)
-        await store_texts(repo, meta(tenant, docs["r1"], restaurant_id=rest1, category="sales_report"), text)
-        await store_texts(repo, meta(tenant, docs["r2"], restaurant_id=rest2, category="sales_report"), text)
+        await store_texts(repo, meta(tenant, docs["org"], category="contract"), text)
         await store_texts(repo, meta(tenant, docs["payroll"], category="payroll"), text)
         await store_texts(repo, meta(tenant, docs["none"]), text)  # sin clasificar
         await store_texts(
@@ -133,9 +131,6 @@ async def test_search_filters(app):
         assert ids(await search(repo, "ventas", categories=["payroll"])) == {docs["payroll"]}
         assert docs["payroll"] not in ids(await search(repo, "ventas", exclude_categories=["payroll", "bank_statement"]))
         assert docs["none"] in ids(await search(repo, "ventas", exclude_categories=["payroll"]))  # NULL no se excluye
-        # restaurante: alcance organizacion (NULL) + ese restaurante, nunca otro
-        r1 = ids(await search(repo, "ventas", restaurant_id=rest1))
-        assert docs["r1"] in r1 and docs["org"] in r1 and docs["r2"] not in r1
         # periodo: solapamiento; los chunks sin periodo no coinciden
         assert ids(await search(repo, "ventas", period_from=date(2026, 1, 15), period_to=date(2026, 2, 15))) == {docs["jan"]}
         assert ids(await search(repo, "ventas", period_from=date(2026, 3, 31))) == {docs["mar"]}
@@ -161,18 +156,16 @@ async def test_update_document_metadata_without_touching_embeddings(app, admin):
         repo = DocumentChunkRepository(s, tenant)
         await store_texts(repo, meta(tenant, doc), ["uno", "dos"])
     before = await admin.fetchval("SELECT embedding::text FROM agent.document_chunks WHERE chunk_index = 0")
-    rest = uuid.uuid4()
     async with app.state.session_factory() as s, s.begin():
         repo = DocumentChunkRepository(s, tenant)
         n = await repo.update_document_metadata(
-            meta(tenant, doc, restaurant_id=rest, category="contract", title="Contrato", period_from=date(2026, 1, 1))
+            meta(tenant, doc, category="contract", title="Contrato", period_from=date(2026, 1, 1))
         )
         assert n == 2
     row = await admin.fetchrow("SELECT * FROM agent.document_chunks WHERE chunk_index = 0")
-    assert (row["category"], row["title"], row["restaurant_id"], row["period_from"]) == (
+    assert (row["category"], row["title"], row["period_from"]) == (
         "contract",
         "Contrato",
-        rest,
         date(2026, 1, 1),
     )
     assert row["embedding"] == before

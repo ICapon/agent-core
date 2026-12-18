@@ -265,7 +265,6 @@ def _index_meta(job: DocumentJob, update: ClassificationUpdate | None = None) ->
         return DocumentIndexMeta(
             document_id=job.document_id,
             tenant_id=job.tenant_id,
-            restaurant_id=job.restaurant_id,
             category=_index_category(update.classification_status, update.category),
             period_from=update.period_from,
             period_to=update.period_to,
@@ -275,7 +274,6 @@ def _index_meta(job: DocumentJob, update: ClassificationUpdate | None = None) ->
     return DocumentIndexMeta(
         document_id=job.document_id,
         tenant_id=job.tenant_id,
-        restaurant_id=job.restaurant_id,
         category=_index_category(job.classification_status, job.category),
         period_from=job.period_from,
         period_to=job.period_to,
@@ -513,7 +511,6 @@ async def _process_classify(deps: WorkerDeps, job: DocumentJob) -> str:
 
     hints = ClassificationHints(
         kind=job.kind,
-        restaurant_id=str(job.restaurant_id) if job.restaurant_id else None,
         previous_category=job.category,
     )
     llm_usage = LlmUsage()

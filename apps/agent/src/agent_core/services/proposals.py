@@ -6,8 +6,9 @@ Reglas (plan Confluence 2555905 D8):
 - La decision se escribe primero y de forma atomica (`pending` -> `approved|rejected`, una sola vez). Despues se reanuda
   el grafo con `Command(resume=...)`: el resume solo lleva `{proposal_id, decision}` y la tool relee el estado de la
   BD, asi que lo aprobado es siempre el `after` guardado, nunca texto del modelo.
-- Aprobada = `approved`; precio/pausa y horarios/cierres se aplican en la plataforma tras aprobarse (`applied` solo si la
-  App API lo confirma releyendo; `error` si no; horarios sin conexion quedan `approved` con `publish_status=unsupported`).
+- Aprobada = `approved`; los tipos con `apply` (handler registrado en `agent_core.proposals`, p. ej. Meta) se aplican tras
+  aprobarse (`applied` solo si el destino lo confirma; `error` si no; sin conexion/permiso quedan `approved` con
+  `publish_status=unsupported`).
 """
 
 import uuid
@@ -23,6 +24,7 @@ from agent_core.agents.nodes.guard import turn_run_config
 from agent_core.core.config import get_settings
 from agent_core.core.security import Principal
 from agent_core.db.models_proposals import ChangeProposal
+from agent_core.proposals import applicable_kinds, get_handler
 from agent_core.repositories.conversations import ConversationRepository
 from agent_core.repositories.proposals import ProposalRepository
 from agent_core.schemas.parts import TextPart, dump_parts
@@ -78,48 +80,8 @@ def thread_config(proposal: ChangeProposal) -> dict[str, Any]:
             "thread_id": str(proposal.conversation_id),
             "tenant_id": str(proposal.tenant_id),
             "user_id": str(proposal.created_by),
-            "restaurant_id": str(proposal.restaurant_id),
         },
     }
-
-
-MENU_KINDS = ("price_change", "pause")
-HOURS_KINDS = ("holiday_hours", "closure")
-META_KINDS = ("meta_post", "meta_comment_reply")
-APPLY_KINDS = MENU_KINDS + HOURS_KINDS + META_KINDS
-
-
-def menu_changes_from_proposal(row: ChangeProposal) -> list[dict[str, Any]]:
-    """Cambios a enviar a la App API, derivados SOLO del `after` guardado (lo aprobado), nunca de texto del modelo."""
-    after = row.after or {}
-    out: list[dict[str, Any]] = []
-    for c in after.get("changes") or []:
-        base = {"branch_id": c["branch_id"], "external_id": c["external_id"]}
-        if row.kind == "price_change":
-            out.append({**base, "field": "price", "price": c["after"], "expected_price": c["before"]})
-        else:
-            change = {**base, "field": "availability", "available": bool(c["after"])}
-            if not c["after"] and after.get("suspend_hours"):
-                change["suspend_hours"] = after["suspend_hours"]
-            out.append(change)
-    return out
-
-
-def hours_changes_from_proposal(row: ChangeProposal) -> list[dict[str, Any]]:
-    """Horarios/cierres a publicar, derivados SOLO del `after` guardado (lo aprobado). Una entrada por sucursal afectada:
-    `before.branches` ya trae solo la sucursal elegida o todas las del restaurante."""
-    after = row.after or {}
-    out: list[dict[str, Any]] = []
-    for b in (row.before or {}).get("branches") or []:
-        base: dict[str, Any] = {"branch_id": b["id"], "kind": row.kind}
-        if row.kind == "holiday_hours":
-            change = {**base, "date": after["date"], "closed": bool(after.get("closed"))}
-            if not change["closed"]:
-                change.update(opens=after["opens"], closes=after["closes"])
-            out.append(change)
-        else:
-            out.append({**base, "start_date": after["start_date"], "end_date": after["end_date"]})
-    return out
 
 
 class ProposalService:
@@ -142,7 +104,6 @@ class ProposalService:
         principal: Principal,
         *,
         status: str | None,
-        restaurant_id: uuid.UUID | None,
         conversation_id: uuid.UUID | None,
         limit: int,
         cursor: tuple[Any, uuid.UUID] | None,
@@ -151,7 +112,6 @@ class ProposalService:
         async with self.session_factory() as session, session.begin():
             rows = await ProposalRepository(session, principal.tenant_id).list_proposals(
                 status=status,
-                restaurant_id=restaurant_id,
                 conversation_id=conversation_id,
                 limit=limit,
                 cursor=cursor,
@@ -191,7 +151,7 @@ class ProposalService:
         async with self.session_factory() as session, session.begin():
             repo = ProposalRepository(session, principal.tenant_id)
             current = await repo.get(proposal_id)  # 404 si no es del tenant
-            if decision == "approved" and current.kind in APPLY_KINDS and current.status in ("approved", "error"):
+            if decision == "approved" and current.kind in applicable_kinds() and current.status in ("approved", "error"):
                 # Reintento: ya estaba aprobada pero la aplicacion fallo o quedo a medias. No se vuelve a decidir; se
                 # reaplica (idempotente en la App API) y se reanuda el hilo SI sigue esperando esta propuesta (la primera
                 # reanudacion pudo fallar; `_resume` no hace nada si el hilo ya avanzo).
@@ -204,77 +164,30 @@ class ProposalService:
         log.info(
             "proposal_decided", proposal_id=str(row.id), decision=decision, tenant_id=str(principal.tenant_id)
         )
-        if decision == "approved" and row.kind in APPLY_KINDS:
+        if decision == "approved" and row.kind in applicable_kinds():
             row = await self._apply(row)
         return row, await self._resume(row, decision)
 
     async def _apply(self, row: ChangeProposal) -> ChangeProposal:
-        """Aplica una propuesta de menu YA aprobada por una persona (KAN-144). `applied` solo si la App API confirma cada
-        cambio releyendo la plataforma; si no, `error` con el detalle por producto (nada se marca aplicado a ciegas).
-        Sin cliente de negocio queda `approved` (no hay forma de aplicar)."""
-        if self.business_client is None:
-            log.warning("proposal_apply_skipped_no_client", proposal_id=str(row.id))
+        """Aplica una propuesta YA aprobada por una persona con el `apply` de su handler (`agent_core.proposals`). `applied`
+        solo si el destino confirma; si no, `error` con el detalle (nada se marca aplicado a ciegas). Sin cliente de
+        negocio o sin `apply` queda `approved`."""
+        handler = get_handler(row.kind)
+        if self.business_client is None or handler is None or handler.apply is None:
+            log.warning("proposal_apply_skipped", proposal_id=str(row.id), kind=row.kind)
             return row
         unsupported = False
         try:
-            if row.kind == "meta_comment_reply":
-                after = row.after or {}
-                reply = await self.business_client.apply_meta_comment_reply(
-                    row.tenant_id,
-                    row.restaurant_id,
-                    row.id,
-                    str(after.get("comment_id") or ""),
-                    str(after.get("message") or ""),
-                )
-                detail = [
-                    {"status": reply.status, "detail": reply.detail, "external_comment_id": reply.external_comment_id}
-                ]
-                applied = reply.status == "applied"
-                unsupported = reply.status == "unsupported"
-            elif row.kind in META_KINDS:
-                after = row.after or {}
-                media_id = after.get("media_asset_id")
-                post = await self.business_client.apply_meta_post(
-                    row.tenant_id,
-                    row.restaurant_id,
-                    row.id,
-                    str(after.get("message") or ""),
-                    uuid.UUID(media_id) if media_id else None,
-                )
-                detail = [
-                    {
-                        "status": post.status,
-                        "detail": post.detail,
-                        "external_post_id": post.external_post_id,
-                        "permalink_url": post.permalink_url,
-                    }
-                ]
-                applied = post.status == "applied"
-                unsupported = post.status == "unsupported"
-            elif row.kind in HOURS_KINDS:
-                hours = await self.business_client.apply_hours_changes(
-                    row.tenant_id, row.restaurant_id, hours_changes_from_proposal(row)
-                )
-                detail = [{"branch_id": r.branch_id, "kind": r.kind, "status": r.status, "detail": r.detail} for r in hours]
-                applied = bool(hours) and all(r.status == "applied" for r in hours)
-                unsupported = bool(hours) and all(r.status == "unsupported" for r in hours)
-            else:
-                results = await self.business_client.apply_menu_changes(
-                    row.tenant_id, row.restaurant_id, menu_changes_from_proposal(row)
-                )
-                detail = [
-                    {"branch_id": r.branch_id, "external_id": r.external_id, "field": r.field, "status": r.status, "detail": r.detail}
-                    for r in results
-                ]
-                applied = bool(results) and all(r.status == "applied" for r in results)
-            result: dict[str, Any] = {"results": detail}
+            outcome = await handler.apply(row, self.business_client)
+            applied, unsupported = outcome.applied, outcome.unsupported
+            result: dict[str, Any] = {"results": outcome.results}
             if unsupported:
                 result["publish_status"] = "unsupported"
         except BusinessClientError as exc:
             applied, unsupported, result = False, False, {"results": [], "error": str(exc)}
         except Exception:  # un fallo inesperado nunca debe romper la decision ya registrada
             log.exception("proposal_apply_failed", proposal_id=str(row.id))
-            applied, unsupported, result = False, False, {"results": [], "error": "No se pudo aplicar el cambio en la plataforma."}
+            applied, unsupported, result = False, False, {"results": [], "error": "No se pudo aplicar el cambio."}
         try:
             async with self.session_factory() as session, session.begin():
                 repo = ProposalRepository(session, row.tenant_id)

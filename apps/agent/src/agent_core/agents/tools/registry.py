@@ -1,50 +1,45 @@
-"""Registro de tools del agente por grupo. Punto de extension C0 (plan Confluence 1933376, seccion 3.1).
+"""Registro de tools del agente por grupo. Punto de extension (plan Confluence 1933376, seccion 3.1).
 
-Cada grupo se alimenta desde su propio modulo; este archivo solo se edita para sumar UNA linea por grupo
-(registro aditivo). `graph.py` arma cada agente especialista con los grupos de `AGENT_TOOL_GROUPS`.
+Es ADITIVO y extensible: cada grupo se alimenta desde su propio modulo y este archivo solo se edita para sumar UNA linea
+por grupo en el dict `factories` de `build_tools` (y, si el agente debe verlo, el nombre en `AGENT_TOOL_GROUPS`). `graph.py` arma cada agente
+con los grupos de `AGENT_TOOL_GROUPS`; `tools_for` concatena los grupos de un agente en orden.
 
-- business:  lectura de negocio via App API (`tools/business.py`, KAN-102).
-- memory:    memoria larga (`tools/memory.py`, KAN-105).
-- proposals: propuestas con aprobacion humana (`tools/proposals.py`, KAN-107).
-- finance:   contabilidad operativa: borradores y movimientos via App API (`tools/finance.py`, KAN-200/202).
-- documents: busqueda en documentos subidos con citas (`tools/documents.py`, KAN-322) y listado/resumen de solo lectura
-             (KAN-324). La propuesta de movimiento desde un documento vive en `finance` (`tools/document_finance.py`).
-- help:      ayuda/meta (`tools/help.py`, KAN-104).
-- analytics: analitica: `get_sales_summary` (tools/sales.py, KAN-156; los stubs de `tools/analytics.py` y `tools/catalog.py`
-             quedan fuera del registro: el modelo no los ve; referencia para C8).
+Para sumar un grupo nuevo (p. ej. `calendar`):
+1. Crea `agents/tools/calendar.py` con `make_calendar_tools(business_client, session_factory) -> list[BaseTool]`.
+2. Suma `"calendar"` a `ToolGroup`, una entrada en `factories` y el nombre en `AGENT_TOOL_GROUPS["general"]`
+   (o crea otro agente en `AGENT_TOOL_GROUPS` y en `graph.py`/`nodes/route.py`).
+3. Si necesita guia en el prompt, anadela en `agents/prompts` y concatenala en `build_system_prompt`.
+
+Grupos actuales:
+- memory:    memoria larga (`tools/memory.py`).
+- proposals: propuestas con aprobacion humana; las tools las aportan los handlers registrados en `agent_core/proposals`
+             (hoy Meta/Facebook) via `tools/proposals.py`.
+- documents: busqueda en documentos subidos con citas y listado/resumen de solo lectura (`tools/documents.py`).
+- help:      ayuda/meta (`tools/help.py`): lista las tools activas del registro.
 """
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Literal
 
 from langchain_core.tools import BaseTool
 
-from agent_core.agents.tools.business import make_business_tools
-from agent_core.agents.tools.document_finance import make_document_finance_tools
 from agent_core.agents.tools.documents import make_document_tools
-from agent_core.agents.tools.finance import make_finance_tools
 from agent_core.agents.tools.help import make_help_tools
 from agent_core.agents.tools.memory import make_memory_tools
 from agent_core.agents.tools.proposals import make_proposal_tools
-from agent_core.agents.tools.sales import make_sales_tools
 from agent_core.services.documents_reader import build_documents_reader
-from agent_core.services.finance_client import build_finance_source
-from agent_core.services.sales_client import build_sales_source
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from agent_core.services.business_client import BusinessClient
 
-ToolGroup = Literal["business", "memory", "proposals", "finance", "finance_read", "help", "analytics", "documents"]
+ToolGroup = Literal["memory", "proposals", "documents", "help"]
 ToolGroups = dict[ToolGroup, list[BaseTool]]
 
-FINANCE_READ_TOOLS = frozenset({"get_finance_summary", "list_pending_payables", "list_finance_entries"})
-
-# Que grupos ve cada agente especialista del grafo.
+# Que grupos ve cada agente del grafo.
 AGENT_TOOL_GROUPS: dict[str, tuple[ToolGroup, ...]] = {
-    "operations": ("business", "memory", "proposals", "finance", "documents", "help"),
-    # finance_read: solo lectura de contabilidad (gastos, utilidad, pendientes) para que "cuanto gastamos" no caiga en ventas Uber.
-    "analytics": ("analytics", "finance_read", "documents"),
+    "general": ("memory", "proposals", "documents", "help"),
 }
 
 
@@ -53,26 +48,17 @@ def build_tools(
     *,
     session_factory: "async_sessionmaker[AsyncSession] | None" = None,
 ) -> ToolGroups:
-    """Tools por grupo. Sin `business_client` (sin AGENT_CORE_SERVICE_TOKEN) no hay tools de negocio.
-    `session_factory` queda disponible para los grupos que persisten (memoria, propuestas)."""
-    reader = build_documents_reader(business_client)  # KAN-324: None hasta integrar con H (flag apagado)
-    finance_source = build_finance_source(business_client)
-    groups: ToolGroups = {
-        "business": make_business_tools(business_client),
-        "memory": make_memory_tools(session_factory),  # KAN-105: sin session_factory no hay tools de memoria
-        "proposals": make_proposal_tools(business_client, session_factory),  # KAN-107
-        "finance": [
-            *make_finance_tools(business_client, finance_source),  # KAN-200/202
-            *make_document_finance_tools(business_client, finance_source, reader),  # KAN-324: borrador desde documento
-        ],
-        # KAN-322: search_documents (sin BD no hay); KAN-324: list_documents/get_document_summary (sin lector no hay)
-        "documents": make_document_tools(session_factory, reader=reader),
-        "help": [],
-        "finance_read": [],
-        "analytics": make_sales_tools(business_client, build_sales_source(business_client)),  # KAN-156 (stubs retirados, KAN-103)
+    """Tools por grupo. Sin `business_client` (sin AGENT_CORE_SERVICE_TOKEN) no hay tools que usen la App API.
+    `session_factory` queda disponible para los grupos que persisten (memoria, propuestas, documentos)."""
+    reader = build_documents_reader(business_client)  # None sin cliente de negocio
+    factories: dict[ToolGroup, Callable[[], list[BaseTool]]] = {
+        "memory": lambda: make_memory_tools(session_factory),  # sin session_factory no hay tools de memoria
+        "proposals": lambda: make_proposal_tools(business_client, session_factory),
+        "documents": lambda: make_document_tools(session_factory, reader=reader),
     }
-    groups["finance_read"] = [t for t in groups["finance"] if t.name in FINANCE_READ_TOOLS]
-    # KAN-104: la ayuda lista las tools activas del registro (lazy: incluye al propio grupo help).
+    groups: ToolGroups = {name: make() for name, make in factories.items()}
+    groups["help"] = []
+    # La ayuda lista las tools activas del registro (lazy: incluye al propio grupo help).
     groups["help"] = make_help_tools(
         lambda: list({t.name: t for a in AGENT_TOOL_GROUPS for t in tools_for(a, groups)}.values()), session_factory
     )

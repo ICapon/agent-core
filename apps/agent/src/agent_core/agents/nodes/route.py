@@ -1,11 +1,11 @@
-"""Nodo `route`: clasifica la intencion del turno y elige el agente especialista. Dueno: KAN-100.
+"""Nodo `route`: clasifica la intencion del turno y elige el agente. Dueno: KAN-100.
 
 Clasificador estructurado (`with_structured_output`) con intent + confianza. Cualquier fallo (modelo sin soporte,
-salida invalida, timeout) o confianza baja cae a "operations" (fallback seguro). La llamada va con el tag `nostream`
+salida invalida, timeout) o confianza baja cae a "general" (fallback seguro). La llamada va con el tag `nostream`
 para que sus tokens no se mezclen con la respuesta que ve el usuario.
 
-Solo hay dos agentes especialistas hoy: `analytics` y `operations`; memory/help/smalltalk siguen en `operations`
-(sus tools viven en ese grupo) pero el intent queda en el estado para `recall` y para metricas.
+Hay UN agente (`general`) con todos los grupos de tools; el intent queda en el estado para `recall` (smalltalk no
+consulta memoria) y para metricas. Para sumar agentes especialistas se amplia `AGENTS` y `select_agent`.
 """
 
 from collections.abc import Awaitable, Callable
@@ -24,9 +24,9 @@ from agent_core.core.observability import metrics
 
 log = structlog.get_logger()
 
-AgentName = Literal["operations", "analytics"]
-AGENTS: tuple[AgentName, ...] = ("operations", "analytics")
-FALLBACK_INTENT: Intent = "operations"
+AgentName = Literal["general"]
+AGENTS: tuple[AgentName, ...] = ("general",)
+FALLBACK_INTENT: Intent = "general"
 _MAX_CLASSIFIER_CHARS = 2000
 
 
@@ -38,7 +38,7 @@ class IntentDecision(BaseModel):
 
 
 async def classify_intent(llm: Any, text: str, min_confidence: float | None = None) -> tuple[Intent, str]:
-    """Devuelve (intent, motivo). Nunca lanza: ante cualquier problema, ('operations', motivo)."""
+    """Devuelve (intent, motivo). Nunca lanza: ante cualquier problema, ('general', motivo)."""
     s = get_settings()
     threshold = s.router_min_confidence if min_confidence is None else min_confidence
     if not text:
@@ -73,5 +73,5 @@ def make_route_node(deps: NodeDeps) -> Callable[[AgentState], Awaitable[dict[str
 
 
 def select_agent(state: AgentState) -> AgentName:
-    """Agente especialista para la intencion clasificada (operations por defecto)."""
-    return "analytics" if state.get("intent") == "analytics" else "operations"
+    """Agente para la intencion clasificada (hoy siempre `general`)."""
+    return "general"

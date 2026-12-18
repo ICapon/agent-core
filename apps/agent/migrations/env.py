@@ -9,7 +9,7 @@ from alembic import context
 from agent_core.core.config import get_settings
 # Registran tablas en Base.metadata. Registro aditivo: un modulo de modelos por area, una linea cada uno.
 from agent_core.db import models  # noqa: F401
-from agent_core.db import models_documents  # noqa: F401  KAN-321 (agent.document_chunks)
+from agent_core.db import models_documents  # noqa: F401  (agent.document_chunks)
 from agent_core.db import models_memory  # noqa: F401  KAN-105 (agent.memories)
 from agent_core.db import models_proposals  # noqa: F401  KAN-107 (agent.change_proposals)
 from agent_core.db.base import AGENT_SCHEMA, Base

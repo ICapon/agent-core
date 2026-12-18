@@ -65,7 +65,6 @@ class DocumentChunkRepository:
                 id=uuid.uuid4(),
                 tenant_id=self.tenant_id,
                 document_id=meta.document_id,
-                restaurant_id=meta.restaurant_id,
                 category=meta.category,
                 period_from=meta.period_from,
                 period_to=meta.period_to,
@@ -100,7 +99,6 @@ class DocumentChunkRepository:
             update(DocumentChunk)
             .where(self._mine(meta.document_id))
             .values(
-                restaurant_id=meta.restaurant_id,
                 category=meta.category,
                 period_from=meta.period_from,
                 period_to=meta.period_to,
@@ -131,7 +129,6 @@ class DocumentChunkRepository:
         exclude_categories: Sequence[str] = (),
         period_from: date | None = None,
         period_to: date | None = None,
-        restaurant_id: uuid.UUID | None = None,
         document_ids: Sequence[uuid.UUID] | None = None,
     ) -> list[ChunkHit]:
         """Top-k por similitud coseno (1 - distancia). `tenant_id` siempre en el WHERE; solo compara vectores del
@@ -154,8 +151,6 @@ class DocumentChunkRepository:
             conditions.append(
                 or_(DocumentChunk.category.is_(None), DocumentChunk.category.not_in(list(exclude_categories)))
             )
-        if restaurant_id is not None:
-            conditions.append(or_(DocumentChunk.restaurant_id.is_(None), DocumentChunk.restaurant_id == restaurant_id))
         if document_ids is not None:
             conditions.append(DocumentChunk.document_id.in_(list(document_ids)))
         if period_from is not None or period_to is not None:
@@ -177,7 +172,6 @@ class DocumentChunkRepository:
                 DocumentChunk.text,
                 DocumentChunk.period_from,
                 DocumentChunk.period_to,
-                DocumentChunk.restaurant_id,
                 distance.label("distance"),
             )
             .where(*conditions)
@@ -196,7 +190,6 @@ class DocumentChunkRepository:
                 score=1.0 - float(r.distance),
                 period_from=r.period_from,
                 period_to=r.period_to,
-                restaurant_id=r.restaurant_id,
             )
             for r in (await self.session.execute(stmt)).all()
         ]

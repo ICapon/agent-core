@@ -69,10 +69,10 @@ class VisionOcr(Protocol):
 
 
 DocumentCategory = Literal[
-    "expense_receipt", "supplier_invoice", "sales_report", "bank_statement", "payroll",
-    "tax_document", "inventory_sheet", "contract", "menu_or_price_list", "other",
+    "expense_receipt", "supplier_invoice", "bank_statement", "payroll",
+    "tax_document", "inventory_sheet", "contract", "other",
 ]
-SuggestedAction = Literal["index_only", "propose_finance_entry", "manual_review"]
+SuggestedAction = Literal["index_only", "manual_review"]
 QualityWarning = Literal[
     "low_ocr_quality", "illegible_amount", "multiple_documents", "possible_injection",   # fuerzan needs_review
     "truncated", "partial_content", "missing_period",                                    # informativos
@@ -126,13 +126,11 @@ class ChunkHit(BaseModel):
     score: float                    # 1 - distancia coseno
     period_from: date | None
     period_to: date | None
-    restaurant_id: uuid.UUID | None
 
 
 class DocumentIndexMeta(BaseModel):          # metadatos desnormalizados que viajan con el documento
     document_id: uuid.UUID
     tenant_id: uuid.UUID
-    restaurant_id: uuid.UUID | None = None
     category: str | None = None
     period_from: date | None = None
     period_to: date | None = None

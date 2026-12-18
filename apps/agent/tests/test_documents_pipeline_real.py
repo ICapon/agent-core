@@ -53,7 +53,7 @@ class Env:
         self.http, self.org_id, self.sf = http, org_id, session_factory
         self.base = f"/api/v1/organizations/{org_id}"
 
-    async def upload(self, content: bytes, *, filename="factura.txt", mime="text/plain", kind="finance_document") -> str:
+    async def upload(self, content: bytes, *, filename="factura.txt", mime="text/plain", kind="document") -> str:
         r = await self.http.post(
             f"{self.base}/media/uploads",
             json={"kind": kind, "content_type": mime, "size_bytes": len(content), "filename": filename},
@@ -253,12 +253,12 @@ async def test_xls_upload_extract_classify_index_against_the_real_api(env, real_
     """KAN-324: un .xls real (OLE2) pasa el inspector de la API, se extrae con xlrd y se clasifica/indexa (LLM falso)."""
     from pathlib import Path
 
-    data = (Path(__file__).parent / "fixtures" / "documents" / "sales_report.xls").read_bytes()
+    data = (Path(__file__).parent / "fixtures" / "documents" / "report.xls").read_bytes()
     data += b"\x00" * (uuid.uuid4().int % 512 + 1)  # relleno tras el último sector: sha256 único, el libro sigue válido
     doc_id = await env.upload(data, filename="ventas.xls", mime="application/vnd.ms-excel", kind="report")
     assert (await env.document(doc_id))["media"]["content_type"] == "application/vnd.ms-excel"
     await env.drain(env.deps(real_client))
     doc = await env.document(doc_id)
-    assert doc["classification_status"] in ("classified", "needs_review") and doc["category"] == "sales_report"
+    assert doc["classification_status"] in ("classified", "needs_review") and doc["category"] == "report"
     assert doc["index_status"] == "indexed"
     assert await env.chunks(doc_id)

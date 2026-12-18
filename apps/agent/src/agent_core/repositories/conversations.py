@@ -26,8 +26,8 @@ class ConversationRepository:
             Conversation.deleted_at.is_(None),
         )
 
-    async def create(self, title: str | None = None, restaurant_id: uuid.UUID | None = None) -> Conversation:
-        conv = Conversation(tenant_id=self.tenant_id, user_id=self.user_id, title=title, restaurant_id=restaurant_id)
+    async def create(self, title: str | None = None) -> Conversation:
+        conv = Conversation(tenant_id=self.tenant_id, user_id=self.user_id, title=title)
         self.session.add(conv)
         await self.session.flush()
         await self.session.refresh(conv)
@@ -46,7 +46,6 @@ class ConversationRepository:
         self,
         limit: int = 20,
         cursor: tuple[datetime, uuid.UUID] | None = None,
-        restaurant_id: uuid.UUID | None = None,
         archived: bool = False,
     ) -> list[Conversation]:
         """Mas recientes primero, keyset por (updated_at, id). Devuelve hasta `limit + 1` filas para detectar mas paginas.
@@ -55,8 +54,6 @@ class ConversationRepository:
         """
         stmt = select(Conversation).where(*self._owned())
         stmt = stmt.where(Conversation.archived_at.is_not(None) if archived else Conversation.archived_at.is_(None))
-        if restaurant_id is not None:
-            stmt = stmt.where(Conversation.restaurant_id == restaurant_id)
         if cursor is not None:
             stmt = stmt.where(tuple_(Conversation.updated_at, Conversation.id) < tuple_(*cursor))
         stmt = stmt.order_by(Conversation.updated_at.desc(), Conversation.id.desc()).limit(limit + 1)

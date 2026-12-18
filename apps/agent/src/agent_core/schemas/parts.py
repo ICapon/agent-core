@@ -43,7 +43,7 @@ class ToolCallPart(_Part):
 
     type: Literal["tool_call"] = "tool_call"
     id: str = Field(description="Id de la tool call (lo da el modelo); enlaza con `tool_result.id`.")
-    name: str = Field(description="Nombre de la tool.", examples=["get_restaurant"])
+    name: str = Field(description="Nombre de la tool.", examples=["search_documents"])
     args: dict[str, Any] = Field(description="Argumentos con los que se llamo la tool.")
 
     model_config = ConfigDict(
@@ -52,8 +52,8 @@ class ToolCallPart(_Part):
                 {
                     "type": "tool_call",
                     "id": TOOL_CALL_ID_EX,
-                    "name": "get_restaurant",
-                    "args": {"restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"},
+                    "name": "search_documents",
+                    "args": {"query": "contrato de arrendamiento"},
                 }
             ]
         }
@@ -80,9 +80,9 @@ class ToolResultPart(_Part):
                 {
                     "type": "tool_result",
                     "id": TOOL_CALL_ID_EX,
-                    "name": "get_restaurant",
+                    "name": "search_documents",
                     "ok": True,
-                    "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte), zona horaria America/Mexico_City.",
+                    "summary": "2 fragmentos encontrados.",
                     "ref": None,
                 }
             ]

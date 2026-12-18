@@ -69,7 +69,7 @@ _WORD = re.compile(r"[a-z0-9]+")
 
 
 def _fold(text: str) -> str:
-    """Minusculas sin acentos (\"Bebidas\" == \"bebidas\", \"menú\" == \"menu\")."""
+    """Minusculas sin acentos (\"Bebidas\" == \"bebidas\", \"café\" == \"cafe\")."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 

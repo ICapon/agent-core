@@ -29,7 +29,6 @@ class Conversation(Base):
     __tablename__ = "conversations"
     __table_args__ = (
         Index("ix_conversations_tenant_user_updated", "tenant_id", "user_id", "updated_at"),
-        Index("ix_conversations_tenant_user_restaurant_updated", "tenant_id", "user_id", "restaurant_id", "updated_at"),
         CheckConstraint(f"title_source IN {TITLE_SOURCES}", name="title_source"),
     )
 
@@ -38,10 +37,8 @@ class Conversation(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     title: Mapped[str | None] = mapped_column(String(200))
-    # Origen del titulo (TITLE_SOURCES). Las conversaciones anteriores a 0003 quedan en `auto`.
+    # Origen del titulo (TITLE_SOURCES). 
     title_source: Mapped[str] = mapped_column(String(8), server_default="auto")
-    # Restaurante sobre el que se creo la conversacion (validado contra el tenant del JWT). NULL = legacy/sin restaurante.
-    restaurant_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     # Ultimo seq asignado; se incrementa atomicamente al insertar un mensaje.
     last_seq: Mapped[int] = mapped_column(Integer, server_default="0")
     # Resumen rodante (memoria corta, C4): resume los mensajes con seq <= summary_upto_seq.
@@ -56,7 +53,7 @@ class Conversation(Base):
     messages: Mapped[list["Message"]] = relationship(back_populates="conversation", passive_deletes=True)
 
 
-# Listado de conversaciones (tenant, usuario, archivadas o no, mas recientes primero). Migracion 0003.
+# Listado de conversaciones (tenant, usuario, archivadas o no, mas recientes primero). 
 Index(
     "ix_conversations_tenant_user_archived_updated",
     Conversation.tenant_id,

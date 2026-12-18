@@ -46,7 +46,6 @@ class DocumentJob(BaseModel):
     attempt: int
     tenant_id: uuid.UUID
     document_id: uuid.UUID
-    restaurant_id: uuid.UUID | None = None
     kind: str
     content_type: str
     size_bytes: int
@@ -173,7 +172,7 @@ class HttpDocumentsClient:
     """Adaptador sobre `agent_core_app_api.api.internal.*`. Traduce errores de red/HTTP a `DocumentsClientError`."""
 
     def __init__(self, internal_client: Any) -> None:
-        # `internal_client` es el `InternalApiClient` de agent_core_internal_client (mismo patron que HttpFinanceSource).
+        # `internal_client` es el `InternalApiClient` de agent_core_internal_client .
         self._api = internal_client
 
     @property

@@ -19,14 +19,14 @@ def _xls(*sheets: tuple[str, list[list[object]]]) -> bytes:
 
 
 async def test_xls_two_sheets_with_headers_and_dates():
-    doc = await extract_document(fixture("sales_report.xls"), mime=XLS)
+    doc = await extract_document(fixture("report.xls"), mime=XLS)
     ventas, resumen = doc.sections
     assert (ventas.kind, ventas.sheet, ventas.label) == ("sheet", "Ventas", "Ventas")
     assert ventas.headers == ["Fecha", "Plataforma", "Pedidos", "Total"]
     assert ventas.row_count == 31 and ventas.total_rows == 31 and ventas.truncated is False
     assert ventas.markdown is not None and ventas.markdown.startswith("| Fecha | Plataforma | Pedidos | Total |")
-    assert "2026-11-01 | Uber Eats | 11 | 1037.5" in ventas.text  # fecha ISO, número sin ceros sobrantes
-    assert "2026-11-02 | Rappi | 12 | 1075" in ventas.text  # float entero sin ".0"
+    assert "2026-11-01 | Canal A | 11 | 1037.5" in ventas.text  # fecha ISO, número sin ceros sobrantes
+    assert "2026-11-02 | Canal B | 12 | 1075" in ventas.text  # float entero sin ".0"
     assert resumen.headers == ["Concepto", "Valor"] and resumen.row_count == 3
     assert doc.mime == XLS and doc.metadata["sheet_count"] == 2 and doc.warnings == []
 
@@ -76,12 +76,12 @@ async def test_xls_corrupt_and_not_ole():
     with pytest.raises(CorruptFile):
         await extract_document(b"esto no es un libro de excel", mime=XLS)
     with pytest.raises(CorruptFile):  # cabecera OLE2 válida pero sin nada más
-        await extract_document(fixture("sales_report.xls")[:512], mime=XLS)
+        await extract_document(fixture("report.xls")[:512], mime=XLS)
 
 
 async def test_xls_too_large():
     with pytest.raises(TooLarge):
-        await extract_document(fixture("sales_report.xls"), mime=XLS, limits=ExtractionLimits(max_bytes=1000))
+        await extract_document(fixture("report.xls"), mime=XLS, limits=ExtractionLimits(max_bytes=1000))
 
 
 async def test_csv_declared_as_excel_is_not_an_xls():
@@ -103,11 +103,11 @@ async def test_worker_flows_an_xls_end_to_end_with_fakes():
         llm=KeywordClassifierLLM(),
         extractor=load_extractor(),
         indexer=indexer,
-        downloader=FakeDownloader(fixture("sales_report.xls")),
+        downloader=FakeDownloader(fixture("report.xls")),
     )
     assert await run_documents_worker_once(deps) == 1
     (_, upd), = client.classification_updates
-    assert upd.category == "sales_report" and upd.classification_status in ("classified", "needs_review")
+    assert upd.category == "other" and upd.classification_status in ("classified", "needs_review")
     (_, idx), = client.index_updates
     assert idx.index_status == "indexed"
     doc, _meta = indexer.indexed[0][1], indexer.indexed[0][0]

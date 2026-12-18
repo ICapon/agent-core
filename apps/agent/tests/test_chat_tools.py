@@ -74,9 +74,9 @@ class ScriptedModel(BaseChatModel):
 
 
 @tool
-def get_restaurant(restaurant_id: str) -> str:
-    """Devuelve el restaurante."""
-    return f"Tacos El Gordo ({restaurant_id})"
+def get_item(item_id: str) -> str:
+    """Devuelve un item."""
+    return f"Item Demo ({item_id})"
 
 
 @tool
@@ -92,7 +92,7 @@ def failing_tool() -> str:
 
 
 def _service(app, model: ScriptedModel) -> ChatService:
-    tools = [get_restaurant, big_tool, failing_tool]
+    tools = [get_item, big_tool, failing_tool]
     graph = create_react_agent(model, ToolNode(tools, handle_tool_errors=True), checkpointer=app.state.graph.checkpointer)
     return ChatService(app.state.session_factory, graph)
 
@@ -119,7 +119,7 @@ async def _row(admin, conv_id):
 async def test_tool_calls_results_and_usage_are_streamed_and_persisted(app, admin, monkeypatch):
     ticks = iter([100.0, 102.5])
     monkeypatch.setattr(chat_mod, "_now", lambda: next(ticks))
-    call = ("call_1", "get_restaurant", {"restaurant_id": "r1"})
+    call = ("call_1", "get_item", {"item_id": "r1"})
     model = ScriptedModel(
         script=[
             {"text": ["Reviso. "], "calls": [call], "usage": (100, 10)},
@@ -134,11 +134,11 @@ async def test_tool_calls_results_and_usage_are_streamed_and_persisted(app, admi
     assert by_name["tool_call"] == {
         "type": "tool_call",
         "id": "call_1",
-        "name": "get_restaurant",
-        "args": {"restaurant_id": "r1"},
+        "name": "get_item",
+        "args": {"item_id": "r1"},
     }
     result = by_name["tool_result"]
-    assert result["id"] == "call_1" and result["ok"] is True and "Tacos El Gordo" in result["summary"]
+    assert result["id"] == "call_1" and result["ok"] is True and "Item Demo" in result["summary"]
     assert by_name["usage"] == {"model": "scripted-1", "input_tokens": 250, "output_tokens": 30, "latency_ms": 2500}
 
     row = await _row(admin, turn.conversation_id)
@@ -183,7 +183,7 @@ async def test_no_usage_event_when_provider_reports_nothing(app, admin):
 
 
 async def test_error_keeps_tool_parts_and_status(app, admin):
-    call = ("c1", "get_restaurant", {"restaurant_id": "r"})
+    call = ("c1", "get_item", {"item_id": "r"})
     model = ScriptedModel(script=[{"text": ["Voy. "], "calls": [call]}], fail_on_step=1)
     turn, events = await _run(_service(app, model))
     assert events[-1][0] == "error"
@@ -196,7 +196,7 @@ async def test_error_keeps_tool_parts_and_status(app, admin):
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
 async def test_interrupted_saves_pending_tool_call(app, admin):
-    call = ("c1", "get_restaurant", {"restaurant_id": "r"})
+    call = ("c1", "get_item", {"item_id": "r"})
     svc = _service(app, ScriptedModel(script=[{"text": ["Voy. "], "calls": [call]}]))
     turn = await svc.start_turn(ChatIn(message="x"), Principal(uuid.uuid4(), uuid.uuid4()))
     gen = svc.stream(turn)
