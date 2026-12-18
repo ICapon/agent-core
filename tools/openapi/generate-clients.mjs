@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Orquesta la regeneracion de specs + clientes por app (KAN-61).
+ * Orquesta la regeneracion de specs + clientes por app.
  *
  * Uso: node tools/openapi/generate-clients.mjs --app api|agent [--source live|offline]
  *
- *  - live (default): descarga el spec del servicio en ejecucion, lo normaliza (KAN-58) y lo escribe de
+ *  - live (default): descarga el spec del servicio en ejecucion, lo normaliza y lo escribe de
  *    forma atomica. Si el servicio no responde o devuelve un spec invalido NO se toca ningun archivo
  *    (todos los specs se descargan y validan antes de escribir el primero).
  *  - offline: usa los targets Nx existentes (api:openapi, api:openapi-internal, agent:openapi), que

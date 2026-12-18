@@ -1,6 +1,6 @@
 # Meta en desarrollo: túnel, URLs y pruebas
 
-Épica KAN-244 · plan: Confluence AR 5079042. Código: `apps/api/src/integrations/meta`.
+plan: Confluence AR 5079042. Código: `apps/api/src/integrations/meta`.
 
 Meta solo llama a URLs **HTTPS públicas**, así que en local hace falta un túnel hacia nginx (`:8080`). nginx ya enruta todo `/api/` a la App API: **no hay que tocar `infra/nginx`** para los callbacks de Meta.
 
@@ -49,5 +49,5 @@ Para ver el callback real: en el App Dashboard, Meta ofrece botones/herramientas
 
 ## 5. Qué hay (F0) y qué falta
 - Hecho: firma `signed_request` (HMAC-SHA256, tiempo constante), registro de solicitudes (`meta_data_deletion_requests`), job de borrado, página de estado, 503 sin configurar.
-- **Aún no borra datos reales**: en F0 no se guarda ningún dato de Meta. `MetaComplianceService.eraseUserData` y `revokeConnections` son los puntos de extensión de F1 (KAN-256): ahí se borran `meta_connections`/`meta_assets` y sus tokens por `metaUserId`. Al implementarlos hay que añadir el test que lo compruebe.
+- **Aún no borra datos reales**: en F0 no se guarda ningún dato de Meta. `MetaComplianceService.eraseUserData` y `revokeConnections` son los puntos de extensión de F1: ahí se borran `meta_connections`/`meta_assets` y sus tokens por `metaUserId`. Al implementarlos hay que añadir el test que lo compruebe.
 - Formato exacto del `signed_request` y del JSON de respuesta: **\[?\]** no verificado contra la documentación oficial (ver plan 5079042, sección 5.2).

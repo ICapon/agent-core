@@ -1,4 +1,4 @@
-# CI (KAN-30 / E8). Order: generate-check -> lint/typecheck -> unit -> e2e api.
+# CI. Order: generate-check -> lint/typecheck -> unit -> e2e api.
 # PRs run `nx affected`; pushes to main run `nx run-many` (everything).
 # Nx Cloud is NOT required: all caching is local to the runner.
 name: CI
@@ -137,7 +137,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      # `api:e2e` (Nest + Postgres). The system e2e (Playwright, KAN-39) is its own job below.
+      # `api:e2e` (Nest + Postgres). The system e2e (Playwright, ) is its own job below.
       - name: e2e (PR, affected)
         if: github.event_name == 'pull_request'
         run: pnpm nx affected -t e2e --exclude=e2e-system

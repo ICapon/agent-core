@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Genera un cliente TypeScript (openapi-generator-cli, typescript-axios) a partir de un spec OpenAPI.
- * Reutilizable por app-api-client y agent-api-client (KAN-60).
+ * Reutilizable por app-api-client y agent-api-client.
  *
  * Uso: node tools/openapi/generate-ts-client.mjs --package-dir <dir> --spec <ruta> [--check]
  *   --package-dir  directorio del package (con openapitools.json, openapi-generator.config.json y
@@ -9,7 +9,7 @@
  *   --spec         spec OpenAPI (relativo a package-dir o absoluto). Por defecto openapi/app.json.
  *   --check        no escribe: falla (exit 1) si src/generated difiere de lo que se generaria (drift).
  *
- * Detalles (SPIKE-KAN-57): el generador lee .openapi-generator-ignore del directorio de SALIDA, asi que se
+ * Detalles: el generador lee .openapi-generator-ignore del directorio de SALIDA, asi que se
  * copia al directorio temporal antes de generar. `.openapi-generator/{VERSION,FILES}` entran en el drift check;
  * `docs/**` se descarta con el ignore. A cada .ts se le antepone la cabecera AUTO-GENERATED + eslint-disable.
  */

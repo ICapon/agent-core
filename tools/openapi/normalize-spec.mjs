@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Normaliza un spec OpenAPI 3.x descargado del servicio vivo para que coincida
- * byte a byte con el que producen los exports offline (KAN-58).
+ * byte a byte con el que producen los exports offline.
  *
  * Uso: node tools/openapi/normalize-spec.mjs --in <spec.json|-> --out <spec.json>
  *

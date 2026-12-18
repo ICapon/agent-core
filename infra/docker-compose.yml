@@ -21,7 +21,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-  # S3 local para el modulo media (KAN-240): SeaweedFS con API S3 en :8333 (MinIO ya no publica imagenes en Docker Hub).
+  # S3 local para el modulo media: SeaweedFS con API S3 en :8333 (MinIO ya no publica imagenes en Docker Hub).
   # Perfil `s3` (no entra en `pnpm db:up`): `pnpm s3:up`. Sin credenciales (solo dev); los tests crean el bucket.
   s3:
     profiles: [s3]

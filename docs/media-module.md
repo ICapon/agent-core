@@ -1,6 +1,6 @@
 # Módulo `media` (imágenes en S3) — contrato para otros módulos
 
-Épica KAN-240 · plan: Confluence AR 5177345. Código: `apps/api/src/media`.
+Código: `apps/api/src/media`.
 
 ## Qué es
 Biblioteca de imágenes por organización. Los bytes viven en S3 (`{S3_KEY_PREFIX}/{organization_id}/{kind}/{asset_id}/original.{ext}`, prefijo = `S3_KEY_PREFIX` o `AGENT_CORE_ENV` si está vacío, variantes `thumb.webp` y `w1080.webp`); la fila `media_assets` guarda `bucket` + `object_key` y metadata. La URL **nunca** se guarda: la API la calcula al leer (CDN si `visibility=public` y hay `S3_PUBLIC_BASE_URL`; si no, presigned GET de TTL corto).
@@ -19,9 +19,9 @@ Toda imagen se normaliza al subir (EXIF/GPS eliminado, orientación aplicada) y 
 ## Integraciones hechas
 | Módulo | Campo | owner_type | Kind | Notas |
 | --- | --- | --- | --- | --- |
-| Finanzas (KAN-180/271) | `finance_entries.receipt_media_id` (`receipt_media_id` en `EntryInputDto`, `UpdateEntryDto` y `EntryDto`) | `finance_entry` | `finance_receipt` (siempre `private`) | Anular el movimiento libera la imagen. Roles de captura (owner/admin/approver/proposer) pueden subir y ligar. |
+| Finanzas | `finance_entries.receipt_media_id` (`receipt_media_id` en `EntryInputDto`, `UpdateEntryDto` y `EntryDto`) | `finance_entry` | `finance_receipt` (siempre `private`) | Anular el movimiento libera la imagen. Roles de captura (owner/admin/approver/proposer) pueden subir y ligar. |
 
-## Contrato futuro: marketing (KAN-270)
+## Contrato futuro: marketing
 Aún no existe módulo de marketing. Cuando exista debe usar una tabla puente, no un array en el post:
 
 ```
@@ -43,7 +43,7 @@ marketing_post_media (
 - Bucket (checklist del plan): Block Public Access, CORS para los orígenes de la web (`POST`/`GET`, `ExposeHeaders: ETag`), IAM mínimo (`PutObject`, `GetObject`, `DeleteObject`, `ListBucket` sobre `{S3_KEY_PREFIX}/*`), lifecycle (abortar multipart a 1 día), cifrado SSE-S3.
 - El job de limpieza (`MediaCleanupService`) vence subidas `pending`, purga assets borrados tras la retención y limpia prefijos de organizaciones que ya no existen.
 
-## Documentos (KAN-318)
+## Documentos
 
 `media` admite una segunda familia de archivos, la de **documentos** (PDF, DOCX, XLSX, CSV, TXT), con tres kinds nuevos: `finance_document`, `report` y `document_other` (`DOCUMENT_KINDS`, `isDocumentKind`). Detalle de interfaces: `docs/documents-contract.md`.
 
