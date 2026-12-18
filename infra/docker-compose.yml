@@ -1,0 +1,158 @@
+name: agent-core
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: agent_core
+      POSTGRES_PASSWORD: agent_core
+      POSTGRES_DB: agent_core
+    ports: ["5442:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_core -d agent_core"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6389:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  # S3 local para el modulo media (KAN-240): SeaweedFS con API S3 en :8333 (MinIO ya no publica imagenes en Docker Hub).
+  # Perfil `s3` (no entra en `pnpm db:up`): `pnpm s3:up`. Sin credenciales (solo dev); los tests crean el bucket.
+  s3:
+    profiles: [s3]
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-s3", "-dir=/data", "-ip.bind=0.0.0.0"]
+    ports: ["8333:8333"]
+    volumes: [s3data:/data]
+
+  # --- Orden de arranque: db -> api-migrate (Nest) -> agent-migrate -> api, agent -> web -> nginx ---
+  api-migrate:
+    profiles: [app]
+    build: { context: .., dockerfile: apps/api/Dockerfile, target: dev }
+    env_file: [{ path: ../apps/api/.env, required: false }]
+    environment: &api-env
+      DATABASE_URL: postgresql://agent_core:agent_core@db:5432/agent_core
+      REDIS_URL: redis://redis:6379/0
+      AGENT_URL: http://agent:8200
+      # Sin AGENT_CORE_ENV => local => /api/docs-internal-json expuesto (solo dev; nginx lo oculta con 404). En prod: AGENT_CORE_ENV=production y no activar AGENT_CORE_EXPOSE_INTERNAL_DOCS.
+      # Mismo secreto HS256 en Nest (emite) y agente (valida). Solo dev; en prod JWT_SECRET y SERVICE_TOKEN vienen de secretos (nunca del compose).
+      AGENT_CORE_JWT_SECRET: ${AGENT_CORE_JWT_SECRET:-change-me}
+      # Token de servicio agente -> Nest (/internal/*). Solo dev; en prod viene de un secreto.
+      AGENT_CORE_SERVICE_TOKEN: ${AGENT_CORE_SERVICE_TOKEN:-dev-service-token-change-me}
+    command: ["pnpm", "nx", "run", "api:migrate"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+  agent-migrate:
+    profiles: [app]
+    build: { context: .., dockerfile: apps/agent/Dockerfile, target: dev }
+    env_file: [{ path: ../apps/agent/.env, required: false }]
+    environment: &agent-env
+      # Runtime con el rol agent_rw (solo esquema `agent`); las migraciones usan el dueño.
+      AGENT_CORE_DATABASE_URL: postgresql+asyncpg://agent_rw:agent_rw@db:5432/agent_core
+      AGENT_CORE_CHECKPOINT_DATABASE_URL: postgresql://agent_rw:agent_rw@db:5432/agent_core
+      AGENT_CORE_MIGRATION_DATABASE_URL: postgresql+asyncpg://agent_core:agent_core@db:5432/agent_core
+      AGENT_CORE_REDIS_URL: redis://redis:6379/0
+      AGENT_CORE_API_URL: http://api:8100
+      AGENT_CORE_JWT_SECRET: ${AGENT_CORE_JWT_SECRET:-change-me}
+      # Token de servicio Nest -> agente (/internal/*). Solo dev; en prod viene de un secreto.
+      AGENT_CORE_SERVICE_TOKEN: ${AGENT_CORE_SERVICE_TOKEN:-dev-service-token-change-me}
+    command: ["sh", "-c", "cd apps/agent && uv run alembic upgrade head"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+      api-migrate: { condition: service_completed_successfully } # migraciones de Nest primero
+  api:
+    profiles: [app]
+    build: { context: .., dockerfile: apps/api/Dockerfile, target: dev }
+    env_file: [{ path: ../apps/api/.env, required: false }]
+    environment: *api-env
+    ports: ["127.0.0.1:8100:8100"] # dev only; public entrypoint is nginx :8080
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      agent-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:8100/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    develop:
+      watch:
+        - { action: sync, path: ../apps/api/src, target: /workspace/apps/api/src }
+        - { action: rebuild, path: ../apps/api/package.json }
+        - { action: rebuild, path: ../pnpm-lock.yaml }
+  agent:
+    profiles: [app]
+    build: { context: .., dockerfile: apps/agent/Dockerfile, target: dev }
+    env_file: [{ path: ../apps/agent/.env, required: false }]
+    environment: *agent-env
+    ports: ["127.0.0.1:8200:8200"] # dev only; public entrypoint is nginx :8080 (/api/agent/)
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      agent-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:8200/api/agent/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    develop:
+      watch:
+        - { action: sync, path: ../apps/agent/src, target: /workspace/apps/agent/src }
+        - { action: sync, path: ../apps/agent/migrations, target: /workspace/apps/agent/migrations }
+        - { action: rebuild, path: ../apps/agent/pyproject.toml }
+        - { action: rebuild, path: ../apps/agent/uv.lock }
+        - { action: rebuild, path: ../apps/agent/project.json }
+  web:
+    profiles: [app]
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    environment:
+      # Hosts desde los que se puede abrir la web en dev (Next bloquea /_next/* y el websocket HMR del resto).
+      # Para sumar la IP de tu LAN: NEXT_ALLOWED_DEV_ORIGINS=192.168.1.195,agent_core.0xn30.com pnpm start
+      NEXT_ALLOWED_DEV_ORIGINS: ${NEXT_ALLOWED_DEV_ORIGINS:-agent_core.0xn30.com,doable-uncork-clubhouse.ngrok-free.dev}
+    ports: ["127.0.0.1:3100:3100"] # dev only (debug / `start.sh --host`); public entrypoint is nginx :8080
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3100/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    develop:
+      watch:
+        - { action: sync, path: ../apps/web/src, target: /workspace/apps/web/src }
+        - { action: sync, path: ../apps/web/public, target: /workspace/apps/web/public }
+        - { action: sync+restart, path: ../apps/web/next.config.ts, target: /workspace/apps/web/next.config.ts }
+        - { action: rebuild, path: ../apps/web/package.json }
+        - { action: rebuild, path: ../pnpm-lock.yaml }
+  nginx:
+    profiles: [app]
+    image: nginx:alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+    depends_on:
+      api: { condition: service_healthy }
+      agent: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      # /healthz is answered by nginx itself (conf.d/default.conf); upstream health is gated by depends_on.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+volumes:
+  pgdata:
+  s3data:

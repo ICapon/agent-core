@@ -1,0 +1,109 @@
+{
+  "name": "agent",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/agent/src",
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run uvicorn agent_core.main:app --reload --port 8200 --app-dir src"
+      },
+      "configurations": {
+        "docker": {
+          "command": "uv run alembic upgrade head && uv run uvicorn agent_core.main:app --reload --host 0.0.0.0 --port 8200 --app-dir src"
+        }
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run ruff check src tests scripts"
+      }
+    },
+    "contract": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run pytest -m contract -rs"
+      },
+      "metadata": {
+        "description": "Test de contrato contra la App API real. Requiere CONTRACT_API_URL (y CONTRACT_SERVICE_TOKEN); sin ella se salta."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run pytest"
+      }
+    },
+    "eval-classifier": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run python scripts/eval_classifier.py"
+      },
+      "cache": false,
+      "metadata": {
+        "description": "Mide el clasificador de documentos contra classifier_samples. Por defecto con el fake (sin red); `pnpm nx run agent:eval-classifier -- --provider real` usa el LLM configurado (de pago, opcional)."
+      }
+    },
+    "openapi": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run python scripts/export_openapi.py"
+      },
+      "outputs": ["{workspaceRoot}/packages/agent-api-client/openapi/agent.json"]
+    },
+    "generate-clients": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/openapi/generate-clients.mjs --app agent --source={args.source}",
+        "source": "live"
+      },
+      "inputs": [
+        "{workspaceRoot}/tools/openapi/*.mjs"
+      ],
+      "outputs": [
+        "{workspaceRoot}/packages/agent-api-client/openapi/agent.json",
+        "{workspaceRoot}/packages/agent-api-client/src/generated"
+      ],
+      "cache": false,
+      "metadata": {
+        "description": "Regenera spec + cliente del agente. Por defecto descarga del agente vivo (AGENT_URL; requiere `nx dev agent`); --source=offline usa agent:openapi."
+      }
+    },
+    "openapi-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run python scripts/export_openapi.py --check"
+      }
+    },
+    "cleanup-checkpoints": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run python -m agent_core.cli cleanup-checkpoints"
+      }
+    },
+    "migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run alembic upgrade head"
+      }
+    },
+    "revision": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/agent",
+        "command": "uv run alembic revision --autogenerate -m \"{args.m}\""
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "inventory_sheet_bar",
+  "text": "Inventario de barra - conteo fisico\nProducto | Unidad | Stock | Merma\nLimon | kg | 5 | 0.3\nCerveza | caja | 14 | 0\nFecha 2026-12-02",
+  "category": "inventory_sheet",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-12-02",
+  "period_to": "2026-12-02",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

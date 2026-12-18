@@ -1,0 +1,13 @@
+{
+  "id": "sales_report_rappi",
+  "text": "Rappi - reporte de ventas semanal\n2026-11-23 al 2026-11-29\nPedidos completados 96\nVentas brutas $21,300.00\nVentas totales $18,100.00",
+  "category": "sales_report",
+  "vendor": null,
+  "amount": null,
+  "currency": "MXN",
+  "period_from": "2026-11-23",
+  "period_to": "2026-11-29",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

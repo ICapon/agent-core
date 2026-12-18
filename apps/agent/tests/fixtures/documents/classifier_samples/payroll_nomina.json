@@ -1,0 +1,13 @@
+{
+  "id": "payroll_nomina",
+  "text": "Recibo de nomina quincenal\nEmpleado: Maria Gomez (ficticia)\nPercepciones 5,000.00\nDeducciones 420.00 IMSS\nPeriodo 2026-12-01 al 2026-12-15\nSueldo neto Total: 4,580.00",
+  "category": "payroll",
+  "vendor": null,
+  "amount": "4580.00",
+  "currency": null,
+  "period_from": "2026-12-01",
+  "period_to": "2026-12-15",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

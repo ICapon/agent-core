@@ -1,0 +1,4 @@
+package_name_override: agent_core_app_api
+post_hooks:
+  - "ruff check . --fix-only"
+  - "ruff format ."

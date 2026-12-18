@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 801 >>
+stream
+72 620 150 22 re S
+222 620 150 22 re S
+372 620 150 22 re S
+72 598 150 22 re S
+222 598 150 22 re S
+372 598 150 22 re S
+72 576 150 22 re S
+222 576 150 22 re S
+372 576 150 22 re S
+BT /F1 11 Tf 72 720 Td (FACTURA A-1042) Tj ET
+BT /F1 11 Tf 72 700 Td (Proveedor: Carnes Ejemplo SA de CV) Tj ET
+BT /F1 11 Tf 72 685 Td (RFC: XAXX010101000) Tj ET
+BT /F1 11 Tf 72 670 Td (Fecha: 2026-12-01) Tj ET
+BT /F1 11 Tf 78 627 Td (Concepto) Tj ET
+BT /F1 11 Tf 228 627 Td (Cantidad) Tj ET
+BT /F1 11 Tf 378 627 Td (Importe) Tj ET
+BT /F1 11 Tf 78 605 Td (Carne de res) Tj ET
+BT /F1 11 Tf 228 605 Td (20 kg) Tj ET
+BT /F1 11 Tf 378 605 Td (1500.00) Tj ET
+BT /F1 11 Tf 78 583 Td (Pollo entero) Tj ET
+BT /F1 11 Tf 228 583 Td (10 kg) Tj ET
+BT /F1 11 Tf 378 583 Td (384.00) Tj ET
+BT /F1 11 Tf 72 540 Td (Total: 1884.00 MXN) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 129 >>
+stream
+BT /F1 11 Tf 72 720 Td (Condiciones de pago: 15 dias naturales.) Tj ET
+BT /F1 11 Tf 72 700 Td (Gracias por su preferencia.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000001070 00000 n 
+0000001196 00000 n 
+0000001376 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1502
+%%EOF

@@ -1,0 +1,13 @@
+{
+  "id": "contract_proveedor",
+  "text": "CONTRATO DE SUMINISTRO\nLas partes: Proveedor Ficticio SA / Restaurante Ejemplo\nClausula tercera: entregas semanales\nVigencia 2026-07-01 - 2027-06-30\nArrendamiento de equipo de refrigeracion incluido",
+  "category": "contract",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-07-01",
+  "period_to": "2027-06-30",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

@@ -1,0 +1,10 @@
+{
+  "supportsES6": true,
+  "withSeparateModelsAndApi": true,
+  "apiPackage": "api",
+  "modelPackage": "models",
+  "useSingleRequestParameter": true,
+  "withInterfaces": false,
+  "stringEnums": true,
+  "importFileExtension": ".js"
+}

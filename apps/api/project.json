@@ -1,0 +1,151 @@
+{
+  "name": "api",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/api/src",
+  "tags": [
+    "scope:app",
+    "type:api"
+  ],
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "cwd": "apps/api",
+        "command": "node --watch --watch-path=src -r @swc-node/register src/main.ts",
+        "env": {
+          "SWC_NODE_PROJECT": "tsconfig.app.json"
+        }
+      },
+      "metadata": {
+        "description": "Watcher de desarrollo (puerto 8100). Usado por docker-compose."
+      }
+    },
+    "migration:run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register src/database/cli.ts run"
+      },
+      "metadata": {
+        "description": "Aplica las migraciones TypeORM pendientes (DATABASE_URL)."
+      }
+    },
+    "migration:revert": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register src/database/cli.ts revert"
+      },
+      "metadata": {
+        "description": "Revierte la ultima migracion TypeORM aplicada."
+      }
+    },
+    "migration:generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register node_modules/typeorm/cli.js migration:generate -d src/database/typeorm.config.ts src/database/migrations/{args.name}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.app.json" }
+      },
+      "metadata": {
+        "description": "Genera una migracion desde el diff entidades/BD (DATABASE_URL): nx run api:migration:generate --name=Foo. Luego registrarla en src/database/migrations/index.ts."
+      }
+    },
+    "migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register src/database/cli.ts run"
+      },
+      "metadata": {
+        "description": "Alias de migration:run (usado por docker-compose api-migrate)."
+      }
+    },
+    "openapi": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register src/openapi/export.ts ../../packages/app-api-client/openapi/app.json"
+      },
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "outputs": [
+        "{workspaceRoot}/packages/app-api-client/openapi/app.json"
+      ],
+      "cache": true,
+      "metadata": {
+        "description": "Exporta el spec OpenAPI sin escuchar en ningun puerto ni conectar a la BD."
+      }
+    },
+    "openapi-internal": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "node -r @swc-node/register src/openapi/export.ts ../../packages/app-api-client-py/openapi/app-internal.json --internal"
+      },
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "outputs": [
+        "{workspaceRoot}/packages/app-api-client-py/openapi/app-internal.json"
+      ],
+      "cache": true,
+      "metadata": {
+        "description": "Exporta el spec OpenAPI de /internal (token de servicio) para app-api-client-py. Sin puerto ni BD."
+      }
+    },
+    "generate-clients": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/openapi/generate-clients.mjs --app api --source={args.source}",
+        "source": "live"
+      },
+      "inputs": [
+        "{workspaceRoot}/tools/openapi/*.mjs"
+      ],
+      "outputs": [
+        "{workspaceRoot}/packages/app-api-client/openapi/app.json",
+        "{workspaceRoot}/packages/app-api-client-py/openapi/app-internal.json",
+        "{workspaceRoot}/packages/app-api-client/src/generated",
+        "{workspaceRoot}/packages/app-api-client-py/src/agent_core_app_api"
+      ],
+      "cache": false,
+      "metadata": {
+        "description": "Regenera specs + clientes de la App API. Por defecto descarga de la API viva (API_URL, AGENT_CORE_SERVICE_TOKEN; requiere `nx dev api`); --source=offline usa api:openapi/api:openapi-internal."
+      }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "jest -c jest.e2e.config.js --runInBand"
+      },
+      "metadata": {
+        "description": "e2e con supertest contra Postgres real (docker compose db, puerto 5442)."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/api",
+        "command": "tsc -p tsconfig.app.json"
+      },
+      "inputs": [
+        "production",
+        "^production"
+      ],
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "cache": true,
+      "metadata": {
+        "description": "Compila a apps/api/dist (main.js); usado por el runtime image."
+      }
+    }
+  }
+}

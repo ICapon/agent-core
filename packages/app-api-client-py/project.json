@@ -1,0 +1,60 @@
+{
+  "name": "app-api-client-py",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/app-api-client-py/src",
+  "tags": [
+    "scope:contracts"
+  ],
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/app-api-client-py",
+        "command": "uv run python scripts/generate.py"
+      },
+      "inputs": [
+        "{projectRoot}/openapi/*.json",
+        "{projectRoot}/scripts/generate.py",
+        "{projectRoot}/config.yml",
+        "{projectRoot}/pyproject.toml"
+      ],
+      "outputs": [
+        "{projectRoot}/src/agent_core_app_api"
+      ],
+      "cache": true,
+      "metadata": {
+        "description": "Genera el cliente Python (openapi-python-client) en src/agent_core_app_api. Versionado en git; nunca editar a mano."
+      }
+    },
+    "generate-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/app-api-client-py",
+        "command": "uv run python scripts/generate.py --check"
+      },
+      "inputs": [
+        "{projectRoot}/openapi/*.json",
+        "{projectRoot}/scripts/generate.py",
+        "{projectRoot}/config.yml",
+        "{projectRoot}/pyproject.toml",
+        "{projectRoot}/src/agent_core_app_api/**/*"
+      ],
+      "cache": true
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/app-api-client-py",
+        "command": "uv run ruff check src tests scripts"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/app-api-client-py",
+        "command": "uv run pytest"
+      }
+    }
+  }
+}

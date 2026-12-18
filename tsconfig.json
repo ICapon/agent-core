@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/agent-api-client"
+    },
+    {
+      "path": "./packages/app-api-client"
+    },
+    {
+      "path": "./apps/api"
+    }
+  ],
+  "compilerOptions": {}
+}

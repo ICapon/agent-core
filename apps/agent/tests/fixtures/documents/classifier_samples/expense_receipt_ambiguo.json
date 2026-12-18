@@ -1,0 +1,13 @@
+{
+  "id": "expense_receipt_ambiguo",
+  "text": "Comprobante\nTotal: $50.00\nTicket",
+  "category": "expense_receipt",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": null,
+  "period_to": null,
+  "expected_status": "needs_review",
+  "min_confidence_expected": 0.0,
+  "note": "evidencia floja: confianza baja"
+}

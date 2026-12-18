@@ -1,0 +1,13 @@
+{
+  "id": "menu_or_price_list_carta",
+  "text": "MENU\nRestaurante: Taqueria Ejemplo\nEntradas: guacamole 90, queso fundido 110\nPlatillos: tacos al pastor 85, gringas 95\nBebidas: agua fresca 35\nVigente a partir del 2026-12-01",
+  "category": "menu_or_price_list",
+  "vendor": "Taqueria Ejemplo",
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-12-01",
+  "period_to": null,
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

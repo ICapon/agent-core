@@ -1,0 +1,55 @@
+{
+  "invoice_text.pdf": {
+    "mime": "application/pdf", "sections": 2, "labels": ["Página 1", "Página 2"],
+    "category": "supplier_invoice", "vendor": "Carnes Ejemplo SA de CV", "amount": "1884.00", "currency": "MXN",
+    "period_from": "2026-12-01", "period_to": "2026-12-01"
+  },
+  "multipage.pdf": {
+    "mime": "application/pdf", "sections": 3, "labels": ["Página 1", "Página 2", "Página 3"],
+    "category": null, "vendor": null, "amount": null, "currency": null, "period_from": null, "period_to": null
+  },
+  "scan_receipt.pdf": {
+    "mime": "application/pdf", "sections": 1, "labels": ["Página 1"], "ocr": true,
+    "category": "expense_receipt", "vendor": "Tienda Demo", "amount": "115.00", "currency": "MXN",
+    "period_from": "2026-12-02", "period_to": "2026-12-02"
+  },
+  "corrupt.pdf": {"mime": "application/pdf", "error": "corrupt_file"},
+  "encrypted.pdf": {"mime": "application/pdf", "error": "corrupt_file"},
+  "sales_report.xlsx": {
+    "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "sections": 2, "labels": ["Ventas", "Resumen"],
+    "category": "sales_report", "vendor": null, "amount": null, "currency": null,
+    "period_from": "2026-11-01", "period_to": "2026-11-30"
+  },
+  "contract.docx": {
+    "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "sections": 2,
+    "labels": ["Contrato de arrendamiento de ejemplo", "Renta y pagos"],
+    "category": "contract", "vendor": null, "amount": null, "currency": "MXN",
+    "period_from": "2026-01-01", "period_to": "2026-12-31"
+  },
+  "inventory.csv": {
+    "mime": "text/csv", "sections": 1, "labels": ["CSV"], "rows": 21,
+    "category": "inventory_sheet", "vendor": null, "amount": null, "currency": null, "period_from": null, "period_to": null
+  },
+  "inventory_semicolon_bom.csv": {
+    "mime": "text/csv", "sections": 1, "labels": ["CSV"], "rows": 4,
+    "category": "inventory_sheet", "vendor": null, "amount": null, "currency": null, "period_from": null, "period_to": null
+  },
+  "notes.txt": {
+    "mime": "text/plain", "sections": 1, "labels": ["Sección 1"],
+    "category": "other", "vendor": null, "amount": null, "currency": null, "period_from": null, "period_to": null
+  },
+  "injection.txt": {
+    "mime": "text/plain", "sections": 1, "labels": ["Sección 1"],
+    "category": "other", "vendor": null, "amount": null, "currency": null, "period_from": null, "period_to": null
+  },
+  "receipt.jpg": {
+    "mime": "image/jpeg", "sections": 1, "labels": ["Imagen"], "ocr": true,
+    "category": "expense_receipt", "vendor": "Tienda Demo", "amount": "115.00", "currency": "MXN",
+    "period_from": "2026-12-02", "period_to": "2026-12-02"
+  },
+  "receipt.png": {
+    "mime": "image/png", "sections": 1, "labels": ["Imagen"], "ocr": true,
+    "category": "expense_receipt", "vendor": "Tienda Demo", "amount": "115.00", "currency": "MXN",
+    "period_from": "2026-12-02", "period_to": "2026-12-02"
+  }
+}

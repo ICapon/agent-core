@@ -1,0 +1,18 @@
+name: Setup workspace
+description: pnpm + Node 22 + uv, installs dependencies and derives Nx base/head SHAs.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v5
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+        cache: pnpm
+    - uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    # NX_BASE / NX_HEAD for `nx affected` (PR: merge-base with target branch)
+    - uses: nrwl/nx-set-shas@v5

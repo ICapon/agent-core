@@ -1,0 +1,13 @@
+{
+  "id": "supplier_invoice_verduras",
+  "text": "FACTURA B-77\nEmisor: Verduras del Bajio SA\nRFC VBA990101XX2\nCFDI\nSubtotal 2,500.00\nIVA 400.00\nTotal a pagar: $2,900.00\nFecha 2026-11-05",
+  "category": "supplier_invoice",
+  "vendor": "Verduras del Bajio SA",
+  "amount": "2900.00",
+  "currency": "MXN",
+  "period_from": "2026-11-05",
+  "period_to": "2026-11-05",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

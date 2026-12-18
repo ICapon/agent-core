@@ -1,0 +1,9 @@
+**/node_modules
+**/.venv
+**/.next
+**/__pycache__
+**/.env
+.nx
+.git
+dist
+tmp

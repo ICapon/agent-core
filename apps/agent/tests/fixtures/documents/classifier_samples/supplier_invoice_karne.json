@@ -1,0 +1,13 @@
+{
+  "id": "supplier_invoice_karne",
+  "text": "FACTURA A-1042\nEmisor: Su Karne SA de CV\nRFC: SKA010101AB1\nFolio fiscal (UUID): 5f8d2c1e-0000-4000-8000-000000000001\nFecha: 2026-12-01\nSubtotal $1,624.14\nIVA 16% $259.86\nTotal: $1,884.00 MXN\nVencimiento 2026-12-20\nCFDI 4.0",
+  "category": "supplier_invoice",
+  "vendor": "Su Karne SA de CV",
+  "amount": "1884.00",
+  "currency": "MXN",
+  "period_from": "2026-12-01",
+  "period_to": "2026-12-01",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

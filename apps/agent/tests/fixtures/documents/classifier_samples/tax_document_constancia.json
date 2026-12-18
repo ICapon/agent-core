@@ -1,0 +1,13 @@
+{
+  "id": "tax_document_constancia",
+  "text": "Constancia de situacion fiscal\nSAT\nRegimen general de ley personas morales\nOpinion de cumplimiento: positiva\nFecha 2026-11-02",
+  "category": "tax_document",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-11-02",
+  "period_to": "2026-11-02",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

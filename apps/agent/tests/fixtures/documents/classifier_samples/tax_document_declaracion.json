@@ -1,0 +1,13 @@
+{
+  "id": "tax_document_declaracion",
+  "text": "Declaracion anual ISR - acuse SAT\nEjercicio 2025 (2025-01-01 a 2025-12-31)\nTotal $12,000.00",
+  "category": "tax_document",
+  "vendor": null,
+  "amount": "12000.00",
+  "currency": "MXN",
+  "period_from": "2025-01-01",
+  "period_to": "2025-12-31",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

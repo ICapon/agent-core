@@ -1,0 +1,13 @@
+{
+  "id": "inventory_sheet_semanal",
+  "text": "Inventario semanal cocina\nSemana 2026-11-23 a 2026-11-29\nProducto | Unidad | Existencias | Merma\nTortilla | kg | 12 | 0.5\nPollo | kg | 8 | 0.2\nConteo realizado por cocina",
+  "category": "inventory_sheet",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-11-23",
+  "period_to": "2026-11-29",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

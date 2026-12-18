@@ -1,0 +1,13 @@
+{
+  "id": "expense_receipt_tienda",
+  "text": "TICKET DE VENTA\nComercio: Abarrotes La Esquina\nFecha: 2026-11-18\n2 x Aceite vegetal 1L  $84.00\n1 x Sal fina  $12.50\nTotal: $96.50\nEfectivo $100.00  Cambio $3.50\nGracias por su compra\nMXN",
+  "category": "expense_receipt",
+  "vendor": "Abarrotes La Esquina",
+  "amount": "96.50",
+  "currency": "MXN",
+  "period_from": "2026-11-18",
+  "period_to": "2026-11-18",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

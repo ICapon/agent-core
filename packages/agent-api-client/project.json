@@ -1,0 +1,59 @@
+{
+  "name": "agent-api-client",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/agent-api-client/src",
+  "tags": [
+    "scope:contracts"
+  ],
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/agent-api-client",
+        "command": "node scripts/generate.mjs"
+      },
+      "inputs": [
+        "{projectRoot}/openapi/*.json",
+        "{projectRoot}/scripts/generate.mjs",
+        "{workspaceRoot}/tools/openapi/generate-ts-client.mjs",
+        "{projectRoot}/openapitools.json",
+        "{projectRoot}/openapi-generator.config.json",
+        "{projectRoot}/.openapi-generator-ignore"
+      ],
+      "outputs": [
+        "{projectRoot}/src/generated"
+      ],
+      "cache": true
+    },
+    "generate-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/agent-api-client",
+        "command": "node scripts/generate.mjs --check"
+      },
+      "inputs": [
+        "{projectRoot}/openapi/*.json",
+        "{projectRoot}/scripts/generate.mjs",
+        "{workspaceRoot}/tools/openapi/generate-ts-client.mjs",
+        "{projectRoot}/openapitools.json",
+        "{projectRoot}/openapi-generator.config.json",
+        "{projectRoot}/.openapi-generator-ignore",
+        "{projectRoot}/src/generated/**/*"
+      ],
+      "cache": true
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/agent-api-client",
+        "command": "vitest run"
+      },
+      "inputs": [
+        "default",
+        "^production"
+      ],
+      "cache": true
+    }
+  }
+}

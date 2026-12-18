@@ -1,0 +1,13 @@
+{
+  "id": "sales_report_didi",
+  "text": "DiDi Food: reporte de ventas\nRango 2026-10-01 - 2026-10-31\nPedidos 150\nVentas brutas $30,000\nVentas totales $27,500",
+  "category": "sales_report",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-10-01",
+  "period_to": "2026-10-31",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

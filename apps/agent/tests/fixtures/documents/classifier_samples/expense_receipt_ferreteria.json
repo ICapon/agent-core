@@ -1,0 +1,13 @@
+{
+  "id": "expense_receipt_ferreteria",
+  "text": "RECIBO DE COMPRA - TICKET\nComercio: Ferreteria El Tornillo\n2026-12-01\nCinta de aislar x3 $45.00\nTotal: $45.00\nEfectivo\nCaja 2",
+  "category": "expense_receipt",
+  "vendor": "Ferreteria El Tornillo",
+  "amount": "45.00",
+  "currency": "MXN",
+  "period_from": "2026-12-01",
+  "period_to": "2026-12-01",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

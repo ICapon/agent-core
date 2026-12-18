@@ -1,0 +1,13 @@
+{
+  "id": "contract_servicio",
+  "text": "Contrato de prestacion de servicios\nClausula 1. Las partes acuerdan el servicio de limpieza.\nClausula 2. Vigencia del 2026-06-01 al 2027-05-31.\nLas partes declaran conocer el alcance",
+  "category": "contract",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-06-01",
+  "period_to": "2027-05-31",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

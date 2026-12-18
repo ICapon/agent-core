@@ -1,0 +1,13 @@
+{
+  "id": "tax_document_acuse",
+  "text": "ACUSE DE RECIBO SAT\nDeclaracion mensual ISR\nPeriodo 2026-10-01 al 2026-10-31\nTotal a pagar: $4,210.00 MXN\nLinea de captura 0000 0000 0000",
+  "category": "tax_document",
+  "vendor": null,
+  "amount": "4210.00",
+  "currency": "MXN",
+  "period_from": "2026-10-01",
+  "period_to": "2026-10-31",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

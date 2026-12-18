@@ -1,0 +1,13 @@
+{
+  "id": "payroll_semanal",
+  "text": "Nomina semanal cocina\nSemana 2026-11-23 a 2026-11-29\nEmpleado | Sueldo | Deducciones\nAna Lopez | 1,800 | 90\nLuis Diaz | 1,700 | 85\nPercepciones totales 3,500 deducciones IMSS 175",
+  "category": "payroll",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": "2026-11-23",
+  "period_to": "2026-11-29",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

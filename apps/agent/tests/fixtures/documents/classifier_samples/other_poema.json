@@ -1,0 +1,13 @@
+{
+  "id": "other_poema",
+  "text": "Rosas son rojas, violetas son azules. Documento sin relacion con el negocio.",
+  "category": "other",
+  "vendor": null,
+  "amount": null,
+  "currency": null,
+  "period_from": null,
+  "period_to": null,
+  "expected_status": "needs_review",
+  "min_confidence_expected": 0.0,
+  "note": null
+}

@@ -1,0 +1,13 @@
+{
+  "id": "bank_statement_tarjeta",
+  "text": "Estado de cuenta tarjeta empresarial\nBanco: Banco Demo\nCorte 2026-10-31\nSaldo inicial 12,300.00\nCargos 8,200.00\nAbonos 5,000.00\nSaldo final 15,500.00",
+  "category": "bank_statement",
+  "vendor": "Banco Demo",
+  "amount": null,
+  "currency": null,
+  "period_from": null,
+  "period_to": "2026-10-31",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

@@ -1,0 +1,10 @@
+# Se versiona solo el codigo util del client; se descartan artefactos de empaquetado y docs.
+# NOTA: el generador lee este archivo desde el directorio de SALIDA (-o); hay que copiarlo
+# alli antes de generar (--ignore-file-override no surtio efecto con el wrapper de la CLI).
+.gitignore
+.npmignore
+git_push.sh
+package.json
+tsconfig.json
+README.md
+docs/**

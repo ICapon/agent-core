@@ -1,0 +1,39 @@
+{
+  "name": "e2e-system",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/e2e-system/src",
+  "tags": ["scope:e2e", "type:e2e"],
+  "targets": {
+    "stack-up": {
+      "executor": "nx:run-commands",
+      "options": { "command": "bash apps/e2e-system/scripts/stack.sh up" },
+      "metadata": { "description": "Levanta el stack completo en el proyecto compose aislado `agent-core-e2e` (LLM falso)." }
+    },
+    "stack-down": {
+      "executor": "nx:run-commands",
+      "options": { "command": "bash apps/e2e-system/scripts/stack.sh down" },
+      "metadata": { "description": "Baja `agent-core-e2e` y borra SUS volumenes (nunca toca `agent-core`)." }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "command": "pnpm exec playwright test -c apps/e2e-system/playwright.config.ts" },
+      "metadata": { "description": "Playwright contra BASE_URL (default http://localhost:8080); el stack debe estar arriba." }
+    },
+    "e2e:stack": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "command": "bash apps/e2e-system/scripts/stack.sh run" },
+      "metadata": { "description": "stack-up + e2e + stack-down (siempre baja el stack al terminar)." }
+    },
+    "install-browsers": {
+      "executor": "nx:run-commands",
+      "options": { "command": "pnpm exec playwright install chromium" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "pnpm exec tsc -p apps/e2e-system/tsconfig.json --noEmit" }
+    }
+  }
+}

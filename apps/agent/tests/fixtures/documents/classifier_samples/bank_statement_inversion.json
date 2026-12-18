@@ -1,0 +1,13 @@
+{
+  "id": "bank_statement_inversion",
+  "text": "ESTADO DE CUENTA DE INVERSION\nBanco: Casa de Bolsa Ficticia\nPeriodo 2026-09-01 - 2026-09-30\nSaldo inicial $100,000.00 Abonos $2,000.00 Cargos $0.00 Saldo final $102,000.00",
+  "category": "bank_statement",
+  "vendor": "Casa de Bolsa Ficticia",
+  "amount": null,
+  "currency": "MXN",
+  "period_from": "2026-09-01",
+  "period_to": "2026-09-30",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

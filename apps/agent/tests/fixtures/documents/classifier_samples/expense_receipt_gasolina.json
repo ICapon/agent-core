@@ -1,0 +1,13 @@
+{
+  "id": "expense_receipt_gasolina",
+  "text": "TICKET\nComercio: Gasolinera Del Valle\nFecha 2026-11-20\nMagna 32.1 L\nTotal $ 780.00 MXN\nPago en efectivo, cambio $0.00\nGracias por su compra",
+  "category": "expense_receipt",
+  "vendor": "Gasolinera Del Valle",
+  "amount": "780.00",
+  "currency": "MXN",
+  "period_from": "2026-11-20",
+  "period_to": "2026-11-20",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

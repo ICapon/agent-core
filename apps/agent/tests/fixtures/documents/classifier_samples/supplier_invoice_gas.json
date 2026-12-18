@@ -1,0 +1,13 @@
+{
+  "id": "supplier_invoice_gas",
+  "text": "Factura 330 - Gas LP del Centro\nRFC GLC050505AA3\nFolio fiscal UUID 11111111-2222-3333-4444-555555555555\nSubtotal $3,000.00 IVA $480.00\nTotal $3,480.00 MXN",
+  "category": "supplier_invoice",
+  "vendor": null,
+  "amount": "3480.00",
+  "currency": "MXN",
+  "period_from": null,
+  "period_to": null,
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

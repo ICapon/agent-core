@@ -1,0 +1,32 @@
+# Override SOLO para el e2e de sistema (KAN-39): se usa junto a docker-compose.yml con
+#   docker compose -p agent-core-e2e -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app up ...
+# El agente usa un LLM determinista (sin API key ni red). No cambia los defaults de dev.
+services:
+  agent:
+    environment:
+      AGENT_CORE_LLM_PROVIDER: fake # tambien fija el clasificador y los embeddings de documentos (fakes deterministas)
+      AGENT_CORE_DOCUMENTS_WORKER_INTERVAL_SECONDS: "2"
+  # S3 local para el modulo de documentos (SeaweedFS sin credenciales). Playwright sube a `s3:8333` reescrito a
+  # localhost:8333 (la firma del POST presignado no cubre el host). `s3-init` crea el bucket y termina.
+  s3:
+    profiles: [app]
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-s3", "-dir=/data", "-ip.bind=0.0.0.0"]
+    ports: ["127.0.0.1:8333:8333"]
+  s3-init:
+    profiles: [app]
+    image: curlimages/curl:latest
+    command: ["curl", "-sS", "--fail", "--retry", "40", "--retry-delay", "2", "--retry-connrefused", "--retry-all-errors", "-X", "PUT", "http://s3:8333/agent-core-e2e"]
+    restart: "no"
+    depends_on: [s3]
+  api:
+    depends_on:
+      s3-init: { condition: service_completed_successfully }
+    environment:
+      S3_BUCKET: agent-core-e2e
+      S3_ENDPOINT: http://s3:8333
+      S3_FORCE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: e2e
+      AWS_SECRET_ACCESS_KEY: e2e
+      # Secreto de PRUEBA para firmar el webhook de Uber Eats en el e2e (no es una credencial real).
+      AGENT_CORE_UBER_WEBHOOK_SIGNING_KEY: e2e-uber-client-secret

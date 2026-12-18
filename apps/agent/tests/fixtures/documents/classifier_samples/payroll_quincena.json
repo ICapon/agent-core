@@ -1,0 +1,13 @@
+{
+  "id": "payroll_quincena",
+  "text": "RECIBO DE NOMINA\nEmpleado: Juan Perez (ficticio)\nPeriodo 2026-11-16 al 2026-11-30\nPercepciones $6,200.00\nDeducciones IMSS $310.00\nSueldo neto: Total $5,890.00",
+  "category": "payroll",
+  "vendor": null,
+  "amount": "5890.00",
+  "currency": "MXN",
+  "period_from": "2026-11-16",
+  "period_to": "2026-11-30",
+  "expected_status": "classified",
+  "min_confidence_expected": 0.85,
+  "note": null
+}

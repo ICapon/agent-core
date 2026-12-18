@@ -1,0 +1,3688 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Agent Agent Core Agent API",
+    "description": "API del agente (LangGraph): chat con streaming SSE y conversaciones. Autenticacion: JWT de la App API (Bearer o cookie HttpOnly). Spec versionado en packages/agent-api-client/openapi/agent.json (se regenera con `pnpm nx run agent:generate-clients`).",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mismo origen (gateway nginx)"
+    },
+    {
+      "url": "http://localhost:8200",
+      "description": "Agent API local directa"
+    }
+  ],
+  "paths": {
+    "/api/agent/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Estado del agente",
+        "description": "Liveness del servicio del agente. No requiere autenticacion.",
+        "operationId": "getAgentHealth",
+        "responses": {
+          "200": {
+            "description": "Servicio activo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Getagenthealth"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/chat": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Enviar un mensaje al agente (streaming SSE)",
+        "description": "Guarda el mensaje del usuario, ejecuta el grafo del agente y responde con `text/event-stream`.\n\nEventos: `meta` (ids de la conversacion y del mensaje del usuario), `delta` (fragmentos de texto), `tool_call` (el asistente llama a una tool: `id`, `name`, `args`), `tool_result` (resultado resumido, enlazado por `id`; truncado a 2000 caracteres, nunca el resultado completo; `ok=false` si la tool fallo), `usage` (modelo, tokens y latencia del turno; solo si el proveedor los reporta), `done` (mensaje del asistente guardado) o `error` (reemplaza a `done` si el turno falla). `interrupt` se emite cuando el turno deja una propuesta de cambio pendiente de aprobacion (`proposal_id`, `kind`), justo antes de `done`; `title` lleva el titulo automatico. Un cliente debe ignorar los eventos que no conozca. Cada evento es un frame SSE `event: <nombre>\\ndata: <json>\\n\\n`; el JSON de `data` esta tipado en los schemas `ChatMetaEvent`, `ChatDeltaEvent`, `ChatToolCallEvent`, `ChatToolResultEvent`, `ChatInterruptEvent`, `ChatTitleEvent`, `ChatUsageEvent`, `ChatDoneEvent` y `ChatErrorEvent` (ver `x-sse-events`). Orden: `meta`, (`delta` | `tool_call` | `tool_result`)*, `usage`?, `title`?, y `done` o `error` siempre al final; `tool_call` siempre precede a su `tool_result`.\n\nPersistencia: el mensaje del asistente se guarda una vez al terminar el turno como partes tipadas en orden (`text`, `tool_call`, `tool_result`), junto con `model`, `input_tokens`, `output_tokens` y `latency_ms`. Si el stream se corta se guarda lo acumulado (incluidas las tool calls ya emitidas) con `status=interrupted`; si el turno falla, con `status=error`.\n\n`tenant_id` y `user_id` salen del JWT. Si `conversation_id` no pertenece al usuario responde 404.\n\nConcurrencia: solo hay un turno a la vez por conversacion. Si ya hay uno en curso responde 409 con el codigo de dominio `conversation_busy` (no se guarda nada); el lock se libera siempre al terminar el turno (fin, error o desconexion) y vence solo si el proceso cae. Si la conversacion se creo con otra version del grafo, el hilo del agente se reinicia desde el historial guardado y las propuestas pendientes de esa conversacion pasan a `expired` (se avisa con un `delta` al inicio del turno).\n\n`restaurant_id` (opcional) se valida contra el tenant del JWT consultando la App API: si no existe o es de otro tenant responde 404 y no se crea ni modifica nada. Una conversacion nueva guarda su `restaurant_id`; si una conversacion existente ya tiene otro restaurante responde 409; si se omite en una existente se reutiliza el de la conversacion. Si no se puede verificar el turno se rechaza (502 App API caida, 503 servicio de negocio sin configurar). `branch_id` (opcional, requiere `restaurant_id`) es la sucursal seleccionada en la app: se valida contra las sucursales del restaurante (404 `Sucursal no encontrada`) y el agente la usa por defecto en ese turno; no se guarda en la conversacion. Limite de uso: 429 con `Retry-After` si el usuario o su negocio superan los mensajes por minuto configurados.",
+        "operationId": "sendChatMessage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Flujo SSE del turno.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "event: meta\ndata: {\"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\", \"user_message_id\": \"b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90\", \"user_seq\": 1}\n\nevent: delta\ndata: {\"text\": \"Reviso el restaurante. \"}\n\nevent: tool_call\ndata: {\"type\": \"tool_call\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"get_restaurant\", \"args\": {\"restaurant_id\": \"9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44\"}}\n\nevent: tool_result\ndata: {\"type\": \"tool_result\", \"id\": \"toolu_01A09q90qw90lq917835lq9\", \"name\": \"get_restaurant\", \"ok\": true, \"summary\": \"Tacos El Gordo: 2 sucursales (Centro, Norte).\", \"ref\": null}\n\nevent: delta\ndata: {\"text\": \"Listo, preparo la propuesta.\"}\n\nevent: usage\ndata: {\"model\": \"claude-sonnet-5-5\", \"input_tokens\": 1834, \"output_tokens\": 212, \"latency_ms\": 2410}\n\nevent: done\ndata: {\"message_id\": \"c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18\", \"seq\": 2, \"conversation_id\": \"3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10\"}\n\n",
+                "x-sse-events": {
+                  "meta": {
+                    "$ref": "#/components/schemas/ChatMetaEvent"
+                  },
+                  "delta": {
+                    "$ref": "#/components/schemas/ChatDeltaEvent"
+                  },
+                  "done": {
+                    "$ref": "#/components/schemas/ChatDoneEvent"
+                  },
+                  "error": {
+                    "$ref": "#/components/schemas/ChatErrorEvent"
+                  },
+                  "tool_call": {
+                    "$ref": "#/components/schemas/ChatToolCallEvent"
+                  },
+                  "tool_result": {
+                    "$ref": "#/components/schemas/ChatToolResultEvent"
+                  },
+                  "interrupt": {
+                    "$ref": "#/components/schemas/ChatInterruptEvent"
+                  },
+                  "title": {
+                    "$ref": "#/components/schemas/ChatTitleEvent"
+                  },
+                  "usage": {
+                    "$ref": "#/components/schemas/ChatUsageEvent"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Se supero el limite de mensajes por minuto (usuario o tenant). Incluye `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos para reintentar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Demasiados mensajes para este usuario. Intenta de nuevo en 12 s."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "No autenticado"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conversacion no existe o es de otro tenant/usuario, o el `restaurant_id` no existe o es de otro tenant, o el `branch_id` no es una sucursal de ese restaurante.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "conversation": {
+                    "value": {
+                      "detail": "Conversacion no encontrada"
+                    }
+                  },
+                  "restaurant": {
+                    "value": {
+                      "detail": "Restaurante no encontrado"
+                    }
+                  },
+                  "branch": {
+                    "value": {
+                      "detail": "Sucursal no encontrada"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La conversacion ya pertenece a otro restaurante que el `restaurant_id` enviado, o ya hay un turno en curso en la conversacion (codigo de dominio `conversation_busy`; reintenta al terminar).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "examples": {
+                  "restaurant": {
+                    "value": {
+                      "detail": "La conversacion pertenece a otro restaurante; inicia una conversacion nueva"
+                    }
+                  },
+                  "conversation_busy": {
+                    "value": {
+                      "detail": "La conversacion tiene un turno en curso; espera a que termine e intenta de nuevo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "No se pudo verificar el restaurante: la App API fallo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "No se pudo verificar el restaurante; intenta de nuevo mas tarde"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se puede verificar el restaurante: servicio de negocio no configurado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "No se puede verificar el restaurante: servicio de negocio no configurado"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/conversations": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Listar conversaciones del usuario",
+        "description": "Conversaciones del usuario autenticado (tenant_id y user_id salen del JWT), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior. Con `restaurant_id` devuelve solo las conversaciones de ese restaurante (las legacy sin restaurante solo aparecen sin filtro). Por defecto excluye las archivadas; con `archived=true` devuelve solo las archivadas. Las borradas nunca aparecen.",
+        "operationId": "listConversations",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Tamano de pagina.",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Tamano de pagina."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` de la pagina anterior.",
+              "title": "Cursor"
+            },
+            "description": "`next_cursor` de la pagina anterior."
+          },
+          {
+            "name": "restaurant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra por restaurante; si se omite se listan todas las del usuario.",
+              "examples": [
+                "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+              ],
+              "title": "Restaurant Id"
+            },
+            "description": "Filtra por restaurante; si se omite se listan todas las del usuario."
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "false (defecto): solo no archivadas; true: solo archivadas.",
+              "default": false,
+              "title": "Archived"
+            },
+            "description": "false (defecto): solo no archivadas; true: solo archivadas."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cursor o parametros invalidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/conversations/{conversation_id}": {
+      "patch": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Renombrar o archivar una conversacion",
+        "description": "Actualiza una conversacion del usuario autenticado. `title` la renombra y fija `title_source=user` (el titulo automatico ya no la sobrescribe); `archived=true` la archiva (sale del listado por defecto, sin purga) y `archived=false` la desarchiva. Hay que enviar al menos uno de los dos campos. No cambia `updated_at`, asi el orden del listado no se altera.",
+        "operationId": "renameConversation",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conversacion no existe o es de otro tenant/usuario.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Conversacion no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cuerpo invalido (titulo vacio o demasiado largo, o ningun campo).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Borrar una conversacion",
+        "description": "Borrado logico: la conversacion deja de aparecer y de aceptar mensajes (404 en adelante) y se borran ya los checkpoints del hilo del agente (thread_id = conversation_id); sus propuestas de cambio pendientes pasan a `expired` y ya no se pueden aprobar. Los mensajes se purgan despues por el job de mantenimiento (30 dias). Borrar una ya borrada o ajena devuelve 404.",
+        "operationId": "deleteConversation",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Conversacion borrada."
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conversacion no existe o es de otro tenant/usuario.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Conversacion no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Historial de mensajes (keyset por seq)",
+        "description": "Mensajes de una conversacion del usuario, del mas nuevo al mas antiguo. Paginacion keyset por `seq` (`seq < before_seq`), nunca OFFSET: pasa `next_before_seq` para cargar mensajes mas antiguos. `content` son partes tipadas (`text`, `tool_call`, `tool_result`, `proposal_ref`, `attachment`). El `status` indica si el mensaje esta `complete`, `interrupted` (stream cortado) o `error`. Las ramas por edicion llevan `parent_message_id` (el mensaje que reemplazan).",
+        "operationId": "listConversationMessages",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Tamano de pagina.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Tamano de pagina."
+          },
+          {
+            "name": "before_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo mensajes con seq menor a este valor.",
+              "title": "Before Seq"
+            },
+            "description": "Solo mensajes con seq menor a este valor."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conversacion no existe o es de otro tenant/usuario.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Conversacion no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/conversations/{conversation_id}/messages/{message_id}/edit": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Editar un mensaje del usuario (crea una rama)",
+        "description": "Crea un mensaje de usuario nuevo con el texto editado y `parent_message_id` apuntando al original. No muta el historial: el original se conserva y el nuevo recibe el siguiente `seq`. Solo se pueden editar mensajes con rol `user`. No ejecuta al agente: el cliente pide la nueva respuesta aparte.",
+        "operationId": "editMessage",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rama creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conversacion o el mensaje no existe, o es de otro tenant/usuario.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Mensaje no encontrado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Solo se pueden editar mensajes del usuario.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Solo se pueden editar mensajes del usuario"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Texto vacio o demasiado largo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/memories": {
+      "get": {
+        "tags": [
+          "memories"
+        ],
+        "summary": "Listar memorias del negocio",
+        "description": "Memorias vivas del tenant del JWT (reglas, preferencias y hechos), de la mas reciente a la mas antigua. Paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior.\n\nSin `restaurant_id` devuelve todas las del tenant (alcance tenant y de cada restaurante). Con `restaurant_id` devuelve las que aplican a ese restaurante: las suyas y, salvo `include_tenant=false`, las de alcance tenant (las mismas que el agente puede recuperar en una conversacion de ese restaurante). Nunca devuelve memorias de otro tenant ni borradas.",
+        "operationId": "listMemories",
+        "parameters": [
+          {
+            "name": "restaurant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Solo las memorias que aplican a este restaurante.",
+              "examples": [
+                "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+              ],
+              "title": "Restaurant Id"
+            },
+            "description": "Solo las memorias que aplican a este restaurante."
+          },
+          {
+            "name": "include_tenant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Con `restaurant_id`: incluir tambien las de alcance tenant.",
+              "default": true,
+              "title": "Include Tenant"
+            },
+            "description": "Con `restaurant_id`: incluir tambien las de alcance tenant."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rule",
+                    "preference",
+                    "fact"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra por tipo.",
+              "title": "Kind"
+            },
+            "description": "Filtra por tipo."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Tamano de pagina.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Tamano de pagina."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` de la pagina anterior.",
+              "title": "Cursor"
+            },
+            "description": "`next_cursor` de la pagina anterior."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cursor invalido (`detail` texto) o parametros fuera de rango (`detail` lista de errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "cursor": {
+                    "value": {
+                      "detail": "Cursor invalido"
+                    }
+                  },
+                  "params": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "less_than_equal",
+                          "loc": [
+                            "query",
+                            "limit"
+                          ],
+                          "msg": "Input should be less than or equal to 100",
+                          "input": "500"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "memories"
+        ],
+        "summary": "Crear una memoria",
+        "description": "Guarda una regla, preferencia o hecho del negocio y calcula su embedding (OpenAI `text-embedding-3-small`; el modelo queda registrado en la fila). Desde el panel la creacion es explicita del usuario (no requiere confirmacion adicional).\n\nSin `restaurant_id` aplica a todo el negocio (alcance tenant). Con `restaurant_id` aplica solo a ese restaurante, que se valida contra el tenant del JWT consultando la App API (404 si no existe o es de otro tenant; 502/503 si no se puede verificar). El contenido se normaliza (espacios), admite hasta 500 caracteres y no puede contener datos personales de clientes (correos, telefonos). 409 si ya existe una memoria igual en el mismo alcance o si el tenant alcanzo su cuota.",
+        "operationId": "createMemory",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Memoria creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El `restaurant_id` no existe o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Restaurante no encontrado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe una memoria con el mismo contenido en el mismo alcance, o se alcanzo la cuota de memorias del tenant.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "duplicate": {
+                    "value": {
+                      "detail": "Ya existe una memoria con ese contenido en este alcance"
+                    }
+                  },
+                  "quota": {
+                    "value": {
+                      "detail": "Se alcanzo el limite de memorias de este negocio; borra alguna antes de guardar otra"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Body invalido: contenido vacio, de mas de 500 caracteres o con datos personales (correos, telefonos), `kind` desconocido o PATCH sin campos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "value_error",
+                      "loc": [
+                        "body",
+                        "content"
+                      ],
+                      "msg": "Value error, La memoria no debe contener datos personales (correos o telefonos)",
+                      "input": "Avisar a cliente@example.com"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "No se pudo verificar el restaurante (App API) o fallo el proveedor de embeddings.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "restaurant": {
+                    "value": {
+                      "detail": "No se pudo verificar el restaurante; intenta de nuevo mas tarde"
+                    }
+                  },
+                  "embedding": {
+                    "value": {
+                      "detail": "No se pudo calcular el embedding; intenta de nuevo mas tarde"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio de negocio o proveedor de embeddings no configurado.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "restaurant": {
+                    "value": {
+                      "detail": "No se puede verificar el restaurante: servicio de negocio no configurado"
+                    }
+                  },
+                  "embedding": {
+                    "value": {
+                      "detail": "Memoria no disponible: proveedor de embeddings no configurado"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/memories/{memory_id}": {
+      "patch": {
+        "tags": [
+          "memories"
+        ],
+        "summary": "Editar una memoria",
+        "description": "Cambia el contenido y/o el tipo de una memoria del tenant del JWT. Si cambia el contenido se recalcula el embedding con el modelo actual (y se actualiza `embedding_model`). El alcance (tenant/restaurante) no se edita: para moverla, borrala y creala de nuevo. Mismas reglas de contenido que al crear.",
+        "operationId": "updateMemory",
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memory Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La memoria no existe, ya se borro o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Memoria no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe una memoria con el mismo contenido en el mismo alcance, o se alcanzo la cuota de memorias del tenant.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "duplicate": {
+                    "value": {
+                      "detail": "Ya existe una memoria con ese contenido en este alcance"
+                    }
+                  },
+                  "quota": {
+                    "value": {
+                      "detail": "Se alcanzo el limite de memorias de este negocio; borra alguna antes de guardar otra"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Body invalido: contenido vacio, de mas de 500 caracteres o con datos personales (correos, telefonos), `kind` desconocido o PATCH sin campos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "value_error",
+                      "loc": [
+                        "body",
+                        "content"
+                      ],
+                      "msg": "Value error, La memoria no debe contener datos personales (correos o telefonos)",
+                      "input": "Avisar a cliente@example.com"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "El proveedor de embeddings fallo.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No se pudo calcular el embedding; intenta de nuevo mas tarde"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No hay proveedor de embeddings configurado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Memoria no disponible: proveedor de embeddings no configurado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "memories"
+        ],
+        "summary": "Borrar una memoria",
+        "description": "Borrado logico: la memoria deja de listarse y de recuperarse en el chat de inmediato; la purga dura la hace un job de mantenimiento. 404 si no existe, ya se borro o es de otro tenant.",
+        "operationId": "deleteMemory",
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Memory Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Memoria borrada."
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La memoria no existe, ya se borro o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Memoria no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/proposals": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Listar propuestas de cambio",
+        "description": "Propuestas del tenant del JWT, de la mas reciente a la mas antigua (paginacion keyset con `cursor` opaco: pasa `next_cursor` de la respuesta anterior). Filtros opcionales: `status`, `restaurant_id` y `conversation_id`. Las pendientes vencidas se marcan `expired` antes de listar. `before`/`after` son los datos validados por codigo; lo que se aprueba es `after`.",
+        "operationId": "listProposals",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected",
+                    "applied",
+                    "expired",
+                    "error"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra por estado.",
+              "title": "Status"
+            },
+            "description": "Filtra por estado."
+          },
+          {
+            "name": "restaurant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra por restaurante.",
+              "title": "Restaurant Id"
+            },
+            "description": "Filtra por restaurante."
+          },
+          {
+            "name": "conversation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra por conversacion de origen.",
+              "title": "Conversation Id"
+            },
+            "description": "Filtra por conversacion de origen."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Tamano de pagina (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Tamano de pagina (1-100)."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` de la pagina anterior.",
+              "title": "Cursor"
+            },
+            "description": "`next_cursor` de la pagina anterior."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cursor invalido (`detail` texto) o parametros fuera de rango/valor (`detail` lista de errores).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "cursor": {
+                    "value": {
+                      "detail": "Cursor invalido"
+                    }
+                  },
+                  "params": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "enum",
+                          "loc": [
+                            "query",
+                            "status"
+                          ],
+                          "msg": "Input should be 'pending', 'approved', 'rejected', 'applied', 'expired' or 'error'",
+                          "input": "done"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/proposals/{proposal_id}": {
+      "get": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Obtener una propuesta de cambio",
+        "description": "Detalle de una propuesta del tenant del JWT, con `before` (estado actual en la App API al proponer) y `after` (el cambio validado que se aprobaria). Si la propuesta es de otro tenant responde 404 (no revela su existencia). Una pendiente vencida se marca `expired` antes de responder.",
+        "operationId": "getProposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La propuesta no existe o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Propuesta no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/proposals/{proposal_id}/approve": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Aprobar una propuesta de cambio",
+        "description": "Marca la propuesta `pending` como `approved` (decision atomica, una sola vez) y reanuda el grafo. Las propuestas de precio y pausa de productos se aplican en la plataforma (Uber Eats) al aprobarse: la App API relee el menu y solo pasa a `applied` si la plataforma lo confirma; si no, queda en `error` con el detalle en `apply_result` (un precio que ya cambio en la plataforma se omite como `stale`). Horarios especiales y cierres tambien se publican en Uber Eats al aprobarse (se verifica releyendo los horarios); si la sucursal no esta conectada quedan en `approved` con `publish_status=unsupported` en `apply_result`. Si la aplicacion fallo (`error`) o quedo sin confirmar, volver a llamar a este endpoint la reintenta (idempotente; no reanuda el grafo otra vez). Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.",
+        "operationId": "approveProposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProposalDecisionIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDecisionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario en el negocio no permite decidir (solo owner, admin o approver).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Tu rol no permite aprobar ni rechazar cambios (se requiere owner, admin o approver)"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La propuesta no existe o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Propuesta no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La propuesta ya no esta pendiente: se aprobo, se rechazo o expiro.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "La propuesta ya no esta pendiente (se decidio o expiro)"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Body invalido (p. ej. `note` de mas de 500 caracteres).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_long",
+                      "loc": [
+                        "body",
+                        "note"
+                      ],
+                      "msg": "String should have at most 500 characters",
+                      "input": "..."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/v1/proposals/{proposal_id}/reject": {
+      "post": {
+        "tags": [
+          "proposals"
+        ],
+        "summary": "Rechazar una propuesta de cambio",
+        "description": "Marca la propuesta `pending` como `rejected` (decision atomica, una sola vez) y reanuda el grafo para que el asistente lo comunique; no se hace ningun cambio. Reanuda el hilo del agente con `Command(resume=...)`: el asistente responde en la conversacion (mensaje guardado en el historial). `conversation_resumed=false` si el hilo ya no esperaba esta propuesta (el usuario siguio la conversacion o el checkpoint se limpio); la decision queda registrada igual. Lo aprobado es siempre el `after` guardado en la propuesta, nunca texto del modelo. Solo el tenant dueño decide (otro tenant: 404) y solo con rol owner, admin o approver (403 si el rol es proposer o viewer; se consulta a la App API en cada decision); 409 si ya no esta pendiente (decidida o expirada). El body es opcional.",
+        "operationId": "rejectProposal",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProposalDecisionIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDecisionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el JWT o es invalido/expirado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No autenticado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario en el negocio no permite decidir (solo owner, admin o approver).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Tu rol no permite aprobar ni rechazar cambios (se requiere owner, admin o approver)"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La propuesta no existe o es de otro tenant.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Propuesta no encontrada"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La propuesta ya no esta pendiente: se aprobo, se rechazo o expiro.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "La propuesta ya no esta pendiente (se decidio o expiro)"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Body invalido (p. ej. `note` de mas de 500 caracteres).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "string_too_long",
+                      "loc": [
+                        "body",
+                        "note"
+                      ],
+                      "msg": "String should have at most 500 characters",
+                      "input": "..."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AttachmentPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "attachment",
+            "title": "Type",
+            "default": "attachment"
+          },
+          "attachment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Attachment Id",
+            "description": "Id del adjunto."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Name",
+            "description": "Nombre del archivo."
+          },
+          "mime_type": {
+            "type": "string",
+            "maxLength": 127,
+            "title": "Mime Type",
+            "description": "Tipo MIME.",
+            "examples": [
+              "image/png"
+            ]
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes",
+            "description": "Tamano en bytes, si se conoce."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "attachment_id",
+          "name",
+          "mime_type",
+          "size_bytes"
+        ],
+        "title": "AttachmentPart",
+        "description": "Adjunto. Reservado: los adjuntos estan fuera del MVP y aun no se generan."
+      },
+      "ChatIn": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Message",
+            "description": "Mensaje del usuario.",
+            "examples": [
+              "Sube 10% las hamburguesas"
+            ]
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "Conversacion existente. Si se omite se crea una nueva (su id llega en el evento `meta`).",
+            "examples": [
+              "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10"
+            ]
+          },
+          "restaurant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restaurant Id",
+            "description": "Restaurante sobre el que opera el agente. tenant_id y user_id salen del JWT, nunca del body. Se valida contra el tenant del JWT (404 si no existe o es de otro tenant; 409 si la conversacion ya es de otro restaurante). Si se omite en una conversacion existente se usa el restaurante de la conversacion.",
+            "examples": [
+              "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+            ]
+          },
+          "branch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id",
+            "description": "Sucursal activa del turno (opcional; requiere `restaurant_id`). Se valida contra las sucursales del restaurante (404 si no pertenece). Es solo el valor por defecto del turno: el agente la usa cuando el usuario no nombra otra sucursal; sin ella opera sobre todas. No se guarda en la conversacion.",
+            "examples": [
+              "5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatIn",
+        "examples": [
+          {
+            "message": "Sube 10% las hamburguesas",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+          },
+          {
+            "branch_id": "5b8e2a14-3c7d-4f60-9a1e-6d2c8b4f7e03",
+            "message": "Cierra hoy a las 6pm",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+          },
+          {
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "message": "Y las bebidas?"
+          }
+        ]
+      },
+      "ConversationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Titulo; por defecto el inicio del primer mensaje."
+          },
+          "title_source": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "user"
+            ],
+            "title": "Title Source",
+            "description": "`auto`: generado por el agente; `user`: lo puso el usuario (no se sobrescribe)."
+          },
+          "restaurant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restaurant Id",
+            "description": "Restaurante de la conversacion; null en conversaciones anteriores a F7 o creadas sin restaurante."
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At",
+            "description": "Cuando se archivo; null si no esta archivada (aparece en el listado por defecto)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "title_source",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ConversationOut",
+        "examples": [
+          {
+            "created_at": "2026-11-25T10:00:00Z",
+            "id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "title": "Sube 10% las hamburguesas",
+            "title_source": "auto",
+            "updated_at": "2026-11-25T10:02:31Z"
+          }
+        ]
+      },
+      "ConversationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Cursor opaco para la siguiente pagina; null si no hay mas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConversationPage",
+        "examples": [
+          {
+            "items": [
+              {
+                "created_at": "2026-11-25T10:00:00Z",
+                "id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "title": "Sube 10% las hamburguesas",
+                "title_source": "auto",
+                "updated_at": "2026-11-25T10:02:31Z"
+              }
+            ],
+            "next_cursor": "MjAyNi0xMS0yNVQxMDowMjozMVp8M2YyYjhjMWU"
+          }
+        ]
+      },
+      "ConversationPatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Nuevo titulo (fija `title_source` en `user`)."
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived",
+            "description": "true archiva la conversacion; false la desarchiva. Omitido, no cambia."
+          }
+        },
+        "type": "object",
+        "title": "ConversationPatch",
+        "examples": [
+          {
+            "title": "Precios de hamburguesas"
+          },
+          {
+            "archived": true
+          }
+        ]
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "examples": [
+              "Conversacion no encontrada"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MemoryCreate": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Content",
+            "description": "Regla, preferencia o hecho del negocio. Sin datos personales de clientes."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "preference",
+              "fact"
+            ],
+            "title": "Kind",
+            "description": "Tipo de memoria.",
+            "default": "rule"
+          },
+          "restaurant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restaurant Id",
+            "description": "Restaurante al que aplica (se valida contra el tenant del JWT). Si se omite, aplica a todo el negocio."
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "MemoryCreate",
+        "examples": [
+          {
+            "content": "Nunca subas el precio de las bebidas",
+            "kind": "rule",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+          },
+          {
+            "content": "Preferimos promociones los martes",
+            "kind": "preference"
+          }
+        ]
+      },
+      "MemoryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "preference",
+              "fact"
+            ],
+            "title": "Kind",
+            "description": "rule (regla), preference (preferencia) o fact (hecho del negocio)."
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Texto en lenguaje natural."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "restaurant"
+            ],
+            "title": "Scope",
+            "description": "tenant: aplica a todo el negocio; restaurant: solo a `restaurant_id`."
+          },
+          "restaurant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restaurant Id",
+            "description": "Restaurante de la memoria; null si el alcance es tenant."
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model",
+            "description": "Modelo con el que se calculo el embedding (A1)."
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id",
+            "description": "Mensaje del chat que origino la memoria; null si se creo desde el panel/API."
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By",
+            "description": "Usuario que la creo."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "content",
+          "scope",
+          "restaurant_id",
+          "embedding_model",
+          "source_message_id",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MemoryOut",
+        "examples": [
+          {
+            "content": "Nunca subas el precio de las bebidas",
+            "created_at": "2026-11-27T10:00:00Z",
+            "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+            "embedding_model": "text-embedding-3-small",
+            "id": "8d3f6b2a-4c1e-4f7a-9b0d-2e5c7a1f3b64",
+            "kind": "rule",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "scope": "restaurant",
+            "source_message_id": "b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90",
+            "updated_at": "2026-11-27T10:00:00Z"
+          }
+        ]
+      },
+      "MemoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Memorias de la mas reciente a la mas antigua."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Cursor opaco para la siguiente pagina; null si no hay mas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "MemoryPage",
+        "examples": [
+          {
+            "items": [
+              {
+                "content": "Nunca subas el precio de las bebidas",
+                "created_at": "2026-11-27T10:00:00Z",
+                "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+                "embedding_model": "text-embedding-3-small",
+                "id": "8d3f6b2a-4c1e-4f7a-9b0d-2e5c7a1f3b64",
+                "kind": "rule",
+                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "scope": "restaurant",
+                "updated_at": "2026-11-27T10:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "MemoryPatch": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "description": "Nuevo texto (recalcula el embedding)."
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rule",
+                  "preference",
+                  "fact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "Nuevo tipo."
+          }
+        },
+        "type": "object",
+        "title": "MemoryPatch",
+        "examples": [
+          {
+            "content": "Nunca subas el precio de las bebidas ni de los postres"
+          },
+          {
+            "kind": "fact"
+          }
+        ]
+      },
+      "MessageEdit": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Nuevo texto del mensaje del usuario."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MessageEdit",
+        "examples": [
+          {
+            "text": "Sube 15% las hamburguesas"
+          }
+        ]
+      },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq",
+            "description": "Orden incremental dentro de la conversacion."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant",
+              "system",
+              "tool"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextPart"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolCallPart"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolResultPart"
+                },
+                {
+                  "$ref": "#/components/schemas/ProposalRefPart"
+                },
+                {
+                  "$ref": "#/components/schemas/AttachmentPart"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "attachment": "#/components/schemas/AttachmentPart",
+                  "proposal_ref": "#/components/schemas/ProposalRefPart",
+                  "text": "#/components/schemas/TextPart",
+                  "tool_call": "#/components/schemas/ToolCallPart",
+                  "tool_result": "#/components/schemas/ToolResultPart"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Content",
+            "description": "Partes tipadas del mensaje (discriminadas por `type`)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "interrupted",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "parent_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Message Id",
+            "description": "Si el mensaje es una edicion/rama, el mensaje que reemplaza; null si no."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Modelo que genero el mensaje (asistente); null si no consta."
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens",
+            "description": "Tokens de entrada del turno, si se reportaron."
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens",
+            "description": "Tokens de salida del turno, si se reportaron."
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms",
+            "description": "Latencia del turno en ms, si se midio."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "seq",
+          "role",
+          "content",
+          "status",
+          "created_at"
+        ],
+        "title": "MessageOut",
+        "examples": [
+          {
+            "content": [
+              {
+                "text": "Listo, preparo la propuesta.",
+                "type": "text"
+              }
+            ],
+            "created_at": "2026-11-25T10:00:05Z",
+            "id": "c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18",
+            "input_tokens": 812,
+            "latency_ms": 1830,
+            "model": "claude-sonnet-4-5",
+            "output_tokens": 64,
+            "role": "assistant",
+            "seq": 2,
+            "status": "complete"
+          }
+        ]
+      },
+      "MessagePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Mensajes del mas nuevo al mas antiguo (seq descendente)."
+          },
+          "next_before_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Seq",
+            "description": "Pasalo como `before_seq` para pedir mensajes mas antiguos; null si no hay mas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_before_seq"
+        ],
+        "title": "MessagePage",
+        "examples": [
+          {
+            "items": [
+              {
+                "content": [
+                  {
+                    "text": "Listo, preparo la propuesta.",
+                    "type": "text"
+                  }
+                ],
+                "created_at": "2026-11-25T10:00:05Z",
+                "id": "c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18",
+                "input_tokens": 812,
+                "latency_ms": 1830,
+                "model": "claude-sonnet-4-5",
+                "output_tokens": 64,
+                "role": "assistant",
+                "seq": 2,
+                "status": "complete"
+              }
+            ],
+            "next_before_seq": 2
+          }
+        ]
+      },
+      "ProposalDecisionIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Nota opcional de la decision."
+          }
+        },
+        "type": "object",
+        "title": "ProposalDecisionIn",
+        "description": "Body opcional de approve/reject.",
+        "examples": [
+          {
+            "note": "Ok para Nochebuena"
+          }
+        ]
+      },
+      "ProposalDecisionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "holiday_hours",
+              "closure",
+              "price_change",
+              "pause",
+              "meta_post",
+              "meta_comment_reply"
+            ],
+            "title": "Kind",
+            "description": "Tipo de cambio propuesto."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "applied",
+              "expired",
+              "error"
+            ],
+            "title": "Status",
+            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (la plataforma confirmo el cambio al releerla), error (aprobada pero la plataforma no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
+          },
+          "restaurant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Restaurant Id",
+            "description": "Restaurante al que aplica el cambio."
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "Conversacion que origino la propuesta."
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Resumen legible del cambio, generado por codigo (no por el modelo)."
+          },
+          "before": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Before",
+            "description": "Estado actual del negocio (leido de la App API al proponer)."
+          },
+          "after": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "After",
+            "description": "Cambio validado por codigo: lo que se aprueba es exactamente esto."
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By",
+            "description": "Usuario cuya conversacion origino la propuesta."
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By",
+            "description": "Usuario que aprobo o rechazo."
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note",
+            "description": "Nota opcional de quien decidio."
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At",
+            "description": "Cuando se aplico en la plataforma (solo `applied`)."
+          },
+          "apply_result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Result",
+            "description": "Resultado por producto al aplicar (`results[].status`: applied, stale, failed...)."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "Si sigue pendiente a esta hora, pasa a `expired`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "conversation_resumed": {
+            "type": "boolean",
+            "title": "Conversation Resumed",
+            "description": "true si la decision reanudo el grafo de la conversacion (el asistente responde en el hilo). false si el hilo ya no estaba esperando esta propuesta (el usuario siguio la conversacion): la decision igual queda registrada."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "restaurant_id",
+          "conversation_id",
+          "summary",
+          "before",
+          "after",
+          "created_by",
+          "decided_by",
+          "decided_at",
+          "decision_note",
+          "expires_at",
+          "created_at",
+          "updated_at",
+          "conversation_resumed"
+        ],
+        "title": "ProposalDecisionOut",
+        "examples": [
+          {
+            "after": {
+              "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+              "closed": false,
+              "closes": "15:00",
+              "date": "2026-12-24",
+              "note": "Nochebuena",
+              "opens": "10:00",
+              "timezone": "America/Mexico_City"
+            },
+            "before": {
+              "branches": [
+                {
+                  "hours": {
+                    "mon": [
+                      [
+                        "09:00",
+                        "22:00"
+                      ]
+                    ]
+                  },
+                  "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+                  "name": "Centro"
+                }
+              ],
+              "restaurant": {
+                "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "name": "Tacos El Gordo",
+                "timezone": "America/Mexico_City"
+              }
+            },
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "conversation_resumed": true,
+            "created_at": "2026-11-27T10:00:00Z",
+            "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+            "decided_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+            "expires_at": "2026-11-28T10:00:00Z",
+            "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
+            "kind": "holiday_hours",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "status": "approved",
+            "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+            "updated_at": "2026-11-27T10:00:00Z"
+          }
+        ]
+      },
+      "ProposalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "holiday_hours",
+              "closure",
+              "price_change",
+              "pause",
+              "meta_post",
+              "meta_comment_reply"
+            ],
+            "title": "Kind",
+            "description": "Tipo de cambio propuesto."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "applied",
+              "expired",
+              "error"
+            ],
+            "title": "Status",
+            "description": "pending (espera decision), approved (aprobada; aun no aplicada), rejected, applied (la plataforma confirmo el cambio al releerla), error (aprobada pero la plataforma no lo confirmo, total o parcialmente; ver `apply_result`) o expired (nadie decidio a tiempo)."
+          },
+          "restaurant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Restaurant Id",
+            "description": "Restaurante al que aplica el cambio."
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "Conversacion que origino la propuesta."
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Resumen legible del cambio, generado por codigo (no por el modelo)."
+          },
+          "before": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Before",
+            "description": "Estado actual del negocio (leido de la App API al proponer)."
+          },
+          "after": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "After",
+            "description": "Cambio validado por codigo: lo que se aprueba es exactamente esto."
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By",
+            "description": "Usuario cuya conversacion origino la propuesta."
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By",
+            "description": "Usuario que aprobo o rechazo."
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note",
+            "description": "Nota opcional de quien decidio."
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At",
+            "description": "Cuando se aplico en la plataforma (solo `applied`)."
+          },
+          "apply_result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Result",
+            "description": "Resultado por producto al aplicar (`results[].status`: applied, stale, failed...)."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "Si sigue pendiente a esta hora, pasa a `expired`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "restaurant_id",
+          "conversation_id",
+          "summary",
+          "before",
+          "after",
+          "created_by",
+          "decided_by",
+          "decided_at",
+          "decision_note",
+          "expires_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProposalOut",
+        "examples": [
+          {
+            "after": {
+              "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+              "closed": false,
+              "closes": "15:00",
+              "date": "2026-12-24",
+              "note": "Nochebuena",
+              "opens": "10:00",
+              "timezone": "America/Mexico_City"
+            },
+            "before": {
+              "branches": [
+                {
+                  "hours": {
+                    "mon": [
+                      [
+                        "09:00",
+                        "22:00"
+                      ]
+                    ]
+                  },
+                  "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+                  "name": "Centro"
+                }
+              ],
+              "restaurant": {
+                "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "name": "Tacos El Gordo",
+                "timezone": "America/Mexico_City"
+              }
+            },
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "created_at": "2026-11-27T10:00:00Z",
+            "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+            "expires_at": "2026-11-28T10:00:00Z",
+            "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
+            "kind": "holiday_hours",
+            "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+            "status": "pending",
+            "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+            "updated_at": "2026-11-27T10:00:00Z"
+          }
+        ]
+      },
+      "ProposalPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Cursor opaco de la siguiente pagina; null si no hay mas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProposalPage",
+        "examples": [
+          {
+            "items": [
+              {
+                "after": {
+                  "branch_id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+                  "closed": false,
+                  "closes": "15:00",
+                  "date": "2026-12-24",
+                  "note": "Nochebuena",
+                  "opens": "10:00",
+                  "timezone": "America/Mexico_City"
+                },
+                "before": {
+                  "branches": [
+                    {
+                      "hours": {
+                        "mon": [
+                          [
+                            "09:00",
+                            "22:00"
+                          ]
+                        ]
+                      },
+                      "id": "2c6d8e1f-0a3b-4c5d-9e7f-8a1b2c3d4e5f",
+                      "name": "Centro"
+                    }
+                  ],
+                  "restaurant": {
+                    "id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                    "name": "Tacos El Gordo",
+                    "timezone": "America/Mexico_City"
+                  }
+                },
+                "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+                "created_at": "2026-11-27T10:00:00Z",
+                "created_by": "1b7c2d9e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+                "expires_at": "2026-11-28T10:00:00Z",
+                "id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
+                "kind": "holiday_hours",
+                "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44",
+                "status": "pending",
+                "summary": "Horario especial el 2026-12-24 (Centro): 10:00-15:00",
+                "updated_at": "2026-11-27T10:00:00Z"
+              }
+            ]
+          }
+        ]
+      },
+      "ProposalRefPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "proposal_ref",
+            "title": "Type",
+            "default": "proposal_ref"
+          },
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Proposal Id",
+            "description": "Id de la propuesta (GET /proposals/{id} para el antes/despues)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "proposal_id"
+        ],
+        "title": "ProposalRefPart",
+        "description": "Referencia a una propuesta de cambio (`agent.change_proposals`) creada en el turno.",
+        "examples": [
+          {
+            "proposal_id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f",
+            "type": "proposal_ref"
+          }
+        ]
+      },
+      "TextPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "text",
+            "title": "Type",
+            "default": "text"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Texto plano/markdown."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "text"
+        ],
+        "title": "TextPart",
+        "description": "Texto del mensaje (usuario o asistente).",
+        "examples": [
+          {
+            "text": "Listo, preparo la propuesta.",
+            "type": "text"
+          }
+        ]
+      },
+      "ToolCallPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool_call",
+            "title": "Type",
+            "default": "tool_call"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Id de la tool call (lo da el modelo); enlaza con `tool_result.id`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nombre de la tool.",
+            "examples": [
+              "get_restaurant"
+            ]
+          },
+          "args": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Args",
+            "description": "Argumentos con los que se llamo la tool."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "name",
+          "args"
+        ],
+        "title": "ToolCallPart",
+        "description": "Llamada a una tool hecha por el asistente.",
+        "examples": [
+          {
+            "args": {
+              "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+            },
+            "id": "toolu_01A09q90qw90lq917835lq9",
+            "name": "get_restaurant",
+            "type": "tool_call"
+          }
+        ]
+      },
+      "ToolResultPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool_result",
+            "title": "Type",
+            "default": "tool_result"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Id de la tool call a la que responde (`tool_call.id`)."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Nombre de la tool (redundante con la tool call)."
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "description": "false si la tool fallo o devolvio un error controlado."
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Resumen acotado del resultado (maximo 2000 caracteres; se trunca)."
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "Referencia opcional al resultado completo (id de recurso); no se guarda entero."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "name",
+          "ok",
+          "summary",
+          "ref"
+        ],
+        "title": "ToolResultPart",
+        "description": "Resultado (resumido) de una tool call.",
+        "examples": [
+          {
+            "id": "toolu_01A09q90qw90lq917835lq9",
+            "name": "get_restaurant",
+            "ok": true,
+            "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte), zona horaria America/Mexico_City.",
+            "type": "tool_result"
+          }
+        ]
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ChatMetaEvent": {
+        "description": "Payload `data` del evento SSE `event: meta` (primer evento del turno).",
+        "examples": [
+          {
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "user_message_id": "b7e1c0a2-5f3d-4e8a-9c21-7a6d4f2e1b90",
+            "user_seq": 1
+          }
+        ],
+        "properties": {
+          "conversation_id": {
+            "description": "Conversacion del turno (nueva o existente).",
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "user_message_id": {
+            "description": "Id del mensaje del usuario ya guardado.",
+            "format": "uuid",
+            "title": "User Message Id",
+            "type": "string"
+          },
+          "user_seq": {
+            "description": "Secuencia del mensaje del usuario en la conversacion.",
+            "title": "User Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "user_message_id",
+          "user_seq"
+        ],
+        "title": "ChatMetaEvent",
+        "type": "object"
+      },
+      "ChatDeltaEvent": {
+        "description": "Payload `data` del evento SSE `event: delta` (fragmento de texto; puede haber muchos).",
+        "examples": [
+          {
+            "text": "Listo, "
+          }
+        ],
+        "properties": {
+          "text": {
+            "description": "Fragmento de texto de la respuesta; concatenar en orden.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ChatDeltaEvent",
+        "type": "object"
+      },
+      "ChatDoneEvent": {
+        "description": "Payload `data` del evento SSE `event: done` (ultimo evento de un turno correcto).",
+        "examples": [
+          {
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "message_id": "c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18",
+            "seq": 2
+          }
+        ],
+        "properties": {
+          "message_id": {
+            "description": "Id del mensaje del asistente guardado (status=complete).",
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "seq": {
+            "description": "Secuencia del mensaje del asistente en la conversacion.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "conversation_id": {
+            "description": "Conversacion del turno.",
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id",
+          "seq",
+          "conversation_id"
+        ],
+        "title": "ChatDoneEvent",
+        "type": "object"
+      },
+      "ChatErrorEvent": {
+        "description": "Payload `data` del evento SSE `event: error` (reemplaza a `done` si el turno falla).",
+        "examples": [
+          {
+            "detail": "El agente fallo al responder",
+            "message_id": "c4d2a9e7-1b63-4f05-8a7e-2d9b6c3f0e18"
+          }
+        ],
+        "properties": {
+          "detail": {
+            "description": "Descripcion del fallo.",
+            "title": "Detail",
+            "type": "string"
+          },
+          "message_id": {
+            "description": "Id del mensaje del asistente guardado con status=error (texto parcial).",
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "message_id"
+        ],
+        "title": "ChatErrorEvent",
+        "type": "object"
+      },
+      "ChatToolCallEvent": {
+        "description": "Payload `data` del evento SSE `event: tool_call`: el asistente llamo a una tool.\n\nMisma forma que la parte `tool_call` que se guarda en el mensaje del asistente (el cliente puede anadirla tal\ncual a las partes del mensaje en curso).",
+        "examples": [
+          {
+            "args": {
+              "restaurant_id": "9a1c5f70-2e4b-4c68-8f0a-5d3e7b1c2a44"
+            },
+            "id": "toolu_01A09q90qw90lq917835lq9",
+            "name": "get_restaurant",
+            "type": "tool_call"
+          }
+        ],
+        "properties": {
+          "type": {
+            "const": "tool_call",
+            "default": "tool_call",
+            "title": "Type",
+            "type": "string"
+          },
+          "id": {
+            "description": "Id de la tool call (lo da el modelo); enlaza con `tool_result.id`.",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "Nombre de la tool.",
+            "examples": [
+              "get_restaurant"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "args": {
+            "additionalProperties": true,
+            "description": "Argumentos con los que se llamo la tool.",
+            "title": "Args",
+            "type": "object"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name",
+          "args"
+        ],
+        "title": "ChatToolCallEvent",
+        "type": "object"
+      },
+      "ChatToolResultEvent": {
+        "description": "Payload `data` del evento SSE `event: tool_result`: resultado resumido de una tool call (`id` enlaza con el\n`tool_call`). Misma forma que la parte `tool_result` guardada; nunca trae el resultado completo.",
+        "examples": [
+          {
+            "id": "toolu_01A09q90qw90lq917835lq9",
+            "name": "get_restaurant",
+            "ok": true,
+            "ref": null,
+            "summary": "Tacos El Gordo: 2 sucursales (Centro, Norte).",
+            "type": "tool_result"
+          }
+        ],
+        "properties": {
+          "type": {
+            "const": "tool_result",
+            "default": "tool_result",
+            "title": "Type",
+            "type": "string"
+          },
+          "id": {
+            "description": "Id de la tool call a la que responde (`tool_call.id`).",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Nombre de la tool (redundante con la tool call).",
+            "title": "Name"
+          },
+          "ok": {
+            "description": "false si la tool fallo o devolvio un error controlado.",
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "description": "Resumen acotado del resultado (maximo 2000 caracteres; se trunca).",
+            "title": "Summary",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Referencia opcional al resultado completo (id de recurso); no se guarda entero.",
+            "title": "Ref"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name",
+          "ok",
+          "summary",
+          "ref"
+        ],
+        "title": "ChatToolResultEvent",
+        "type": "object"
+      },
+      "ChatInterruptEvent": {
+        "description": "Payload `data` del evento SSE `event: interrupt`: el grafo quedo en pausa esperando que el usuario apruebe o\nrechace una propuesta (`POST /proposals/{id}/approve|reject`). Nada se publica sin aprobacion.",
+        "examples": [
+          {
+            "kind": "holiday_hours",
+            "proposal_id": "5e0f3a2b-7c1d-4e9a-b6f8-1d2c3b4a5e6f"
+          }
+        ],
+        "properties": {
+          "proposal_id": {
+            "description": "Propuesta pendiente de decision (status=pending).",
+            "format": "uuid",
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tipo de propuesta (p. ej. holiday_hours, close, price_change, pause); null si no aplica.",
+            "title": "Kind"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "kind"
+        ],
+        "title": "ChatInterruptEvent",
+        "type": "object"
+      },
+      "ChatTitleEvent": {
+        "description": "Payload `data` del evento SSE `event: title`: titulo generado automaticamente para la conversacion\n(tras el primer intercambio; nunca sobrescribe un titulo puesto por el usuario, `title_source=user`).",
+        "examples": [
+          {
+            "conversation_id": "3f2b8c1e-6d1a-4a39-9d57-0c7f1d9a2b10",
+            "title": "Precios de hamburguesas"
+          }
+        ],
+        "properties": {
+          "conversation_id": {
+            "description": "Conversacion renombrada.",
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "title": {
+            "description": "Nuevo titulo.",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "title"
+        ],
+        "title": "ChatTitleEvent",
+        "type": "object"
+      },
+      "ChatUsageEvent": {
+        "description": "Payload `data` del evento SSE `event: usage`: consumo del turno (se guarda en el mensaje del asistente:\n`model`, `input_tokens`, `output_tokens`, `latency_ms`). Campos null si el proveedor no los reporta.",
+        "examples": [
+          {
+            "input_tokens": 1834,
+            "latency_ms": 2410,
+            "model": "claude-sonnet-5-5",
+            "output_tokens": 212
+          }
+        ],
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modelo que respondio.",
+            "examples": [
+              "claude-sonnet-5-5"
+            ],
+            "title": "Model"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tokens de entrada del turno.",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tokens de salida del turno.",
+            "title": "Output Tokens"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Duracion del turno en milisegundos.",
+            "title": "Latency Ms"
+          }
+        },
+        "required": [
+          "model",
+          "input_tokens",
+          "output_tokens",
+          "latency_ms"
+        ],
+        "title": "ChatUsageEvent",
+        "type": "object"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "chat",
+      "description": "Chat con el agente (streaming SSE)"
+    },
+    {
+      "name": "conversations",
+      "description": "Conversaciones e historial de mensajes del usuario"
+    },
+    {
+      "name": "messages",
+      "description": "Mensajes de una conversacion: historial paginado, edicion y regeneracion"
+    },
+    {
+      "name": "memories",
+      "description": "Memoria larga del negocio (reglas, preferencias y hechos) por tenant y restaurante"
+    },
+    {
+      "name": "proposals",
+      "description": "Propuestas de cambio con aprobacion humana: nada se publica sin aprobar"
+    },
+    {
+      "name": "health",
+      "description": "Estado del servicio"
+    },
+    {
+      "name": "internal",
+      "description": "Servicio a servicio (App API -> agente) con X-Service-Token. No expuesto por el gateway."
+    }
+  ]
+}

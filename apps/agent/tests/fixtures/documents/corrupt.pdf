@@ -1,0 +1,32 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 801 >>
+stream
+72 620 150 22 re S
+222 620 150 22 re S
+372 620 150 22 re S
+72 598 150 22 re S
+222 598 150 22 re S
+372 598 150 22 re S
+72 576 150 22 re S
+222 576 150 22 re S
+372 576 150 22 re S
+BT /F1 11 Tf 72 720 Td (FACTURA A-1042) Tj ET
+BT /F1 11 Tf 72 700 Td (Proveedor: Carnes Ejemplo SA de CV) Tj ET
+BT /F1 11 Tf 72 685 Td (RFC: XAXX010101000) Tj ET
+BT /F1 11 Tf 72 670 Td (Fecha: 2026-12-01) Tj ET
+BT /F1 11 Tf 78 627 Td (Concepto) Tj ET
+BT /F1 11 Tf 228 627 Td (Cantidad) Tj ET
+BT /F1 11 Tf 378 627 Td (Importe) Tj ET
+BT /F1 11 Tf 78 605 Td (Carne de res) Tj ET
+BT /F1 11 Tf 228 605 Td (20 kg) Tj ET
+BT /F1 11 Tf 378 605 
