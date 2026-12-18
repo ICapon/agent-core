@@ -10,7 +10,7 @@ import { pngBytes } from '../src/media/testing/fixtures';
 import { cookieValue, createTestApp, TestApp } from './support/test-app';
 
 /**
- * Real S3 API (KAN-254): runs against a local S3-compatible server (`pnpm s3:up`, SeaweedFS) only when
+ * Real S3 API: runs against a local S3-compatible server (`pnpm s3:up`, SeaweedFS) only when
  * S3_TEST_ENDPOINT is set, e.g. S3_TEST_ENDPOINT=http://localhost:8333. CI without it skips the suite.
  */
 const ENDPOINT = process.env.S3_TEST_ENDPOINT;
@@ -63,7 +63,7 @@ d('Media against a real S3 API (e2e)', () => {
     const m = await t.ds.getRepository(Membership).findOneByOrFail({ userId: user.id });
     const cookie = `agent_core_access_token=${cookieValue(reg, 'agent_core_access_token')}`;
     const bytes = pngBytes(12, 7);
-    const up = await request(server).post(`/api/v1/organizations/${m.organizationId}/media`).set('Cookie', cookie).field('kind', 'menu_item').attach('file', bytes, { filename: 'a.png', contentType: 'image/png' });
+    const up = await request(server).post(`/api/v1/organizations/${m.organizationId}/media`).set('Cookie', cookie).field('kind', 'other').attach('file', bytes, { filename: 'a.png', contentType: 'image/png' });
     expect(up.status).toBe(201);
     const row = await t.ds.getRepository(MediaAsset).findOneByOrFail({ id: up.body.id });
     expect(row.bucket).toBe(bucket);
@@ -82,7 +82,7 @@ d('Media against a real S3 API (e2e)', () => {
     const cookie = `agent_core_access_token=${cookieValue(reg, 'agent_core_access_token')}`;
     const base = `/api/v1/organizations/${m.organizationId}/media`;
     const bytes = pngBytes(30, 20);
-    const start = await request(server).post(`${base}/uploads`).set('Cookie', cookie).send({ kind: 'menu_item', content_type: 'image/png', size_bytes: bytes.length, filename: 'a.png' });
+    const start = await request(server).post(`${base}/uploads`).set('Cookie', cookie).send({ kind: 'other', content_type: 'image/png', size_bytes: bytes.length, filename: 'a.png' });
     expect(start.status).toBe(201);
 
     const post = async (data: Buffer, contentType = 'image/png') => {

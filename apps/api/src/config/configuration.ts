@@ -15,56 +15,10 @@ export interface AppConfig {
   exposeInternalDocs: boolean;
   /** URL publica de la web (AGENT_CORE_WEB_URL), base de los enlaces de invitacion. */
   webBaseUrl: string;
-  /** Cifrado de credenciales de plataformas: claves AES-256 (base64) por version; `currentVersion` cifra, todas descifran. */
+  /** Cifrado de credenciales de integraciones: claves AES-256 (base64) por version; `currentVersion` cifra, todas descifran. */
   credentials: { currentVersion: number; keys: Record<number, string> };
-  /** Uber Eats Marketplace (KAN-67). Sin `clientId` la integracion queda deshabilitada (el cliente falla al usarse). */
-  uberEats: {
-    /** 'sandbox' (test-api.uber.com) o 'production' (api.uber.com). El dominio del token debe coincidir con el de la API. */
-    environment: 'sandbox' | 'production';
-    clientId: string;
-    clientSecret: string;
-    /** URL de callback registrada en el dashboard de Uber (…/api/v1/integrations/ubereats/callback). */
-    redirectUri: string;
-    /** Pull periodico del menu (KAN-137): respaldo, porque Uber no publica un evento de cambio de menu. */
-    menuSync: {
-      /** Periodo (s) del barrido de tiendas conectadas. 0 = desactivado (los tests lo invocan a mano). */
-      intervalSeconds: number;
-    };
-    /** Reporting API (KAN-152): job nocturno de solicitud/descarga/ingesta de reportes CSV. */
-    reports: {
-      /** Scope OAuth del token de reportes. SUPUESTO (`eats.report`), sin verificar. */
-      scope: string;
-      /** Periodo (s) del tick del job (sondeo + solicitud si toca). 0 = desactivado (los tests lo invocan a mano). */
-      intervalSeconds: number;
-      /** Hora UTC (0-23) a partir de la cual se solicita el lote diario. */
-      runHourUtc: number;
-      /** Dias que se vuelven a pedir antes del ultimo dia asentado (asentamiento de 72 h + ajustes). */
-      resyncDays: number;
-      /** Dias hacia atras en la primera sincronizacion. */
-      initialLookbackDays: number;
-      /** Intentos de sondeo/descarga/ingesta por job antes de `failed`. */
-      maxJobAttempts: number;
-      /** Un job sin resultado tras estas horas se marca `failed`. */
-      maxJobAgeHours: number;
-      /** Dias que se conserva el CSV crudo (puede contener PII). */
-      fileRetentionDays: number;
-      /** Reportes operativos y de resenas (T5) ademas de los financieros. */
-      includeOperational: boolean;
-    };
-    /** Procesamiento asincrono de webhooks (outbox en Postgres). */
-    webhook: {
-      /** Signing Key del webhook (dashboard de Uber, Basic HMAC). Si falta se usa `clientSecret` (la guia de Uber habla de "client secret"). */
-      signingKey: string;
-      /** Periodo del worker (s). 0 = desactivado (los tests lo invocan a mano). */
-      workerIntervalSeconds: number;
-      /** Dias que se conserva el payload de eventos ya procesados. */
-      retentionDays: number;
-      /** Intentos de procesamiento antes de marcar el evento como `failed`. */
-      maxAttempts: number;
-    };
-  };
   /**
-   * Meta (Facebook / Instagram / Ads) integration (epic KAN-244). Without `appSecret` the compliance callbacks answer 503.
+   * Meta (Facebook / Instagram / Ads) integration. Without `appSecret` the compliance callbacks answer 503.
    * Never log `appSecret`. All of it is configured in the Meta App Dashboard.
    */
   meta: {
@@ -83,7 +37,7 @@ export interface AppConfig {
     /** appSecret set. */
     enabled: boolean;
   };
-  /** Generic background jobs (KAN-278): worker over the `jobs` table. */
+  /** Generic background jobs: worker over the `jobs` table. */
   jobs: {
     /** Poll period (s). 0 = disabled (tests call `runOnce()` by hand). */
     workerIntervalSeconds: number;
@@ -94,7 +48,7 @@ export interface AppConfig {
     /** Days to keep finished (`done`) jobs. */
     retentionDays: number;
   };
-  /** Telegram bot channel (KAN-357). Without `botToken` the feature is disabled. Never log the token or the secret. */
+  /** Telegram bot channel. Without `botToken` the feature is disabled. Never log the token or the secret. */
   telegram: {
     botToken: string;
     /** Bot username without `@`, used for deep links `https://t.me/<username>?start=<token>`. */
@@ -112,7 +66,7 @@ export interface AppConfig {
     /** botToken set. */
     enabled: boolean;
   };
-  /** Modulo de imagenes (KAN-240). Sin `bucket` el modulo queda deshabilitado (los endpoints responden 503). */
+  /** Modulo de imagenes. Sin `bucket` el modulo queda deshabilitado (los endpoints responden 503). */
   media: {
     /** S3_BUCKET. Vacio = deshabilitado. */
     bucket: string;
@@ -135,7 +89,7 @@ export interface AppConfig {
     /** Dias que un asset `deleted` conserva su objeto antes de la purga definitiva. */
     deletedRetentionDays: number;
   };
-  /** Documentos (KAN-318): familia `document` de media + cola de jobs del agente. */
+  /** Documentos: familia `document` de media + cola de jobs del agente. */
   documents: {
     /** Tamano maximo de un archivo de la familia documento (las imagenes bajo kinds de documento usan `media.maxBytes`). */
     maxBytes: number;
@@ -149,7 +103,7 @@ export interface AppConfig {
     jobMaxAttempts: number;
     /** TTL de la URL presignada que usa el agente para descargar el original. */
     internalPresignTtlSeconds: number;
-    /** Cuotas por organizacion de los kinds de documento (KAN-324). */
+    /** Cuotas por organizacion de los kinds de documento. */
     quota: {
       /** Maximo de documentos vivos (`ready` o `pending`, sin borrar). */
       maxDocuments: number;
@@ -238,7 +192,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error('AGENT_CORE_JWT_SECRET debe ser un secreto de >=32 caracteres fuera de local');
   }
   const credentials = credentialKeys(env);
-  // opcional hasta usar plataformas (el cifrador falla al usarse sin clave); si viene, debe ser valida
+  // opcional hasta usar integraciones (el cifrador falla al usarse sin clave); si viene, debe ser valida
   for (const [v, k] of Object.entries(credentials.keys)) {
     if (Buffer.from(k, 'base64').length !== 32) throw new Error(`La clave de credenciales v${v} debe ser AES-256 (32 bytes en base64)`);
   }
@@ -252,30 +206,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl: env.DATABASE_URL || DEFAULT_DATABASE_URL,
     serviceToken: env.AGENT_CORE_SERVICE_TOKEN ?? '',
     credentials,
-    uberEats: {
-      environment: env.AGENT_CORE_UBER_ENV === 'production' ? 'production' : 'sandbox',
-      clientId: env.AGENT_CORE_UBER_CLIENT_ID ?? '',
-      clientSecret: env.AGENT_CORE_UBER_CLIENT_SECRET ?? '',
-      redirectUri: env.AGENT_CORE_UBER_REDIRECT_URI ?? '',
-      menuSync: { intervalSeconds: Math.max(0, int(env.AGENT_CORE_UBER_MENU_SYNC_INTERVAL_SECONDS, 900)) },
-      reports: {
-        scope: env.AGENT_CORE_UBER_REPORT_SCOPE || 'eats.report',
-        intervalSeconds: Math.max(0, int(env.AGENT_CORE_UBER_REPORTS_INTERVAL_SECONDS, 900)),
-        runHourUtc: Math.min(23, Math.max(0, int(env.AGENT_CORE_UBER_REPORTS_RUN_HOUR_UTC, 8))),
-        resyncDays: Math.max(0, int(env.AGENT_CORE_UBER_REPORTS_RESYNC_DAYS, 5)),
-        initialLookbackDays: Math.max(1, int(env.AGENT_CORE_UBER_REPORTS_INITIAL_LOOKBACK_DAYS, 7)),
-        maxJobAttempts: Math.max(1, int(env.AGENT_CORE_UBER_REPORTS_MAX_ATTEMPTS, 5)),
-        maxJobAgeHours: Math.max(1, int(env.AGENT_CORE_UBER_REPORTS_MAX_AGE_HOURS, 36)),
-        fileRetentionDays: Math.max(1, int(env.AGENT_CORE_UBER_REPORTS_FILE_RETENTION_DAYS, 30)),
-        includeOperational: bool(env.AGENT_CORE_UBER_REPORTS_OPERATIONAL, false),
-      },
-      webhook: {
-        signingKey: env.AGENT_CORE_UBER_WEBHOOK_SIGNING_KEY || env.AGENT_CORE_UBER_CLIENT_SECRET || '',
-        workerIntervalSeconds: Math.max(0, int(env.AGENT_CORE_UBER_WEBHOOK_WORKER_INTERVAL_SECONDS, 5)),
-        retentionDays: Math.max(1, int(env.AGENT_CORE_UBER_WEBHOOK_RETENTION_DAYS, 14)),
-        maxAttempts: Math.max(1, int(env.AGENT_CORE_UBER_WEBHOOK_MAX_ATTEMPTS, 5)),
-      },
-    },
     meta: {
       appId: env.AGENT_CORE_META_APP_ID ?? '',
       appSecret: env.AGENT_CORE_META_APP_SECRET ?? '',

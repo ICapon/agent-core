@@ -7,7 +7,7 @@ import { MediaService } from './media.service';
 import { DisabledStorage, S3StorageService } from './s3-storage.service';
 import { STORAGE_PORT } from './storage.port';
 
-/** Image library (KAN-240). Without `S3_BUCKET` the storage is `DisabledStorage` (endpoints answer 503), like uberEats without `clientId`. */
+/** Image library. Without `S3_BUCKET` the storage is `DisabledStorage` (endpoints answer 503). */
 @Module({
   imports: [AuthModule],
   controllers: [MediaController],

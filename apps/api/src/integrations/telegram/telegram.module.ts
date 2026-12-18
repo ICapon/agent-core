@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../../auth/auth.module';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration';
-import { Membership, Restaurant, TelegramLink, TelegramLinkToken, TelegramProcessedUpdate } from '../../database/entities';
+import { Membership, TelegramLink, TelegramLinkToken, TelegramProcessedUpdate } from '../../database/entities';
 import { HttpTelegramClient } from './http-telegram-client';
 import { TelegramLinkController } from './link/telegram-link.controller';
 import { TelegramLinkService } from './link/telegram-link.service';
@@ -18,12 +18,12 @@ import { TelegramWebhookController } from './webhook/telegram-webhook.controller
 import { TelegramWebhookService } from './webhook/telegram-webhook.service';
 
 /**
- * Telegram channel (KAN-357, F1-F4): webhook, account linking, update dispatch, chat with the agent and proposal approvals.
+ * Telegram channel: webhook, account linking, update dispatch, chat with the agent and proposal approvals.
  * `TELEGRAM_CLIENT` is HTTP in production (tests override it with `FakeTelegramClient`).
  * `TELEGRAM_CHAT_BRIDGE` is `AgentTelegramChatBridge` (agent chat over SSE + proposals API, short-lived JWT per call).
  */
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([TelegramLinkToken, TelegramLink, TelegramProcessedUpdate, Membership, Restaurant])],
+  imports: [AuthModule, TypeOrmModule.forFeature([TelegramLinkToken, TelegramLink, TelegramProcessedUpdate, Membership])],
   controllers: [TelegramWebhookController, TelegramLinkController],
   providers: [
     { provide: TELEGRAM_CLIENT, inject: [APP_CONFIG], useFactory: (c: AppConfig) => new HttpTelegramClient({ botToken: c.telegram.botToken }) },

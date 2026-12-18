@@ -11,13 +11,13 @@ export class MetaAssetDto {
   @ApiProperty({ example: '1029384756', description: 'Id del activo en Meta (Pagina, cuenta de Instagram o `act_<id>`).' })
   external_id!: string;
 
-  @ApiProperty({ example: 'Taqueria El Sol' })
+  @ApiProperty({ example: 'Acme Corp' })
   name!: string;
 
-  @ApiProperty({ example: true, description: 'Si Agent Core lo usa para este restaurante.' })
+  @ApiProperty({ example: true, description: 'Si Agent Core lo usa para este cliente.' })
   selected!: boolean;
 
-  @ApiProperty({ type: 'object', additionalProperties: true, example: { username: 'taqueria_el_sol', page_id: '1029384756' }, description: 'Datos no secretos del activo (usuario de IG, moneda de la cuenta publicitaria...).' })
+  @ApiProperty({ type: 'object', additionalProperties: true, example: { username: 'acme_corp', page_id: '1029384756' }, description: 'Datos no secretos del activo (usuario de IG, moneda de la cuenta publicitaria...).' })
   metadata!: Record<string, unknown>;
 }
 

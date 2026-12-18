@@ -25,7 +25,7 @@ export class OrganizationsController {
   @ApiOperation({
     summary: 'Listar mis clientes',
     description:
-      'Organizaciones (clientes) de las que el usuario es miembro, con su rol y conteos de restaurantes y sucursales activos. ' +
+      'Organizaciones (clientes) de las que el usuario es miembro, con su rol. ' +
       'Por defecto no incluye las archivadas.',
   })
   @ApiQuery({ name: 'include_archived', required: false, type: Boolean, example: false })
@@ -40,11 +40,10 @@ export class OrganizationsController {
     summary: 'Crear un cliente',
     description:
       'Crea una organizacion y deja al usuario autenticado como `owner`. ' +
-      'Regla de modo: si es la 2a organizacion del usuario (o posterior) se crea con `type: "agency"`; la 1a conserva su tipo `restaurant`. ' +
-      'La transicion es transaccional (el alta y el tipo se confirman juntos) y no degrada ni reescribe organizaciones existentes.',
+      'El alta de la organizacion y de la membresia es transaccional.',
   })
-  @ApiBody({ type: CreateOrganizationDto, examples: { basico: { value: { name: 'Grupo Sabor' } } } })
-  @ApiResponse({ status: 201, type: OrganizationDto, description: 'Cliente creado. `type` es `agency` si es la 2a organizacion o posterior del usuario, `restaurant` en otro caso.' })
+  @ApiBody({ type: CreateOrganizationDto, examples: { basico: { value: { name: 'Acme Corp' } } } })
+  @ApiResponse({ status: 201, type: OrganizationDto, description: 'Cliente creado.' })
   @ApiError(401, 'No autenticado.', 'No autenticado')
   @ApiValidationError()
   createOrganization(@Auth() ctx: AuthContext, @Body() dto: CreateOrganizationDto) {
@@ -74,7 +73,7 @@ export class OrganizationsController {
       'Archivar no borra datos.',
   })
   @ApiParam(ORG_ID)
-  @ApiBody({ type: UpdateOrganizationDto, examples: { archivar: { value: { archived: true } }, renombrar: { value: { name: 'Grupo Sabor MX' } } } })
+  @ApiBody({ type: UpdateOrganizationDto, examples: { archivar: { value: { archived: true } }, renombrar: { value: { name: 'Acme Corp MX' } } } })
   @ApiResponse({ status: 200, type: OrganizationDto, description: 'Cliente actualizado.' })
   @ApiError(401, 'No autenticado.', 'No autenticado')
   @ApiError(403, 'Rol insuficiente.', 'Solo owner o admin pueden modificar este cliente')

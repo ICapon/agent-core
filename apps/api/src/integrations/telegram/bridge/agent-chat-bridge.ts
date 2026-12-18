@@ -31,8 +31,6 @@ export interface AgentChatRequest {
   tenantId: string;
   message: string;
   conversationId?: string | null;
-  restaurantId?: string | null;
-  branchId?: string | null;
   signal?: AbortSignal;
   /** Called for every text delta (e.g. to edit a Telegram message progressively). */
   onDelta?: (text: string) => void;
@@ -74,8 +72,6 @@ export class AgentChatBridge {
 
     const body: Record<string, string> = { message: req.message };
     if (req.conversationId) body.conversation_id = req.conversationId;
-    if (req.restaurantId) body.restaurant_id = req.restaurantId;
-    if (req.branchId) body.branch_id = req.branchId;
 
     let res: Response;
     try {

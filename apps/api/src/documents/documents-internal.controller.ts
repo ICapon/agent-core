@@ -19,14 +19,14 @@ const E404 = () => ApiError(404, 'El documento no existe o pertenece a otro tena
 const json = (example: unknown) => ({ content: { 'application/json': { example } } });
 const E409 = (description: string, code: string, detail: string) => ApiResponse({ status: 409, description, type: DocumentJobConflictResponseDto, example: { detail, code } });
 const INTERNAL_DOC_EX = {
-  media_asset_id: DOC.example, tenant_id: TENANT.example, restaurant_id: null, title: 'Factura Su Karne diciembre', category: 'supplier_invoice', doc_type: 'factura', period_from: '2026-12-01',
+  media_asset_id: DOC.example, tenant_id: TENANT.example, title: 'Factura Su Karne diciembre', category: 'supplier_invoice', doc_type: 'factura', period_from: '2026-12-01',
   period_to: '2026-12-31', vendor: 'Su Karne SA de CV', amount: '1884.00', currency: 'MXN', classification_status: 'classified', classification_confidence: 0.93,
-  extracted_meta: { language: 'es', suggested_action: 'propose_finance_entry', reasons: ['Folio y RFC del emisor'], quality_warnings: [] },
+  extracted_meta: { language: 'es', suggested_action: 'propose_action', reasons: ['Folio y RFC del emisor'], quality_warnings: [] },
   created_by: '5b6f1c2d-3e4a-4f5b-8c9d-0e1f2a3b4c5d', created_at: '2026-12-06T18:00:01.000Z',
 };
 const CLAIM = '5f0c1e2a-7a3b-4c9d-8e1f-2a3b4c5d6e7f';
 
-/** Cola de jobs de documentos para el agente (KAN-318, decision D3: cola en BD, modelo pull). */
+/** Cola de jobs de documentos para el agente (decision D3: cola en BD, modelo pull). */
 @ApiTags('internal')
 @ApiSecurity('ServiceToken')
 @UseGuards(ServiceTokenGuard)
@@ -42,7 +42,7 @@ export class DocumentsInternalController {
   })
   @ApiResponse({
     status: 200, type: DocumentJobListDto, description: 'Jobs reclamados.',
-    ...json({ items: [{ job_type: 'classify', claim_id: CLAIM, lease_expires_at: '2026-12-06T18:15:00.000Z', attempt: 1, tenant_id: TENANT.example, document_id: DOC.example, restaurant_id: null, kind: 'finance_document', content_type: 'application/pdf', size_bytes: 184320, original_filename: 'factura-1042.pdf', checksum_sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', title: null, category: null, period_from: null, period_to: null, classification_status: 'pending' }] }),
+    ...json({ items: [{ job_type: 'classify', claim_id: CLAIM, lease_expires_at: '2026-12-06T18:15:00.000Z', attempt: 1, tenant_id: TENANT.example, document_id: DOC.example, kind: 'business_document', content_type: 'application/pdf', size_bytes: 184320, original_filename: 'factura-1042.pdf', checksum_sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', title: null, category: null, period_from: null, period_to: null, classification_status: 'pending' }] }),
   })
   @E401() @E403() @ApiValidationError('`limit` fuera de 1..10 o `job_types` invalido.')
   claimInternalDocumentJobs(@Body() dto: ClaimDocumentJobsDto) {
@@ -52,7 +52,7 @@ export class DocumentsInternalController {
   @Get('tenants/:tenant_id/documents')
   @ApiOperation({
     summary: 'Listar documentos de un tenant',
-    description: 'Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por `category`, `status` (clasificacion), `restaurant_id` y periodo (solapamiento con [`period_from`, `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`.' + NOTE,
+    description: 'Lectura para el agente de IA: documentos `ready` del tenant, mas recientes primero, con filtros por `category`, `status` (clasificacion) y periodo (solapamiento con [`period_from`, `period_to`]; sin periodo no coincide) y paginacion (`limit` maximo 50, por defecto 50). Con `exclude_sensitive=true` se omiten `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar, podrian ser sensibles). Un tenant sin documentos devuelve una lista vacia; un tenant inexistente, 404. No incluye el archivo: para descargarlo usa `download-url`.' + NOTE,
   })
   @ApiParam(TENANT)
   @ApiResponse({ status: 200, type: InternalDocumentListDto, description: 'Pagina de documentos.', ...json({ items: [INTERNAL_DOC_EX], total: 1 }) })

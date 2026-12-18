@@ -13,7 +13,7 @@ import { cookieValue, createTestApp, TestApp } from './support/test-app';
 const ACCESS = 'agent_core_access_token';
 const TOKEN = 'e2e-service-token-meta-publish';
 
-/** Publishing a text post to the Page (KAN-257): internal endpoints used by the agent after a person approves. Meta is a fake. */
+/** Publishing a text post to the Page: internal endpoints used by the agent after a person approves. Meta is a fake. */
 describe('Meta publishing (e2e, with fake Meta)', () => {
   let t: TestApp;
   let app: INestApplication;
@@ -21,7 +21,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
   const meta = new FakeMetaGraphClient();
   const storage = new FakeStorage();
   const server = () => app.getHttpServer();
-  type Acct = { cookie: string; orgId: string; restaurantId: string };
+  type Acct = { cookie: string; orgId: string};
 
   async function owner(): Promise<Acct> {
     const email = `metapub-${randomUUID()}@example.com`;
@@ -30,17 +30,15 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     const user = await ds.getRepository(User).findOneByOrFail({ email });
     const m = await ds.getRepository(Membership).findOneByOrFail({ userId: user.id });
     const cookie = `${ACCESS}=${cookieValue(reg, ACCESS)}`;
-    const r = await request(server()).post('/api/v1/restaurants').set('Cookie', cookie).send({ organization_id: m.organizationId, name: 'R', branches: [{ name: 'Centro' }] });
-    expect(r.status).toBe(201);
-    return { cookie, orgId: m.organizationId, restaurantId: r.body.id as string };
+    return { cookie, orgId: m.organizationId };
   }
   async function connect(a: Acct) {
-    const { body } = await request(server()).post(`/api/v1/restaurants/${a.restaurantId}/marketing/meta/connect`).set('Cookie', a.cookie).expect(200);
+    const { body } = await request(server()).post(`/api/v1/organizations/${a.orgId}/integrations/meta/connect`).set('Cookie', a.cookie).expect(200);
     const state = new URL(body.authorize_url).searchParams.get('state') as string;
     const res = await request(server()).get('/api/v1/integrations/meta/callback').set('Cookie', a.cookie).query({ code: 'code-ok', state });
     expect(res.headers.location).toContain('result=ok');
   }
-  const base = (a: Acct, tenant = a.orgId) => `/internal/tenants/${tenant}/restaurants/${a.restaurantId}/marketing/meta`;
+  const base = (a: Acct, tenant = a.orgId) => `/internal/tenants/${tenant}/integrations/meta`;
   const post = (a: Acct, body: object, tenant = a.orgId) => request(server()).post(`${base(a, tenant)}/posts`).set('X-Service-Token', TOKEN).send(body);
   const status = (a: Acct, tenant = a.orgId) => request(server()).get(`${base(a, tenant)}/publishing`).set('X-Service-Token', TOKEN);
   async function upload(a: Acct, bytes: Buffer, kind: string, filename: string, type = 'image/png') {
@@ -49,10 +47,11 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     return res.body.id as string;
   }
   const images = (a: Acct, tenant = a.orgId) => request(server()).get(`${base(a, tenant)}/images`).set('X-Service-Token', TOKEN);
-  const body = (message = 'Hoy 2x1 en birria') => ({ proposal_id: randomUUID(), message });
+  const body = (message = 'Hoy 2x1 en promo') => ({ proposal_id: randomUUID(), message });
 
   beforeAll(async () => {
     Object.assign(process.env, {
+      AGENT_CORE_CREDENTIALS_KEY: Buffer.alloc(32, 7).toString('base64'),
       AGENT_CORE_SERVICE_TOKEN: TOKEN, AGENT_CORE_META_APP_ID: 'app-1', AGENT_CORE_META_APP_SECRET: 's', AGENT_CORE_META_CONFIG_ID: 'cfg-1',
       AGENT_CORE_META_REDIRECT_URI: 'https://x.test/api/v1/integrations/meta/callback', AGENT_CORE_AUTH_RATE_LIMIT_ATTEMPTS: '1000',
     });
@@ -76,7 +75,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     meta.tokenTtlSeconds = null;
     meta.me = { id: `meta-${randomUUID()}`, name: 'Dueño' };
     meta.scopes = ['pages_show_list', 'pages_manage_posts'];
-    meta.pages = [{ id: 'page-1', name: 'Taqueria El Sol', accessToken: 'page-token-SECRET', instagram: null }];
+    meta.pages = [{ id: 'page-1', name: 'Acme Corp', accessToken: 'page-token-SECRET', instagram: null }];
   });
 
   it('is closed without the service token', async () => {
@@ -88,7 +87,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
   it('publishes with the Page token, verifies it, audits it and never leaks a token', async () => {
     const a = await owner();
     await connect(a);
-    expect((await status(a)).body).toMatchObject({ can_publish: true, page_name: 'Taqueria El Sol', reason: null, can_reply: false, reply_reason: expect.stringContaining('pages_manage_engagement') });
+    expect((await status(a)).body).toMatchObject({ can_publish: true, page_name: 'Acme Corp', reason: null, can_reply: false, reply_reason: expect.stringContaining('pages_manage_engagement') });
     const b = body('Hola desde Agent Core');
     const res = await post(a, b).expect(200);
     expect(res.body).toEqual({ status: 'applied', detail: null, external_post_id: 'page-1_1', permalink_url: 'https://www.facebook.com/page-1_1' });
@@ -152,7 +151,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     meta.failNext(1, 'publishPagePost');
     const res = await post(a, body()).expect(200);
     expect(res.body).toMatchObject({ status: 'error', detail: expect.stringContaining('Vuelve a conectar') });
-    const conn = await request(server()).get(`/api/v1/restaurants/${a.restaurantId}/marketing/meta`).set('Cookie', a.cookie);
+    const conn = await request(server()).get(`/api/v1/organizations/${a.orgId}/integrations/meta`).set('Cookie', a.cookie);
     expect(conn.body.status).toBe('error');
   });
 
@@ -187,35 +186,35 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     await post(a, { proposal_id: randomUUID(), message: '' }).expect(422);
     await post(a, { proposal_id: randomUUID(), message: 'x'.repeat(2001) }).expect(422);
     const other = await owner();
-    await post(a, body(), other.orgId).expect(404); // restaurant of another tenant
-    await status(a, other.orgId).expect(404);
+    await post(a, body(), randomUUID()).expect(404); // unknown tenant
+    await status(a, randomUUID()).expect(404);
     expect(meta.published).toHaveLength(0);
   });
 
-  describe('photo posts (KAN-291)', () => {
+  describe('photo posts', () => {
     it('lists only publishable images of this client: kind marketing_post, ready', async () => {
       const a = await owner();
-      const ok = await upload(a, pngBytes(8, 6), 'marketing_post', 'birria.png');
-      await upload(a, pngBytes(8, 6), 'menu_item', 'menu.png'); // other kind
+      const ok = await upload(a, pngBytes(8, 6), 'marketing_post', 'promo.png');
+      await upload(a, pngBytes(8, 6), 'other', 'other.png'); // other kind
       const jpg = await upload(a, await realJpeg(), 'marketing_post', 'foto.jpg', 'image/jpeg');
       const other = await owner();
       await upload(other, pngBytes(), 'marketing_post', 'ajena.png'); // another client
       const res = await images(a).expect(200);
       expect(res.body.images.map((i: { id: string }) => i.id).sort()).toEqual([ok, jpg].sort());
-      expect(res.body.images.find((i: { id: string }) => i.id === ok)).toEqual({ id: ok, filename: 'birria.png', width: 8, height: 6, content_type: 'image/png', created_at: expect.any(String) });
+      expect(res.body.images.find((i: { id: string }) => i.id === ok)).toEqual({ id: ok, filename: 'promo.png', width: 8, height: 6, content_type: 'image/png', created_at: expect.any(String) });
       expect(JSON.stringify(res.body)).not.toMatch(/url|key|token/i);
-      await images(a, other.orgId).expect(404);
+      await images(a, randomUUID()).expect(404);
       await request(server()).get(`${base(a)}/images`).expect(401);
     });
 
     it('uploads the original bytes to the Page with the text as caption, audits the image and is idempotent', async () => {
       const a = await owner();
       await connect(a);
-      const media = await upload(a, pngBytes(8, 6), 'marketing_post', 'birria.png');
+      const media = await upload(a, pngBytes(8, 6), 'marketing_post', 'promo.png');
       const b = { ...body('Hoy 2x1'), media_asset_id: media };
       const res = await post(a, b).expect(200);
       expect(res.body).toMatchObject({ status: 'applied', external_post_id: 'page-1_1' });
-      expect(meta.photos).toEqual([{ pageId: 'page-1', token: 'page-token-SECRET', caption: 'Hoy 2x1', filename: 'birria.png', contentType: 'image/png', size: expect.any(Number), id: 'page-1_1' }]);
+      expect(meta.photos).toEqual([{ pageId: 'page-1', token: 'page-token-SECRET', caption: 'Hoy 2x1', filename: 'promo.png', contentType: 'image/png', size: expect.any(Number), id: 'page-1_1' }]);
       expect(meta.photos[0].size).toBeGreaterThan(0);
       expect(meta.calls).not.toContain('publishPagePost'); // a photo post is not also a text post
       const [row] = await ds.query(`SELECT media_asset_id, status FROM meta_posts WHERE proposal_id = $1`, [b.proposal_id]);
@@ -242,8 +241,8 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
     it('an image of the wrong kind is unsupported, and the proposal can still be published as text', async () => {
       const a = await owner();
       await connect(a);
-      const menu = await upload(a, pngBytes(), 'menu_item', 'm.png');
-      expect((await post(a, { ...body(), media_asset_id: menu }).expect(200)).body).toMatchObject({ status: 'unsupported', detail: expect.stringMatching(/imagen/) });
+      const otherKind = await upload(a, pngBytes(), 'other', 'm.png');
+      expect((await post(a, { ...body(), media_asset_id: otherKind }).expect(200)).body).toMatchObject({ status: 'unsupported', detail: expect.stringMatching(/imagen/) });
       expect(meta.photos).toHaveLength(0);
       expect((await post(a, body()).expect(200)).body.status).toBe('applied'); // text-only still works
     });
@@ -308,7 +307,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
       expect(meta.commentReads).toHaveLength(0);
     });
 
-    it('404 for a post of another Page or a restaurant of another tenant; 422 for a malformed id or limit', async () => {
+    it('404 for a post of another Page or a another tenant; 422 for a malformed id or limit', async () => {
       const a = await owner();
       await connect(a);
       await comments(a, '999_1').expect(404);
@@ -328,7 +327,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
       meta.failWith = new MetaApiError(400, 'Meta respondio 400', 190);
       meta.failNext(1, 'listPostComments');
       expect((await comments(a).expect(200)).body).toMatchObject({ status: 'error', detail: expect.stringContaining('Vuelve a conectar') });
-      const [row] = await ds.query(`SELECT status FROM meta_connections WHERE restaurant_id = $1`, [a.restaurantId]);
+      const [row] = await ds.query(`SELECT status FROM meta_connections WHERE organization_id = $1`, [a.orgId]);
       expect(row.status).toBe('error');
     });
   });
@@ -383,10 +382,10 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
       await connect(noScope);
       expect((await reply(noScope, rbody()).expect(200)).body).toMatchObject({ status: 'unsupported', detail: expect.stringContaining('pages_manage_engagement') });
       expect(meta.replies).toHaveLength(0);
-      expect(await ds.query(`SELECT 1 FROM meta_comment_replies WHERE restaurant_id = $1`, [noScope.restaurantId])).toHaveLength(0); // the proposal is not consumed
+      expect(await ds.query(`SELECT 1 FROM meta_comment_replies WHERE organization_id = $1`, [noScope.orgId])).toHaveLength(0); // the proposal is not consumed
     });
 
-    it('404 for another tenant or a proposal of another restaurant; 422 for a bad body', async () => {
+    it('404 for another tenant or a proposal of another tenant; 422 for a bad body', async () => {
       const a = await owner();
       await connect(a);
       const b = rbody();
@@ -422,7 +421,7 @@ describe('Meta publishing (e2e, with fake Meta)', () => {
       meta.failWith = new MetaApiError(400, 'Meta respondio 400', 190);
       meta.failNext(1, 'replyToComment');
       expect((await reply(a, rbody()).expect(200)).body).toMatchObject({ status: 'error', detail: expect.stringContaining('Vuelve a conectar') });
-      const [row] = await ds.query(`SELECT status FROM meta_connections WHERE restaurant_id = $1`, [a.restaurantId]);
+      const [row] = await ds.query(`SELECT status FROM meta_connections WHERE organization_id = $1`, [a.orgId]);
       expect(row.status).toBe('error');
     });
   });

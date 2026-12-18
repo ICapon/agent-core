@@ -16,7 +16,7 @@ export const META_ERASE_USER_DATA_JOB = 'meta.erase_user_data';
 const mask = (id: string) => `${id.slice(0, 3)}***(${id.length})`;
 
 /**
- * Meta compliance callbacks (KAN-274): Deauthorize and Data Deletion Request, both required to take the app Live.
+ * Meta compliance callbacks: Deauthorize and Data Deletion Request, both required to take the app Live.
  *
  * Deauthorize wipes the tokens and assets of every connection the Meta user authorized; Data Deletion removes those
  * connections entirely (the unique link between a Meta user and Agent Core data is `meta_connections.meta_user_id`).
@@ -84,7 +84,7 @@ export class MetaComplianceService implements OnModuleInit {
       await this.connections.delete(c.id);
       await this.audit.record({
         organizationId: c.organizationId, actorKind: 'system', action: 'meta.user_data_erased', entityType: 'meta_connection', entityId: c.id,
-        payload: { restaurant_id: c.restaurantId, reason: 'data_deletion_request' },
+        payload: { reason: 'data_deletion_request' },
       });
     }
     this.log.log(`Meta data deletion: ${conns.length} connection(s) erased for user ${mask(metaUserId)}`);
@@ -98,7 +98,7 @@ export class MetaComplianceService implements OnModuleInit {
       await this.connectionsSvc.wipe(c);
       await this.audit.record({
         organizationId: c.organizationId, actorKind: 'system', action: 'meta.connection_deauthorized', entityType: 'meta_connection', entityId: c.id,
-        payload: { restaurant_id: c.restaurantId },
+        payload: {},
       });
     }
     this.log.log(`Meta deauthorize: ${conns.length} connection(s) revoked for user ${mask(metaUserId)}`);

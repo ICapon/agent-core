@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../../auth/auth.module';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration';
-import { MetaAsset, MetaCommentReply, MetaConnection, MetaDataDeletionRequest, MetaOauthState, MetaPost, Restaurant } from '../../database/entities';
+import { MetaAsset, MetaCommentReply, MetaConnection, MetaDataDeletionRequest, MetaOauthState, MetaPost, Organization } from '../../database/entities';
 import { MediaModule } from '../../media/media.module';
 import { OrganizationsModule } from '../../organizations/organizations.module';
 import { CredentialsCipher } from '../credentials-cipher';
@@ -17,7 +17,7 @@ import { MetaPublishingService } from './meta-publishing.service';
 import { ServiceTokenGuard } from '../../internal/service-token.guard';
 
 /**
- * Meta integration (epic KAN-244). F0: compliance callbacks (Deauthorize, Data Deletion). F1: restaurant-level connection
+ * Meta integration: compliance callbacks (Deauthorize, Data Deletion) and organization-level connection
  * (Facebook Login for Business), asset selection and disconnect. `META_GRAPH_CLIENT` is HTTP in production (tests
  * override it with `FakeMetaGraphClient`).
  */
@@ -26,7 +26,7 @@ import { ServiceTokenGuard } from '../../internal/service-token.guard';
     AuthModule,
     OrganizationsModule,
     MediaModule,
-    TypeOrmModule.forFeature([MetaDataDeletionRequest, MetaConnection, MetaAsset, MetaOauthState, MetaPost, MetaCommentReply, Restaurant]),
+    TypeOrmModule.forFeature([MetaDataDeletionRequest, MetaConnection, MetaAsset, MetaOauthState, MetaPost, MetaCommentReply, Organization]),
   ],
   controllers: [MetaComplianceController, MetaConnectionController],
   providers: [

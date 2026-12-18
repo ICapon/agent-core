@@ -48,11 +48,10 @@ describe('InternalService', () => {
   });
 
   it('getTenant mapea la organizacion', async () => {
-    repos.findOne.mockResolvedValue({ id: tenantId, name: 'Sol', type: 'restaurant', createdAt: new Date('2026-01-01T00:00:00Z') });
+    repos.findOne.mockResolvedValue({ id: tenantId, name: 'Sol', createdAt: new Date('2026-01-01T00:00:00Z') });
     await expect(service.getTenant(tenantId)).resolves.toEqual({
       id: tenantId,
       name: 'Sol',
-      type: 'restaurant',
       created_at: '2026-01-01T00:00:00.000Z',
       archived_at: null,
     });
@@ -61,44 +60,6 @@ describe('InternalService', () => {
   it('getTenant -> 404 si no existe', async () => {
     repos.findOne.mockResolvedValue(null);
     await expect(service.getTenant(tenantId)).rejects.toThrow(NotFoundException);
-  });
-
-  it('listRestaurants -> 404 si el tenant no existe', async () => {
-    repos.findOne.mockResolvedValue(null);
-    await expect(service.listRestaurants(tenantId)).rejects.toThrow(NotFoundException);
-    expect(repos.find).not.toHaveBeenCalled();
-  });
-
-  it('listRestaurants mapea las filas', async () => {
-    repos.findOne.mockResolvedValue({ id: tenantId, name: 'Sol', type: 'restaurant', createdAt: new Date() });
-    repos.find.mockResolvedValue([{ id: 'r1', organizationId: tenantId, name: 'A', currency: 'MXN', timezone: 'America/Mexico_City' }]);
-    await expect(service.listRestaurants(tenantId)).resolves.toEqual([
-      { id: 'r1', tenant_id: tenantId, name: 'A', currency: 'MXN', timezone: 'America/Mexico_City', archived_at: null },
-    ]);
-    expect(repos.find.mock.calls[0][0].where).toHaveProperty('archivedAt');
-    await service.listRestaurants(tenantId, true);
-    expect(repos.find.mock.calls[1][0].where).toEqual({ organizationId: tenantId });
-  });
-
-  it('getRestaurant filtra por tenant, ordena sucursales y mapea', async () => {
-    const restId = randomUUID();
-    repos.findOne.mockResolvedValue({
-      id: restId, organizationId: tenantId, name: 'A', currency: 'MXN', timezone: 'UTC', archivedAt: null,
-      createdAt: new Date('2026-01-01T00:00:00Z'),
-      branches: [
-        { id: 'b2', restaurantId: restId, name: 'Norte', address: null, hours: {}, createdAt: new Date('2026-01-03T00:00:00Z') },
-        { id: 'b1', restaurantId: restId, name: 'Centro', address: 'x', hours: {}, createdAt: new Date('2026-01-02T00:00:00Z') },
-      ],
-    });
-    const r = await service.getRestaurant(tenantId, restId);
-    expect(repos.findOne.mock.calls[0][0].where).toEqual({ id: restId, organizationId: tenantId });
-    expect(r.branches.map((b) => b.id)).toEqual(['b1', 'b2']);
-    expect(r.archived_at).toBeNull();
-  });
-
-  it('getRestaurant -> 404 si no existe en el tenant', async () => {
-    repos.findOne.mockResolvedValue(null);
-    await expect(service.getRestaurant(tenantId, randomUUID())).rejects.toThrow(NotFoundException);
   });
 
   it('getMembership filtra por tenant solo si se indica', async () => {

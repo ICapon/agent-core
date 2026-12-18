@@ -50,30 +50,9 @@ describe('loadConfig.exposeInternalDocs', () => {
       .toEqual({ botToken: 't', botUsername: 'bot', webhookSecret: 's', publicUrl: 'https://x.test', linkTokenTtlMinutes: 10, agentTimeoutMs: 120000, agentTokenTtlSeconds: 300, enabled: true });
   });
 
-  it('uberEats: sandbox por defecto, sin credenciales (deshabilitado) y production solo si se pide', () => {
-    expect(loadConfig({}).uberEats).toEqual({
-      environment: 'sandbox', clientId: '', clientSecret: '', redirectUri: '',
-      menuSync: { intervalSeconds: 900 },
-      reports: {
-        scope: 'eats.report', intervalSeconds: 900, runHourUtc: 8, resyncDays: 5, initialLookbackDays: 7,
-        maxJobAttempts: 5, maxJobAgeHours: 36, fileRetentionDays: 30, includeOperational: false,
-      },
-      webhook: { signingKey: '', workerIntervalSeconds: 5, retentionDays: 14, maxAttempts: 5 },
-    });
-    const cfg = loadConfig({ AGENT_CORE_UBER_ENV: 'production', AGENT_CORE_UBER_CLIENT_ID: 'id', AGENT_CORE_UBER_CLIENT_SECRET: 's', AGENT_CORE_UBER_REDIRECT_URI: 'https://x/cb' });
-    expect(cfg.uberEats).toMatchObject({ environment: 'production', clientId: 'id', clientSecret: 's', redirectUri: 'https://x/cb' });
-    expect(loadConfig({ AGENT_CORE_UBER_CLIENT_SECRET: 's' }).uberEats.webhook.signingKey).toBe('s'); // fallback
-    expect(loadConfig({ AGENT_CORE_UBER_CLIENT_SECRET: 's', AGENT_CORE_UBER_WEBHOOK_SIGNING_KEY: 'k' }).uberEats.webhook.signingKey).toBe('k');
-    expect(loadConfig({ AGENT_CORE_UBER_WEBHOOK_WORKER_INTERVAL_SECONDS: '0', AGENT_CORE_UBER_WEBHOOK_MAX_ATTEMPTS: '3' }).uberEats.webhook)
-      .toMatchObject({ workerIntervalSeconds: 0, maxAttempts: 3 });
-    expect(loadConfig({ AGENT_CORE_UBER_MENU_SYNC_INTERVAL_SECONDS: '0' }).uberEats.menuSync.intervalSeconds).toBe(0);
-    expect(loadConfig({ AGENT_CORE_UBER_MENU_SYNC_INTERVAL_SECONDS: '60' }).uberEats.menuSync.intervalSeconds).toBe(60);
-    expect(loadConfig({ AGENT_CORE_UBER_ENV: 'otro' }).uberEats.environment).toBe('sandbox');
-  });
-
   it('S3 key prefix: S3_KEY_PREFIX, falling back to AGENT_CORE_ENV, then local', () => {
     expect(loadConfig({}).media.keyPrefix).toBe('local');
     expect(loadConfig({ AGENT_CORE_ENV: 'Staging', AGENT_CORE_JWT_SECRET: 'x'.repeat(32) }).media.keyPrefix).toBe('staging');
-    expect(loadConfig({ AGENT_CORE_ENV: 'local', S3_KEY_PREFIX: ' Agent Core-Dev ' }).media.keyPrefix).toBe('agent-core-dev');
+    expect(loadConfig({ AGENT_CORE_ENV: 'local', S3_KEY_PREFIX: ' Agent-Core-Dev ' }).media.keyPrefix).toBe('agent-core-dev');
   });
 });

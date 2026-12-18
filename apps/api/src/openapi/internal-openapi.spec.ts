@@ -50,33 +50,11 @@ describe('OpenAPI: separacion publico / internal', () => {
     expect(endpoints(internalDoc).sort()).toEqual(
       [
         'GET /internal/tenants/{tenant_id}',
-        'GET /internal/users/{user_id}/organizations/{organization_id}/finance/catalogs',
-        'POST /internal/users/{user_id}/organizations/{organization_id}/finance/counterparties',
-        'GET /internal/users/{user_id}/organizations/{organization_id}/finance/entries',
-        'POST /internal/users/{user_id}/organizations/{organization_id}/finance/drafts',
-        'POST /internal/users/{user_id}/organizations/{organization_id}/finance/drafts/{draft_id}/confirm',
-        'POST /internal/users/{user_id}/organizations/{organization_id}/finance/drafts/{draft_id}/discard',
-        'PATCH /internal/users/{user_id}/organizations/{organization_id}/finance/entries/{entry_id}',
-        'DELETE /internal/users/{user_id}/organizations/{organization_id}/finance/entries/{entry_id}',
-        'GET /internal/users/{user_id}/organizations/{organization_id}/finance/reports/summary',
-        'GET /internal/users/{user_id}/organizations/{organization_id}/finance/reports/payables',
-        'GET /internal/tenants/{tenant_id}/restaurants',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/platform-connections',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/menu',
-        'POST /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/menu/changes',
-        'POST /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/hours/changes',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/publishing',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/images',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/posts/{post_id}/comments',
-        'POST /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/posts',
-        'POST /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/marketing/meta/comments/reply',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/sales',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/payouts',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/top-items',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/discrepancies',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/operations',
-        'GET /internal/tenants/{tenant_id}/restaurants/{restaurant_id}/analytics/reviews',
+        'GET /internal/tenants/{tenant_id}/integrations/meta/publishing',
+        'GET /internal/tenants/{tenant_id}/integrations/meta/images',
+        'GET /internal/tenants/{tenant_id}/integrations/meta/posts/{post_id}/comments',
+        'POST /internal/tenants/{tenant_id}/integrations/meta/posts',
+        'POST /internal/tenants/{tenant_id}/integrations/meta/comments/reply',
         'POST /internal/documents/jobs/claim',
         'GET /internal/tenants/{tenant_id}/documents',
         'GET /internal/tenants/{tenant_id}/documents/{document_id}',
@@ -123,7 +101,6 @@ describe('OpenAPI: separacion publico / internal', () => {
   it('los DTOs internos llevan ejemplos', () => {
     const schemas = internalDoc.components?.schemas as Record<string, { properties: Record<string, { example?: unknown }> }>;
     expect(schemas.TenantDto.properties.name.example).toBeDefined();
-    expect(schemas.RestaurantDto.properties.timezone.example).toBeDefined();
     expect(schemas.MembershipDto.properties.role.example).toBeDefined();
   });
 

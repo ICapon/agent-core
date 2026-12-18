@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import type { ImageInfo } from './image-inspector';
 
-/** Variants generated for every image (KAN-246). `thumb` is a square crop for grids; `w1080` fits Instagram-style feeds. */
+/** Variants generated for every image. `thumb` is a square crop for grids; `w1080` fits Instagram-style feeds. */
 export const VARIANT_SPECS = {
   thumb: { width: 320, height: 320, fit: 'cover' as const },
   w1080: { width: 1080, height: undefined, fit: 'inside' as const },

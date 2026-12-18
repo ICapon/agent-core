@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, IsNull } from 'typeorm';
-import { Membership, Restaurant, TelegramLink, TelegramLinkToken, TelegramProcessedUpdate, User } from '../src/database/entities';
+import { Membership, TelegramLink, TelegramLinkToken, TelegramProcessedUpdate, User } from '../src/database/entities';
 import { FakeTelegramClient } from '../src/integrations/telegram/fake-telegram-client';
 import { TelegramWebhookService } from '../src/integrations/telegram/webhook/telegram-webhook.service';
 import { TELEGRAM_CLIENT } from '../src/integrations/telegram/telegram-client';
@@ -19,10 +19,10 @@ describe('Telegram (e2e)', () => {
   let ds: DataSource;
   let tg: FakeTelegramClient;
   let hooks: TelegramWebhookService;
-  const bridged: Array<{ text: string; restaurantId: string | null; userId: string }> = [];
+  const bridged: Array<{ text: string; userId: string }> = [];
   const bridge: TelegramChatBridge = {
     async handleMessage(ctx) {
-      bridged.push({ text: ctx.text, restaurantId: ctx.link.restaurantId, userId: ctx.link.userId });
+      bridged.push({ text: ctx.text, userId: ctx.link.userId });
     },
   };
   let nextUpdate = Math.floor(Math.random() * 1e9);
@@ -230,18 +230,6 @@ describe('Telegram (e2e)', () => {
       expect(tg.textsTo(from)[0]).toContain('desvinculada');
       expect((await request(server()).delete('/api/v1/integrations/telegram/link').set('Cookie', a.cookie)).status).toBe(204);
       expect((await request(server()).get('/api/v1/integrations/telegram/link').set('Cookie', a.cookie)).body.linked).toBe(false);
-    });
-
-    it('uses the requested restaurant and validates it belongs to the tenant', async () => {
-      const a = await register();
-      const other = await register();
-      const mine = await ds.getRepository(Restaurant).save({ organizationId: a.orgId, name: 'R1' } as Restaurant);
-      const foreign = await ds.getRepository(Restaurant).save({ organizationId: other.orgId, name: 'R2' } as Restaurant);
-      expect((await newToken(a, { restaurant_id: foreign.id })).status).toBe(404);
-      expect((await newToken(a, { restaurant_id: 'nope' })).status).toBe(422);
-      const from = tgId();
-      await send(`/start ${tokenOf((await newToken(a, { restaurant_id: mine.id })).body.deep_link)}`, from);
-      expect((await request(server()).get('/api/v1/integrations/telegram/link').set('Cookie', a.cookie)).body.restaurant_id).toBe(mine.id);
     });
 
     it('concurrent /start with the same token links exactly once', async () => {

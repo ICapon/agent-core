@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource, IsNull } from 'typeorm';
-import { Membership, Restaurant, Role, TelegramLink, User } from '../src/database/entities';
+import { Membership, Role, TelegramLink, User } from '../src/database/entities';
 import {
   AgentChatBridge,
   AgentConversationBusyError,
@@ -39,10 +39,10 @@ describe('Telegram chat + proposals (e2e)', () => {
     },
   };
   const fakeProposals = {
-    get: async (_u: string, _t: string, id: string) => ({ id, kind: 'holiday_hours', status: 'pending', restaurant_id: randomUUID(), summary: 'Horario especial 24-dic: 10:00-15:00' }),
+    get: async (_u: string, _t: string, id: string) => ({ id, kind: 'post_draft', status: 'pending', summary: 'Borrador de publicacion' }),
     decide: async (userId: string, tenantId: string, proposalId: string, decision: string) => {
       decisions.push({ userId, tenantId, proposalId, decision });
-      return { id: proposalId, kind: 'holiday_hours', restaurant_id: '', summary: '', ...(await decideImpl()) };
+      return { id: proposalId, kind: 'post_draft', summary: '', ...(await decideImpl()) };
     },
   };
   let nextUpdate = Math.floor(Math.random() * 1e9);
@@ -181,41 +181,15 @@ describe('Telegram chat + proposals (e2e)', () => {
     expect((await linkOf(a)).conversationId).toBeNull();
     expect(tg.textsTo(a.tgUser).at(-1)).toContain('conversacion nueva');
     await say(a, '/ayuda');
-    expect(tg.textsTo(a.tgUser).at(-1)).toContain('/restaurante');
-  });
-
-  it('/restaurante lists tenant restaurants; selecting one sets it and clears the conversation; foreign restaurants are refused', async () => {
-    const a = await linked();
-    const other = await linked();
-    const mine = await ds.getRepository(Restaurant).save({ organizationId: a.orgId, name: 'Tacos Centro' } as Restaurant);
-    const foreign = await ds.getRepository(Restaurant).save({ organizationId: other.orgId, name: 'Ajeno' } as Restaurant);
-    chatImpl = async () => ({ text: 'ok', proposals: [], conversationId: 'conv-r' });
-    await say(a, 'hola');
-    tg.reset();
-    await say(a, '/restaurante');
-    const kb = tg.sent[0].replyMarkup?.inlineKeyboard.flat() ?? [];
-    expect(kb.map((b) => b.text)).toEqual(['Tacos Centro']);
-    await press(a.tgUser, a.tgUser, kb[0].callbackData as string);
-    const link = await linkOf(a);
-    expect(link.restaurantId).toBe(mine.id);
-    expect(link.conversationId).toBeNull();
-    expect(tg.keyboardEdits).toHaveLength(1);
-    await say(a, 'ventas');
-    expect(chatCalls.at(-1)?.restaurantId).toBe(mine.id);
-
-    tg.reset();
-    await press(a.tgUser, a.tgUser, `rs:${foreign.id.replace(/-/g, '')}`);
-    expect(tg.callbackAnswers[0].showAlert).toBe(true);
-    expect((await linkOf(a)).restaurantId).toBe(mine.id);
+    expect(tg.textsTo(a.tgUser).at(-1)).toContain('/nuevo');
   });
 
   it('sends a proposal card with approve/reject buttons for an approver, and approves it as the linked user', async () => {
     const a = await linked();
-    chatImpl = async () => ({ text: 'Te propongo un horario especial.', proposals: [{ proposalId: PID, kind: 'holiday_hours' }], conversationId: 'c' });
-    await say(a, 'cierra el 24');
+    chatImpl = async () => ({ text: 'Te propongo una publicacion.', proposals: [{ proposalId: PID, kind: 'post_draft' }], conversationId: 'c' });
+    await say(a, 'publica esto');
     const card = tg.sent.find((m) => m.replyMarkup);
-    expect(card?.text).toContain('Horario especial');
-    expect(card?.text).toContain('10:00-15:00');
+    expect(card?.text).toContain('Borrador de publicacion');
     expect(card?.replyMarkup?.inlineKeyboard[0].map((b) => b.callbackData)).toEqual([cbData('a'), cbData('r')]);
 
     tg.reset();
@@ -269,9 +243,9 @@ describe('Telegram chat + proposals (e2e)', () => {
 
   it('members without approval rights get the card without buttons and cannot decide by callback', async () => {
     const a = await linked(Role.proposer);
-    chatImpl = async () => ({ text: 'Propuesta lista', proposals: [{ proposalId: PID, kind: 'holiday_hours' }], conversationId: null });
-    await say(a, 'cierra el 24');
-    const card = tg.sent.find((m) => m.text.includes('Horario especial'));
+    chatImpl = async () => ({ text: 'Propuesta lista', proposals: [{ proposalId: PID, kind: 'post_draft' }], conversationId: null });
+    await say(a, 'publica esto');
+    const card = tg.sent.find((m) => m.text.includes('Borrador de publicacion'));
     expect(card?.replyMarkup).toBeUndefined();
     expect(card?.text).toContain('Tu rol no permite aprobar');
     tg.reset();

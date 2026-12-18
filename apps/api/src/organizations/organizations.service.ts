@@ -2,7 +2,6 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Membership, Organization, Role } from '../database/entities';
-import { applyAgencyRule } from './agency-rule';
 import { OrganizationDto, UpdateOrganizationDto } from './organizations.dto';
 
 const WRITERS: Role[] = [Role.owner, Role.admin];
@@ -31,24 +30,14 @@ export class OrganizationsService {
     const qb = this.orgs
       .createQueryBuilder('o')
       .innerJoin(Membership, 'm', 'm.organization_id = o.id AND m.user_id = :userId', { userId })
-      .select(['o.id AS id', 'o.name AS name', 'o.type AS type', 'm.role AS role'])
+      .select(['o.id AS id', 'o.name AS name', 'm.role AS role'])
       .addSelect('o.archived_at', 'archived_at')
       .addSelect('o.created_at', 'created_at')
-      .addSelect(
-        `(SELECT count(*) FROM restaurants r WHERE r.organization_id = o.id AND r.archived_at IS NULL)::int`,
-        'restaurant_count',
-      )
-      .addSelect(
-        `(SELECT count(*) FROM branches b JOIN restaurants r ON r.id = b.restaurant_id
-           WHERE r.organization_id = o.id AND r.archived_at IS NULL)::int`,
-        'branch_count',
-      )
       .orderBy('o.created_at', 'ASC');
     if (orgId) qb.andWhere('o.id = :orgId', { orgId });
     if (!includeArchived) qb.andWhere('o.archived_at IS NULL');
     const rows = await qb.getRawMany<{
-      id: string; name: string; type: OrganizationDto['type']; role: Role;
-      archived_at: Date | null; created_at: Date; restaurant_count: number; branch_count: number;
+      id: string; name: string; role: Role; archived_at: Date | null; created_at: Date;
     }>();
     return rows.map((r) => ({
       ...r,
@@ -67,12 +56,11 @@ export class OrganizationsService {
     return org;
   }
 
-  /** Crea el cliente y deja al usuario como owner. Si es la 2a organizacion del usuario, nace como `agency`. */
+  /** Crea el cliente y deja al usuario como owner. */
   async create(userId: string, name: string): Promise<OrganizationDto> {
     const org = await this.orgs.manager.transaction(async (em) => {
       const o = await em.getRepository(Organization).save({ name, settings: {} });
       await em.getRepository(Membership).save({ userId, organizationId: o.id, role: Role.owner });
-      await applyAgencyRule(em, userId, o.id);
       return o;
     });
     return this.get(userId, org.id);

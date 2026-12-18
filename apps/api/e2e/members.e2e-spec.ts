@@ -228,13 +228,10 @@ describe('Miembros de una organizacion (e2e)', () => {
   });
 
   describe('acceso del usuario quitado', () => {
-    it('pierde la organizacion y sus restaurantes en el siguiente request, tambien en /internal; sin 500', async () => {
+    it('pierde la organizacion en el siguiente request, tambien en /internal; sin 500', async () => {
       const owner = await register();
       const m = await join(owner.orgId, Role.approver);
       // el JWT de `m` lleva como tenant_id por defecto una organizacion; tras quitarlo ya no le pertenece
-      const rest = await request(server()).post('/api/v1/restaurants').set('Cookie', owner.cookie).send({ organization_id: owner.orgId, name: 'R1' });
-      expect(rest.status).toBe(201);
-      expect((await request(server()).get(`/api/v1/restaurants/${rest.body.id}`).set('Cookie', m.cookie)).status).toBe(200);
       const internalOrgs = () =>
         request(server()).get(`/internal/users/${m.user.id}/organizations`).set('X-Service-Token', SERVICE_TOKEN);
       expect((await internalOrgs()).body.items?.length ?? (await internalOrgs()).body.length).toBe(1);
@@ -243,7 +240,6 @@ describe('Miembros de una organizacion (e2e)', () => {
 
       expect((await request(server()).get(url(owner.orgId)).set('Cookie', m.cookie)).status).toBe(404);
       expect((await request(server()).get(`/api/v1/organizations/${owner.orgId}`).set('Cookie', m.cookie)).status).toBe(404);
-      expect((await request(server()).get(`/api/v1/restaurants/${rest.body.id}`).set('Cookie', m.cookie)).status).toBe(404);
       const list = await request(server()).get('/api/v1/organizations').set('Cookie', m.cookie);
       expect(list.status).toBe(200);
       expect(list.body).toEqual([]);

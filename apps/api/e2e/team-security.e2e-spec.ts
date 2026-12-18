@@ -8,7 +8,7 @@ import { cookieValue, createTestApp, TestApp } from './support/test-app';
 const ACCESS = 'agent_core_access_token';
 const SERVICE_TOKEN = 'e2e-service-token-0123456789';
 
-/** E2E de seguridad de Equipo (KAN-55): aislamiento, enumeracion, reutilizacion de tokens y carreras de owner. */
+/** E2E de seguridad de Equipo: aislamiento, enumeracion, reutilizacion de tokens y carreras de owner. */
 describe('Equipo: seguridad (e2e)', () => {
   let t: TestApp;
   let app: INestApplication;

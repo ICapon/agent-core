@@ -9,12 +9,12 @@ describe('CredentialsCipher', () => {
 
   it('cifra y descifra; el blob no contiene el texto en claro y cada cifrado es distinto', () => {
     const c = cipher(1, { 1: k1 });
-    const a = c.encrypt('secreto-uber', 'acc-1');
-    const b = c.encrypt('secreto-uber', 'acc-1');
-    expect(a.toString('latin1')).not.toContain('secreto-uber');
+    const a = c.encrypt('secreto-demo', 'acc-1');
+    const b = c.encrypt('secreto-demo', 'acc-1');
+    expect(a.toString('latin1')).not.toContain('secreto-demo');
     expect(a.equals(b)).toBe(false);
     expect(a[0]).toBe(1);
-    expect(c.decrypt(a, 'acc-1')).toBe('secreto-uber');
+    expect(c.decrypt(a, 'acc-1')).toBe('secreto-demo');
   });
 
   it('el aad liga el blob a su fila: copiarlo a otra cuenta falla', () => {

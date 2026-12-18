@@ -2,17 +2,17 @@ import type { MediaKind } from '../database/entities/media.entity';
 import { inspectImage, INSPECT_BYTES } from './image-inspector';
 
 /**
- * Inspector de archivos por familia (KAN-326): strategy sobre `image` | `document`. La familia imagen envuelve `inspectImage`
+ * Inspector de archivos por familia: strategy sobre `image` | `document`. La familia imagen envuelve `inspectImage`
  * (sin cambios de comportamiento); la familia documento valida PDF, OOXML (docx/xlsx), csv y txt solo con magic bytes y el
  * directorio central del zip (sin dependencias, sin descomprimir nada). El MIME declarado por el cliente nunca se confia.
- * KAN-324: `.xls` (Excel 97-2003, contenedor OLE2/CFB) se valida por firma + directorio del contenedor (parseo minimo por rango).
+ *: `.xls` (Excel 97-2003, contenedor OLE2/CFB) se valida por firma + directorio del contenedor (parseo minimo por rango).
  */
 export type FileFamily = 'image' | 'document';
 
 /** Que familias admite cada kind. Los kinds de documento admiten tambien imagenes (tickets/escaneos fotografiados). */
 export const FAMILIES_BY_KIND: Record<MediaKind, readonly FileFamily[]> = {
-  marketing_post: ['image'], menu_item: ['image'], menu_category: ['image'], finance_receipt: ['image'], other: ['image'],
-  finance_document: ['document', 'image'], report: ['document', 'image'], document_other: ['document', 'image'],
+  marketing_post: ['image'], other: ['image'],
+  business_document: ['document', 'image'], report: ['document', 'image'], document_other: ['document', 'image'],
 };
 
 export interface InspectInput {
@@ -61,7 +61,7 @@ export interface FileInspector {
 export const MIME_PDF = 'application/pdf';
 export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-/** Excel 97-2003 (KAN-324). Windows tambien reporta CSV con este MIME: ver `resolveDeclaredMime`. */
+/** Excel 97-2003. Windows tambien reporta CSV con este MIME: ver `resolveDeclaredMime`. */
 export const MIME_XLS = 'application/vnd.ms-excel';
 /** Se rechazan por MIME declarado en `createMediaUpload` (xlsm/docm); por contenido, via `vbaProject.bin`. */
 export const MACRO_MIME_RE = /macroenabled/i;

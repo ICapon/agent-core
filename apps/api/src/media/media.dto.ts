@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { MEDIA_KINDS, MEDIA_VISIBILITIES, type MediaKind, type MediaVisibility } from '../database/entities';
 
 const UUID_EX = '9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f';
@@ -16,7 +16,6 @@ export class MediaVariantDto {
 export class MediaDto {
   @ApiProperty({ format: 'uuid', example: UUID_EX, description: 'Mismo uuid que aparece en la key de S3. Los otros modulos lo guardan como `media_asset_id`.' }) id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) restaurant_id!: string | null;
   @ApiProperty({ enum: MEDIA_KINDS }) kind!: MediaKind;
   @ApiProperty({ enum: MEDIA_STATUSES }) status!: string;
   @ApiProperty({ example: 'image/jpeg', description: 'MIME detectado por magic bytes (no el declarado por el cliente).' }) content_type!: string;
@@ -24,7 +23,7 @@ export class MediaDto {
   @ApiProperty({ nullable: true, type: String, example: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' }) checksum_sha256!: string | null;
   @ApiProperty({ nullable: true, type: Number, example: 1080 }) width!: number | null;
   @ApiProperty({ nullable: true, type: Number, example: 1350 }) height!: number | null;
-  @ApiProperty({ nullable: true, type: String, example: 'promo-birria.jpg', description: 'Solo para mostrar; saneado.' }) original_filename!: string | null;
+  @ApiProperty({ nullable: true, type: String, example: 'promo-demo.jpg', description: 'Solo para mostrar; saneado.' }) original_filename!: string | null;
   @ApiProperty({ enum: MEDIA_VISIBILITIES }) visibility!: MediaVisibility;
   @ApiProperty({ type: 'object', additionalProperties: { $ref: '#/components/schemas/MediaVariantDto' }, description: 'Variantes WebP generadas al subir: `thumb` (recorte cuadrado de hasta 320 px) y `w1080` (ancho maximo 1080 px). Sin ampliar imagenes pequenas. Vacio en imagenes anteriores a la fase de variantes.' }) variants!: Record<string, MediaVariantDto>;
   @ApiProperty({ example: 0, description: 'Cuantos modulos referencian la imagen (`media_usages`). Mientras sea > 0 no se puede borrar (409).' }) usage_count!: number;
@@ -47,13 +46,11 @@ export class MediaUrlDto {
 export class UploadMediaDto {
   @ApiProperty({ type: 'string', format: 'binary', description: 'Imagen jpeg, png o webp (maximo `MEDIA_MAX_BYTES`, 10 MB por defecto). SVG y otros formatos se rechazan.' }) file?: unknown;
   @ApiProperty({ enum: MEDIA_KINDS, description: 'Tipo de imagen; define la carpeta en S3 y los permisos.' }) @IsIn(MEDIA_KINDS) kind!: MediaKind;
-  @ApiPropertyOptional({ format: 'uuid', description: 'Restaurante al que pertenece (debe ser del mismo cliente).' }) @IsOptional() @IsUUID() restaurant_id?: string;
-  @ApiPropertyOptional({ enum: MEDIA_VISIBILITIES, default: 'private', description: '`finance_receipt` siempre es `private`.' }) @IsOptional() @IsIn(MEDIA_VISIBILITIES) visibility?: MediaVisibility;
+  @ApiPropertyOptional({ enum: MEDIA_VISIBILITIES, default: 'private', description: 'Por defecto `private`.' }) @IsOptional() @IsIn(MEDIA_VISIBILITIES) visibility?: MediaVisibility;
 }
 
 export class ListMediaQueryDto {
   @ApiPropertyOptional({ enum: MEDIA_KINDS }) @IsOptional() @IsIn(MEDIA_KINDS) kind?: MediaKind;
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() restaurant_id?: string;
   @ApiPropertyOptional({ default: 50, maximum: 200 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @ApiPropertyOptional({ default: 0 }) @IsOptional() @Type(() => Number) @IsInt() @Min(0) offset?: number;
 }
@@ -62,9 +59,8 @@ export class CreateMediaUploadDto {
   @ApiProperty({ enum: MEDIA_KINDS }) @IsIn(MEDIA_KINDS) kind!: MediaKind;
   @ApiProperty({ example: 'image/jpeg', description: 'MIME declarado; debe estar en `MEDIA_ALLOWED_MIME`. Se verifica por magic bytes al completar.' }) @IsString() @IsNotEmpty() @MaxLength(128) content_type!: string;
   @ApiProperty({ example: 184320, description: 'Tamano exacto en bytes (maximo `MEDIA_MAX_BYTES`). S3 rechaza un archivo de otro tamano.' }) @Type(() => Number) @IsInt() @Min(1) size_bytes!: number;
-  @ApiProperty({ example: 'promo-birria.jpg', description: 'Solo para mostrar; nunca forma parte de la key.' }) @IsString() @IsNotEmpty() @MaxLength(200) filename!: string;
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() restaurant_id?: string;
-  @ApiPropertyOptional({ enum: MEDIA_VISIBILITIES, default: 'private', description: '`finance_receipt` siempre es `private`.' }) @IsOptional() @IsIn(MEDIA_VISIBILITIES) visibility?: MediaVisibility;
+  @ApiProperty({ example: 'promo-demo.jpg', description: 'Solo para mostrar; nunca forma parte de la key.' }) @IsString() @IsNotEmpty() @MaxLength(200) filename!: string;
+  @ApiPropertyOptional({ enum: MEDIA_VISIBILITIES, default: 'private', description: 'Por defecto `private`.' }) @IsOptional() @IsIn(MEDIA_VISIBILITIES) visibility?: MediaVisibility;
 }
 
 export class MediaUploadDto {

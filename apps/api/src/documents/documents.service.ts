@@ -4,7 +4,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Brackets, DataSource, EntityManager, SelectQueryBuilder } from 'typeorm';
 import { APP_CONFIG, type AppConfig } from '../config/configuration';
-import { DOCUMENT_KINDS, Document, isDocumentKind, MediaAsset, MediaUsage, Membership, Restaurant, SENSITIVE_CATEGORIES } from '../database/entities';
+import { DOCUMENT_KINDS, Document, isDocumentKind, MediaAsset, MediaUsage, Membership, SENSITIVE_CATEGORIES } from '../database/entities';
 import type { MediaUrlDto } from '../media/media.dto';
 import { MediaService } from '../media/media.service';
 import { ConfirmDocumentDto, DocumentDto, DocumentListDto, DocumentQuotaDto, ListDocumentsQueryDto, UpdateDocumentDto } from './documents.dto';
@@ -17,7 +17,7 @@ type Audit = 'upload' | 'update' | 'confirm' | 'reclassify' | 'download' | 'dele
 /** Escapa `%`, `_` y `\` para un ILIKE literal. */
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 
-/** Documentos (KAN-318): lectura, correccion, confirmacion y borrado. Todo acotado a la organizacion y al rol (D5). */
+/** Documentos: lectura, correccion, confirmacion y borrado. Todo acotado a la organizacion y al rol (D5). */
 @Injectable()
 export class DocumentsService implements OnModuleInit {
   private readonly logger = new Logger(DocumentsService.name);
@@ -66,7 +66,7 @@ export class DocumentsService implements OnModuleInit {
     const a = d.mediaAsset;
     const usageCount = usage ?? (await this.media.usageCounts([a.id])).get(a.id) ?? 0;
     return {
-      media_asset_id: a.id, organization_id: a.organizationId, restaurant_id: a.restaurantId, kind: a.kind as DocumentDto['kind'], title: d.title, category: d.category,
+      media_asset_id: a.id, organization_id: a.organizationId, kind: a.kind as DocumentDto['kind'], title: d.title, category: d.category,
       doc_type: d.docType, period_from: d.periodFrom, period_to: d.periodTo, vendor: d.vendor, amount: d.amount, currency: d.currency, extracted_meta: d.extractedMeta,
       classification_status: d.classificationStatus, classification_confidence: d.classificationConfidence === null ? null : Number(d.classificationConfidence),
       classified_by: d.classifiedBy, confirmed_by: d.confirmedBy, confirmed_at: d.confirmedAt?.toISOString() ?? null, error_code: d.errorCode, index_status: d.indexStatus,
@@ -90,7 +90,6 @@ export class DocumentsService implements OnModuleInit {
     }
     if (q.category) qb.andWhere('d.category = :category', { category: q.category });
     if (q.classification_status) qb.andWhere('d.classificationStatus = :cs', { cs: q.classification_status });
-    if (q.restaurant_id) qb.andWhere('m.restaurantId = :rid', { rid: q.restaurant_id });
     if (q.kind) qb.andWhere('m.kind = :kind', { kind: q.kind });
     // solapamiento del periodo del documento con [period_from, period_to]; sin periodo no coincide
     if (q.period_from) qb.andWhere('COALESCE(d.periodTo, d.periodFrom) >= :pf', { pf: q.period_from });
@@ -126,7 +125,7 @@ export class DocumentsService implements OnModuleInit {
     return { url: await this.media.presignDownload(d.mediaAsset, ttl), expires_in: ttl };
   }
 
-  /** Aplica las ediciones del usuario; devuelve `true` si hubo algun cambio de contenido. Valida permisos, periodo y restaurante. */
+  /** Aplica las ediciones del usuario; devuelve `true` si hubo algun cambio de contenido. Valida permisos y periodo. */
   private async applyEdits(m: Membership, orgId: string, d: Document & { mediaAsset: MediaAsset }, dto: UpdateDocumentDto, em: EntityManager): Promise<boolean> {
     const patch: Record<string, unknown> = {};
     const map: Array<[keyof UpdateDocumentDto, string]> = [
@@ -138,14 +137,8 @@ export class DocumentsService implements OnModuleInit {
     const from = (patch.periodFrom !== undefined ? patch.periodFrom : d.periodFrom) as string | null;
     const to = (patch.periodTo !== undefined ? patch.periodTo : d.periodTo) as string | null;
     if (from && to && to < from) throw new UnprocessableEntityException('period_to no puede ser anterior a period_from');
-    const hasRestaurant = dto.restaurant_id !== undefined;
-    if (dto.restaurant_id) {
-      const r = await em.getRepository(Restaurant).findOne({ where: { id: dto.restaurant_id, organizationId: orgId } });
-      if (!r) throw new UnprocessableEntityException('El restaurante no pertenece al cliente');
-    }
     if (Object.keys(patch).length) await em.getRepository(Document).update({ mediaAssetId: d.mediaAssetId }, patch);
-    if (hasRestaurant) await em.getRepository(MediaAsset).update({ id: d.mediaAssetId }, { restaurantId: dto.restaurant_id ?? null });
-    return Object.keys(patch).length > 0 || hasRestaurant;
+    return Object.keys(patch).length > 0;
   }
 
   /** Marca el cambio como del usuario; si ya estaba indexado, sincroniza los metadatos de los chunks (sin re-embeddings). */

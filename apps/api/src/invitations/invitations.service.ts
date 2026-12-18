@@ -35,7 +35,7 @@ function toDto(i: Invitation): InvitationDto {
   };
 }
 
-/** Invitaciones a una organizacion (KAN-52). El token solo existe en claro al crearla; en BD solo su hash. */
+/** Invitaciones a una organizacion. El token solo existe en claro al crearla; en BD solo su hash. */
 @Injectable()
 export class InvitationsService {
   private readonly logger = new Logger('Invitations');

@@ -5,7 +5,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash, randomUUID } from 'node:crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { APP_CONFIG, type AppConfig } from '../config/configuration';
-import { DOCUMENT_KINDS, isDocumentKind, MediaAsset, type MediaKind, type MediaVariant, MediaUsage, Membership, Organization, Restaurant } from '../database/entities';
+import { DOCUMENT_KINDS, isDocumentKind, MediaAsset, type MediaKind, type MediaVariant, MediaUsage, Membership, Organization } from '../database/entities';
 import { EXT_BY_MIME, familyOfMime, FileRejectedError, inspectBytesFor, inspectFile, MACRO_MIME_RE, MIME_XLS, MIME_XLSX, resolveDeclaredMime, type InspectResult } from './file-inspector';
 import { inspectImage, type ImageInfo } from './image-inspector';
 import { processImage, type ProcessedImage, UnreadableImageError } from './image-processor';
@@ -39,7 +39,7 @@ class DuplicateDocumentError extends Error {
 export const QUOTA_NAMES = ['max_documents', 'max_bytes', 'max_uploads_per_day'] as const;
 export type QuotaName = (typeof QUOTA_NAMES)[number];
 
-/** Cuota por organizacion excedida (KAN-324): 429 para el ritmo diario, 413 para capacidad. El filtro conserva `code`, `quota`, `limit` y `used`. */
+/** Cuota por organizacion excedida: 429 para el ritmo diario, 413 para capacidad. El filtro conserva `code`, `quota`, `limit` y `used`. */
 export class QuotaExceededException extends HttpException {
   constructor(readonly quota: QuotaName, readonly limit: number, readonly used: number) {
     const messages: Record<QuotaName, string> = {
@@ -57,7 +57,7 @@ export interface DocumentQuotaUsage {
   uploads_today: { used: number; limit: number };
 }
 
-/** Image library (KAN-240): validation, S3 upload and reads. Every query is scoped to the organization. */
+/** Image library: validation, S3 upload and reads. Every query is scoped to the organization. */
 @Injectable()
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
@@ -142,7 +142,6 @@ export class MediaService {
     if (!info || !this.cfg.allowedMime.includes(info.mime)) {
       throw new UnsupportedMediaTypeException(`Formato no permitido; se aceptan: ${this.cfg.allowedMime.join(', ')}`);
     }
-    await this.assertRestaurant(orgId, dto.restaurant_id);
 
     const processed = await this.normalize(file.buffer, info);
     const id = randomUUID();
@@ -150,10 +149,10 @@ export class MediaService {
     const now = new Date();
     try {
       await this.ds.getRepository(MediaAsset).save({
-        id, organizationId: orgId, restaurantId: dto.restaurant_id ?? null, kind: dto.kind, status: 'ready' as const,
+        id, organizationId: orgId, kind: dto.kind, status: 'ready' as const,
         bucket: this.storage.bucket, objectKey: stored.key, contentType: info.mime, sizeBytes: processed.original.buffer.length, checksumSha256: stored.checksum,
         width: processed.original.width, height: processed.original.height, originalFilename: cleanFilename(file.originalname),
-        visibility: dto.kind === 'finance_receipt' ? ('private' as const) : (dto.visibility ?? 'private'),
+        visibility: dto.visibility ?? 'private',
         variants: stored.variants, meta: {}, createdBy: userId, uploadedAt: now, deletedAt: null,
       });
       return await this.toDto(await this.ds.getRepository(MediaAsset).findOneByOrFail({ id }));
@@ -195,12 +194,6 @@ export class MediaService {
     return { key, keys, checksum, variants };
   }
 
-  private async assertRestaurant(orgId: string, restaurantId?: string): Promise<void> {
-    if (!restaurantId) return;
-    const r = await this.ds.getRepository(Restaurant).findOne({ where: { id: restaurantId, organizationId: orgId } });
-    if (!r) throw new UnprocessableEntityException('El restaurante no pertenece al cliente');
-  }
-
   /** Direct upload, step 1: creates a `pending` asset and a presigned POST bound to the exact key, type and size. */
   async createUpload(userId: string, orgId: string, dto: CreateMediaUploadDto): Promise<MediaUploadDto> {
     await this.member(userId, orgId, dto.kind);
@@ -212,16 +205,15 @@ export class MediaService {
     const max = this.maxBytesFor(mime);
     if (dto.size_bytes > max) throw new PayloadTooLargeException(`El archivo supera el maximo de ${max} bytes`);
     if (isDocumentKind(dto.kind) && dto.visibility === 'public') throw new UnprocessableEntityException('Los documentos siempre son privados');
-    await this.assertRestaurant(orgId, dto.restaurant_id);
     if (isDocumentKind(dto.kind)) await this.assertDocumentQuota(orgId, dto.size_bytes);
 
     const id = randomUUID();
     const key = buildMediaKey({ env: this.cfg.keyPrefix, organizationId: orgId, kind: dto.kind, assetId: id, ext });
     const post = await this.storage.presignPost({ key, contentType: mime, minBytes: dto.size_bytes, maxBytes: dto.size_bytes, ttlSeconds: this.cfg.presignTtlSeconds });
     await this.ds.getRepository(MediaAsset).save({
-      id, organizationId: orgId, restaurantId: dto.restaurant_id ?? null, kind: dto.kind, status: 'pending' as const, bucket: this.storage.bucket, objectKey: key,
+      id, organizationId: orgId, kind: dto.kind, status: 'pending' as const, bucket: this.storage.bucket, objectKey: key,
       contentType: mime, sizeBytes: dto.size_bytes, checksumSha256: null, width: null, height: null, originalFilename: cleanFilename(dto.filename),
-      visibility: dto.kind === 'finance_receipt' || isDocumentKind(dto.kind) ? ('private' as const) : (dto.visibility ?? 'private'), variants: {}, meta: {}, createdBy: userId, uploadedAt: null, deletedAt: null,
+      visibility: isDocumentKind(dto.kind) ? ('private' as const) : (dto.visibility ?? 'private'), variants: {}, meta: {}, createdBy: userId, uploadedAt: null, deletedAt: null,
     });
     this.logDocument('created', { id, organizationId: orgId, kind: dto.kind, sizeBytes: dto.size_bytes }, { content_type: mime });
     return { asset_id: id, url: post.url, fields: post.fields, expires_in: this.cfg.presignTtlSeconds };
@@ -345,7 +337,6 @@ export class MediaService {
       .andWhere('m.kind NOT IN (:...documentKinds)', { documentKinds: DOCUMENT_KINDS }); // los documentos solo salen por /documents
     if (q.kind) qb.andWhere('m.kind = :kind', { kind: q.kind });
     else if (allowedKinds) qb.andWhere('m.kind IN (:...allowedKinds)', { allowedKinds });
-    if (q.restaurant_id) qb.andWhere('m.restaurantId = :rid', { rid: q.restaurant_id });
     const [rows, total] = await qb.orderBy('m.createdAt', 'DESC').addOrderBy('m.id', 'ASC').take(q.limit ?? 50).skip(q.offset ?? 0).getManyAndCount();
     const counts = await this.usageCounts(rows.map((r) => r.id));
     return { items: await Promise.all(rows.map((r) => this.toDto(r, counts.get(r.id) ?? 0))), total };
@@ -400,37 +391,36 @@ export class MediaService {
     const variants: MediaDto['variants'] = {};
     for (const [name, v] of Object.entries(a.variants ?? {})) variants[name] = { ...v, url: (await this.resolveUrl(a, v.key)).url };
     return {
-      id: a.id, organization_id: a.organizationId, restaurant_id: a.restaurantId, kind: a.kind, status: a.status, content_type: a.contentType,
+      id: a.id, organization_id: a.organizationId, kind: a.kind, status: a.status, content_type: a.contentType,
       size_bytes: a.sizeBytes, checksum_sha256: a.checksumSha256, width: a.width, height: a.height, original_filename: a.originalFilename,
       visibility: a.visibility, variants, usage_count: usageCount, url, created_at: a.createdAt.toISOString(), uploaded_at: a.uploadedAt?.toISOString() ?? null,
     };
   }
 
-  // ---- marketing publishing (Meta, KAN-257) -------------------------------------------------
+  // ---- marketing publishing (Meta,) -------------------------------------------------
 
   /** Image formats Facebook accepts for a photo post. WebP is not in the list: the originals are kept as uploaded, so only these pass. */
   static readonly PUBLISHABLE_MIME: readonly string[] = ['image/jpeg', 'image/png'];
   /** Facebook rejects photos over ~10 MB; stay under it. */
   static readonly PUBLISHABLE_MAX_BYTES = 8 * 1024 * 1024;
 
-  /** Library images the agent may offer for a post: `marketing_post` kind, `ready`, JPG/PNG, org-wide or of this restaurant. */
-  async listPublishable(orgId: string, restaurantId: string, limit = 30): Promise<MediaAsset[]> {
+  /** Library images the agent may offer for a post: `marketing_post` kind, `ready`, JPG/PNG. */
+  async listPublishable(orgId: string, limit = 30): Promise<MediaAsset[]> {
     return this.ds.getRepository(MediaAsset).createQueryBuilder('m')
       .where('m.organizationId = :orgId', { orgId })
       .andWhere(`m.status = 'ready'`)
       .andWhere(`m.kind = 'marketing_post'`)
       .andWhere('m.contentType IN (:...mimes)', { mimes: MediaService.PUBLISHABLE_MIME })
-      .andWhere('(m.restaurantId IS NULL OR m.restaurantId = :rid)', { rid: restaurantId })
       .orderBy('m.createdAt', 'DESC').take(limit).getMany();
   }
 
   /**
    * Original bytes of a publishable image, for the Meta photo upload. 422 when it does not exist, belongs to another
-   * organization/restaurant, is not `marketing_post`, is not JPG/PNG or is too big. Bytes never leave the API.
+   * organization, is not `marketing_post`, is not JPG/PNG or is too big. Bytes never leave the API.
    */
-  async readForPublishing(orgId: string, assetId: string, restaurantId: string): Promise<{ bytes: Buffer; contentType: string; filename: string; sizeBytes: number }> {
+  async readForPublishing(orgId: string, assetId: string): Promise<{ bytes: Buffer; contentType: string; filename: string; sizeBytes: number }> {
     const a = await this.ds.getRepository(MediaAsset).findOne({ where: { id: assetId, organizationId: orgId, status: 'ready', kind: 'marketing_post' } });
-    if (!a || (a.restaurantId && a.restaurantId !== restaurantId)) throw new UnprocessableEntityException('La imagen no existe o no esta disponible para este restaurante');
+    if (!a) throw new UnprocessableEntityException('La imagen no existe o no esta disponible');
     if (!MediaService.PUBLISHABLE_MIME.includes(a.contentType)) throw new UnprocessableEntityException('Facebook solo acepta imagenes JPG o PNG');
     if (a.sizeBytes > MediaService.PUBLISHABLE_MAX_BYTES) throw new UnprocessableEntityException('La imagen pesa mas de 8 MB');
     const bytes = await this.storage.get(a.objectKey);

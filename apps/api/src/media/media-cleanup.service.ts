@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import { APP_CONFIG, type AppConfig } from '../config/configuration';
 import { MediaService } from './media.service';
 
-/** Periodic cleanup (KAN-264, KAN-268): expired direct uploads, hard purge of deleted assets and S3 prefixes of deleted organizations. Disabled with MEDIA_CLEANUP_INTERVAL_SECONDS=0. */
+/** Periodic cleanup: expired direct uploads, hard purge of deleted assets and S3 prefixes of deleted organizations. Disabled with MEDIA_CLEANUP_INTERVAL_SECONDS=0. */
 @Injectable()
 export class MediaCleanupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MediaCleanupService.name);

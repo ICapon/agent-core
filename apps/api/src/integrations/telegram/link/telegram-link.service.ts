@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
 import { APP_CONFIG, type AppConfig } from '../../../config/configuration';
-import { Membership, Restaurant, TelegramLink, TelegramLinkToken } from '../../../database/entities';
+import { Membership, TelegramLink, TelegramLinkToken } from '../../../database/entities';
 
 export const hashLinkToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -25,25 +25,20 @@ export class TelegramLinkService {
     @InjectRepository(TelegramLinkToken) private readonly tokens: Repository<TelegramLinkToken>,
     @InjectRepository(TelegramLink) private readonly links: Repository<TelegramLink>,
     @InjectRepository(Membership) private readonly memberships: Repository<Membership>,
-    @InjectRepository(Restaurant) private readonly restaurants: Repository<Restaurant>,
     private readonly ds: DataSource,
   ) {}
 
   /** Creates a one-time token (stored hashed) and returns the deep link. Older unused tokens of the user are discarded. */
-  async createToken(userId: string, tenantId: string, restaurantId?: string): Promise<{ deepLink: string; expiresAt: Date }> {
+  async createToken(userId: string, tenantId: string): Promise<{ deepLink: string; expiresAt: Date }> {
     const tg = this.config.telegram;
     if (!tg.enabled || !tg.botUsername) throw new ServiceUnavailableException('La integracion con Telegram no esta configurada');
     if (!(await this.memberships.exist({ where: { userId, organizationId: tenantId } }))) {
       throw new ForbiddenException('No eres miembro de esta organizacion');
     }
-    if (restaurantId) {
-      const r = await this.restaurants.findOne({ where: { id: restaurantId, organizationId: tenantId, archivedAt: IsNull() } });
-      if (!r) throw new NotFoundException('Restaurante no encontrado');
-    }
     const token = randomBytes(32).toString('base64url'); // 43 chars, within the 64 allowed by deep links
     const expiresAt = new Date(Date.now() + tg.linkTokenTtlMinutes * 60_000);
     await this.tokens.delete({ userId, usedAt: IsNull() });
-    await this.tokens.save({ userId, organizationId: tenantId, restaurantId: restaurantId ?? null, tokenHash: hashLinkToken(token), expiresAt, usedAt: null });
+    await this.tokens.save({ userId, organizationId: tenantId, tokenHash: hashLinkToken(token), expiresAt, usedAt: null });
     return { deepLink: `https://t.me/${tg.botUsername}?start=${token}`, expiresAt };
   }
 
@@ -55,7 +50,7 @@ export class TelegramLinkService {
     return this.links.findOne({ where: { telegramUserId, revokedAt: IsNull() } });
   }
 
-  /** Revokes the active link of a platform user. Returns the revoked link (null if there was none). */
+  /** Revokes the active link of a system user. Returns the revoked link (null if there was none). */
   async revokeByUser(userId: string): Promise<TelegramLink | null> {
     const link = await this.findActiveByUser(userId);
     if (!link) return null;
@@ -95,10 +90,6 @@ export class TelegramLinkService {
       if (!claimed.raw.length) return { status: 'used' };
 
       await links.update({ userId: row.userId, revokedAt: IsNull() }, { revokedAt: new Date() });
-      const restaurantId =
-        row.restaurantId ??
-        (await m.getRepository(Restaurant).findOne({ where: { organizationId: row.organizationId, archivedAt: IsNull() }, order: { createdAt: 'ASC' } }))?.id ??
-        null;
       const link = await links.save(
         links.create({
           userId: row.userId,
@@ -106,8 +97,6 @@ export class TelegramLinkService {
           telegramUserId: p.telegramUserId,
           telegramChatId: p.telegramChatId,
           telegramUsername: p.telegramUsername ?? null,
-          restaurantId,
-          branchId: null,
           conversationId: null,
           revokedAt: null,
         }),

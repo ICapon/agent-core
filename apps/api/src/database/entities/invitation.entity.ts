@@ -14,7 +14,7 @@ import { InvitationStatus, Role } from './enums';
 import { Organization, User } from './tenancy.entity';
 
 /**
- * Invitacion a una organizacion (KAN-50). El token en claro solo viaja en el enlace; en BD se guarda
+ * Invitacion a una organizacion. El token en claro solo viaja en el enlace; en BD se guarda
  * unicamente su hash SHA-256 (hex). Una invitacion nunca puede otorgar el rol `owner`.
  * Solo puede haber una invitacion `pending` por (organizacion, email).
  */

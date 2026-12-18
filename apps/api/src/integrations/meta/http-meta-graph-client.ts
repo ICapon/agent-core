@@ -10,7 +10,7 @@ type FetchFn = typeof fetch;
 const TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 60_000; // photo bytes are slower than JSON calls
 const PAGE_LIMIT = 100;
-const MAX_PAGES = 10; // cursor pages followed per list: 1000 items is far beyond any restaurant
+const MAX_PAGES = 10; // cursor pages followed per list: 1000 items is far beyond any real account
 
 interface GraphError { error?: { message?: string; code?: number } }
 interface Paged<T> { data?: T[]; paging?: { next?: string } }

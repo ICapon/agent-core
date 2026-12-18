@@ -1,7 +1,7 @@
 import { Role } from '../database/entities';
 
 /**
- * Matriz de permisos de gestion de miembros (KAN-50). Unica fuente de verdad: funciones puras.
+ * Matriz de permisos de gestion de miembros. Unica fuente de verdad: funciones puras.
  *
  * Gestionar a un miembro (cambiar rol / expulsar), segun el rol del actor y el rol actual del objetivo:
  *   owner    -> owner, admin, approver, proposer, viewer (todo)

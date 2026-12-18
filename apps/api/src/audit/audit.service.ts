@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AuditLog, Platform } from '../database/entities';
+import { AuditLog } from '../database/entities';
 
 export type AuditActorKind = 'user' | 'agent' | 'system';
 
@@ -10,11 +10,10 @@ export interface AuditEntry {
   actorKind: AuditActorKind;
   /** Null for `agent`/`system` actors (or when the user is unknown). */
   actorUserId?: string | null;
-  /** Dotted verb, e.g. `menu.price_applied`, `meta.connection_disconnected`. */
+  /** Dotted verb, e.g. `organization.updated`, `meta.connection_disconnected`. */
   action: string;
   entityType: string;
   entityId?: string | null;
-  platform?: Platform | null;
   /** Before/after, external ids, results. Secrets are redacted by key name before saving. */
   payload?: Record<string, unknown>;
 }
@@ -35,7 +34,7 @@ export function redactSecrets(value: unknown, depth = 0): unknown {
 }
 
 /**
- * Append-only audit trail on `audit_logs` (KAN-280): who did what, to which entity, with what outcome. Rows are only
+ * Append-only audit trail on `audit_logs`: who did what, to which entity, with what outcome. Rows are only
  * ever inserted. Anything under a key that looks like a secret (token, secret, password, authorization, ...) is
  * redacted before it reaches the database, so a careless caller cannot leak credentials into the log.
  */
@@ -52,7 +51,6 @@ export class AuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId ?? null,
-        platform: entry.platform ?? null,
         payload: redactSecrets(entry.payload ?? {}) as Record<string, unknown>,
       }),
     );

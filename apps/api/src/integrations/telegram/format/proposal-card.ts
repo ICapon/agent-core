@@ -11,7 +11,7 @@ export interface ProposalCardInput {
   kind?: string | null;
   title?: string | null;
   summary?: string | null;
-  /** Human readable key/value lines (restaurant, branch, new hours, ...). */
+  /** Human readable key/value lines (before/after values, ...). */
   details?: Array<{ label: string; value: string }>;
 }
 

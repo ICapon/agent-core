@@ -14,7 +14,6 @@ export interface AgentProposal {
   id: string;
   kind: string;
   status: string;
-  restaurant_id: string;
   summary: string;
   after?: Record<string, unknown>;
   apply_result?: Record<string, unknown> | null;

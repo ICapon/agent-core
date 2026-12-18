@@ -12,7 +12,7 @@ import { cookieValue, createTestApp, TestApp } from './support/test-app';
 
 const ACCESS = 'agent_core_access_token';
 
-/** Image library (KAN-240 F1): multipart upload, validation, isolation by organization, roles, soft delete. */
+/** Image library: multipart upload, validation, isolation by organization, roles, soft delete. */
 describe('Media (e2e)', () => {
   let t: TestApp;
   let app: INestApplication;
@@ -58,11 +58,11 @@ describe('Media (e2e)', () => {
 
   it('uploads a png, detects the real type and stores it under a deterministic key', async () => {
     const a = await register();
-    const res = await upload(a, pngBytes(8, 6), { kind: 'marketing_post' }, '../../etc/promo birria.png');
+    const res = await upload(a, pngBytes(8, 6), { kind: 'marketing_post' }, '../../etc/promo demo.png');
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       organization_id: a.orgId, kind: 'marketing_post', status: 'ready', content_type: 'image/png', width: 8, height: 6, visibility: 'private',
-      original_filename: 'promo birria.png',
+      original_filename: 'promo demo.png',
     });
     expect(Object.keys(res.body.variants).sort()).toEqual(['thumb', 'w1080']);
     expect(res.body.variants.thumb.url).toContain('/thumb.webp');
@@ -98,14 +98,6 @@ describe('Media (e2e)', () => {
     expect(storage.objects.size).toBe(before);
   });
 
-  it('forces finance_receipt to private and validates the restaurant belongs to the client', async () => {
-    const a = await register();
-    const r = await upload(a, pngBytes(), { kind: 'finance_receipt', visibility: 'public' });
-    expect(r.status).toBe(201);
-    expect(r.body.visibility).toBe('private');
-    expect((await upload(a, pngBytes(), { kind: 'other', restaurant_id: randomUUID() })).status).toBe(422);
-  });
-
   it('does not leave an orphan row when S3 fails', async () => {
     const a = await register();
     storage.failPut = true;
@@ -117,7 +109,7 @@ describe('Media (e2e)', () => {
   it('lists with kind filter and pagination, and reads detail + url', async () => {
     const a = await register();
     const ids: string[] = [];
-    for (const kind of ['marketing_post', 'marketing_post', 'menu_item']) ids.push((await upload(a, pngBytes(), { kind })).body.id);
+    for (const kind of ['marketing_post', 'marketing_post', 'other']) ids.push((await upload(a, pngBytes(), { kind })).body.id);
     const all = await request(server()).get(base(a)).set('Cookie', a.cookie);
     expect(all.status).toBe(200);
     expect(all.body.total).toBe(3);
@@ -144,23 +136,23 @@ describe('Media (e2e)', () => {
     expect((await request(server()).delete(`${base(b)}/${id}`).set('Cookie', b.cookie)).status).toBe(404);
   });
 
-  it('applies roles: approver/proposer only finance receipts, viewer nothing', async () => {
+  it('applies roles: approver/proposer only other images, viewer nothing', async () => {
     const owner = await register();
     const approver = { ...(await member(owner, Role.approver)), orgId: owner.orgId };
     const viewer = { ...(await member(owner, Role.viewer)), orgId: owner.orgId };
     const post = (await upload(owner, pngBytes(), { kind: 'marketing_post' })).body.id as string;
-    const receipt = (await upload(approver, pngBytes(), { kind: 'finance_receipt' }));
+    const receipt = (await upload(approver, pngBytes(), { kind: 'other' }));
     expect(receipt.status).toBe(201);
     expect((await upload(approver, pngBytes(), { kind: 'marketing_post' })).status).toBe(403);
     // approver only sees receipts; the marketing post looks missing
     const list = await request(server()).get(base(owner)).set('Cookie', approver.cookie);
-    expect(list.body.items.map((i: { kind: string }) => i.kind)).toEqual(['finance_receipt']);
+    expect(list.body.items.map((i: { kind: string }) => i.kind)).toEqual(['other']);
     expect((await request(server()).get(`${base(owner)}/${post}`).set('Cookie', approver.cookie)).status).toBe(404);
     expect((await request(server()).delete(`${base(owner)}/${post}`).set('Cookie', approver.cookie)).status).toBe(404);
     expect((await request(server()).delete(`${base(owner)}/${receipt.body.id}`).set('Cookie', approver.cookie)).status).toBe(204);
     // viewer
     expect((await request(server()).get(base(owner)).set('Cookie', viewer.cookie)).status).toBe(403);
-    expect((await upload(viewer, pngBytes(), { kind: 'finance_receipt' })).status).toBe(403);
+    expect((await upload(viewer, pngBytes(), { kind: 'other' })).status).toBe(403);
   });
 
   it('soft-deletes: the image disappears from list/detail but the row stays', async () => {
@@ -206,7 +198,7 @@ describe('Media (e2e)', () => {
     it('removes GPS from direct uploads too (the object is rewritten on complete)', async () => {
       const a = await register();
       const photo = await jpegWithGps(500, 300);
-      const start = await request(server()).post(`${base(a)}/uploads`).set('Cookie', a.cookie).send({ kind: 'finance_receipt', content_type: 'image/jpeg', size_bytes: photo.length, filename: 'r.jpg' });
+      const start = await request(server()).post(`${base(a)}/uploads`).set('Cookie', a.cookie).send({ kind: 'other', content_type: 'image/jpeg', size_bytes: photo.length, filename: 'r.jpg' });
       storage.objects.set(start.body.fields.key, { body: photo, contentType: 'image/jpeg' });
       const done = await request(server()).post(`${base(a)}/${start.body.asset_id}/complete`).set('Cookie', a.cookie);
       expect(done.status).toBe(200);
@@ -260,14 +252,13 @@ describe('Media (e2e)', () => {
       expect((await request(server()).get(base(a)).set('Cookie', a.cookie)).body.total).toBe(1);
     });
 
-    it('rejects bad declarations: type 415, size 413, restaurant 422, role 403', async () => {
+    it('rejects bad declarations: type 415, size 413, role 403', async () => {
       const a = await register();
       expect((await start(a, body({ content_type: 'image/svg+xml' }))).status).toBe(415);
       expect((await start(a, body({ size_bytes: 10 * 1024 * 1024 + 1 }))).status).toBe(413);
-      expect((await start(a, body({ restaurant_id: randomUUID() }))).status).toBe(422);
       expect((await start(a, body({ size_bytes: 0 }))).status).toBe(422);
       const viewer = { ...(await member(a, Role.viewer)), orgId: a.orgId };
-      expect((await start(viewer, body({ kind: 'finance_receipt' }))).status).toBe(403);
+      expect((await start(viewer, body({ kind: 'other' }))).status).toBe(403);
     });
 
     it('fails and deletes the object when the size or content do not match what was declared', async () => {
@@ -329,7 +320,7 @@ describe('Media (e2e)', () => {
       const { id } = (await upload(a, pngBytes())).body;
       await media().attachUsage(a.orgId, id, 'marketing_post', 'post-1');
       await media().attachUsage(a.orgId, id, 'marketing_post', 'post-1'); // idempotent
-      await media().attachUsage(a.orgId, id, 'menu_item', 'item-9');
+      await media().attachUsage(a.orgId, id, 'other', 'item-9');
       expect((await request(server()).get(`${base(a)}/${id}`).set('Cookie', a.cookie)).body.usage_count).toBe(2);
       expect((await request(server()).get(base(a)).set('Cookie', a.cookie)).body.items[0].usage_count).toBe(2);
       const blocked = await request(server()).delete(`${base(a)}/${id}`).set('Cookie', a.cookie);
@@ -337,7 +328,7 @@ describe('Media (e2e)', () => {
       expect(blocked.body.detail).toContain('2 referencias');
       await media().detachUsage(id, 'marketing_post', 'post-1');
       expect((await request(server()).delete(`${base(a)}/${id}`).set('Cookie', a.cookie)).status).toBe(409);
-      await media().detachUsage(id, 'menu_item', 'item-9');
+      await media().detachUsage(id, 'other', 'item-9');
       expect((await request(server()).delete(`${base(a)}/${id}`).set('Cookie', a.cookie)).status).toBe(204);
     });
 

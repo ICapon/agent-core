@@ -16,7 +16,7 @@ const BACKOFF_BASE_SECONDS = 30;
 const BACKOFF_CAP_SECONDS = 3600;
 
 /**
- * Cola de jobs de documentos (KAN-318, modelo pull): el agente reclama trabajo cross-tenant con `FOR UPDATE SKIP LOCKED` y
+ * Cola de jobs de documentos (modelo pull): el agente reclama trabajo cross-tenant con `FOR UPDATE SKIP LOCKED` y
  * reporta resultados por tenant. Los jobs son filas de `documents` con estado; no hay llamadas App API -> agente.
  * Los 409 llevan como `detail` un token estable (`claim_mismatch`, `document_edited`, `document_deleted`) que el agente evalua.
  */
@@ -91,7 +91,7 @@ export class DocumentsJobsService {
       const a = d.mediaAsset;
       items.push({
         job_type: r.job_type, claim_id: d.jobClaimId!, lease_expires_at: d.jobLockedUntil!.toISOString(), attempt: r.job_type === 'classify' ? d.jobAttempts : 1,
-        tenant_id: a.organizationId, document_id: a.id, restaurant_id: a.restaurantId, kind: a.kind as DocumentJobDto['kind'], content_type: a.contentType, size_bytes: a.sizeBytes,
+        tenant_id: a.organizationId, document_id: a.id, kind: a.kind as DocumentJobDto['kind'], content_type: a.contentType, size_bytes: a.sizeBytes,
         original_filename: a.originalFilename, checksum_sha256: a.checksumSha256, title: d.title, category: d.category, period_from: d.periodFrom, period_to: d.periodTo,
         classification_status: d.classificationStatus,
       });
@@ -111,7 +111,7 @@ export class DocumentsJobsService {
   private toInternal(d: Document & { mediaAsset: MediaAsset }): InternalDocumentDto {
     const a = d.mediaAsset;
     return {
-      media_asset_id: a.id, tenant_id: a.organizationId, restaurant_id: a.restaurantId, title: d.title, category: d.category, doc_type: d.docType, period_from: d.periodFrom,
+      media_asset_id: a.id, tenant_id: a.organizationId, title: d.title, category: d.category, doc_type: d.docType, period_from: d.periodFrom,
       period_to: d.periodTo, vendor: d.vendor, amount: d.amount, currency: d.currency, classification_status: d.classificationStatus,
       classification_confidence: d.classificationConfidence === null ? null : Number(d.classificationConfidence), extracted_meta: d.extractedMeta, created_by: a.createdBy,
       created_at: a.createdAt.toISOString(),
@@ -133,7 +133,6 @@ export class DocumentsJobsService {
     if (q.exclude_sensitive) qb.andWhere('d.category IS NOT NULL AND d.category NOT IN (:...sensitive)', { sensitive: SENSITIVE_CATEGORIES });
     if (q.category) qb.andWhere('d.category = :category', { category: q.category });
     if (q.status) qb.andWhere('d.classificationStatus = :status', { status: q.status });
-    if (q.restaurant_id) qb.andWhere('m.restaurantId = :rid', { rid: q.restaurant_id });
     if (q.period_from) qb.andWhere('COALESCE(d.periodTo, d.periodFrom) >= :pf', { pf: q.period_from });
     if (q.period_to) qb.andWhere('COALESCE(d.periodFrom, d.periodTo) <= :pt', { pt: q.period_to });
     const [rows, total] = await qb.orderBy('d.createdAt', 'DESC').addOrderBy('d.mediaAssetId', 'ASC').take(q.limit ?? 50).skip(q.offset ?? 0).getManyAndCount();

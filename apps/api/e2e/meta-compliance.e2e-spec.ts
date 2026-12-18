@@ -10,7 +10,7 @@ const SECRET = 'e2e-meta-app-secret';
 const BASE = '/api/v1/integrations/meta';
 const PUBLIC = 'https://app.example.test';
 
-describe('Meta compliance callbacks (e2e) KAN-274', () => {
+describe('Meta compliance callbacks (e2e)', () => {
   let t: TestApp;
   let app: INestApplication;
   let ds: DataSource;

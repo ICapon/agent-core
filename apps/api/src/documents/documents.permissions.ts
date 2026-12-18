@@ -1,7 +1,7 @@
 import { DocumentCategory, Role, SENSITIVE_CATEGORIES } from '../database/entities';
 
 /**
- * Permisos de documentos (KAN-318, decision D5). Funciones puras, unica fuente de verdad.
+ * Permisos de documentos (decision D5). Funciones puras, unica fuente de verdad.
  *   owner, admin        -> todo
  *   approver, proposer  -> documentos con `category` NO sensible y no nula, mas los suyos mientras `category IS NULL`;
  *                          no pueden asignar una categoria sensible (`payroll`, `bank_statement`)

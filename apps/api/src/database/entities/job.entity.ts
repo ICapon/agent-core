@@ -5,7 +5,7 @@ export type JobStatus = 'pending' | 'running' | 'done' | 'failed';
 export const JOB_STATUSES: readonly JobStatus[] = ['pending', 'running', 'done', 'failed'];
 
 /**
- * Generic background job (KAN-278). One row per unit of work (`type` + JSON `payload`); a worker claims due rows with
+ * Generic background job. One row per unit of work (`type` + JSON `payload`); a worker claims due rows with
  * `FOR UPDATE SKIP LOCKED`, runs the handler registered for the type, and retries with exponential backoff.
  * `idempotencyKey` (unique per type) makes enqueueing the same logical job twice a no-op.
  */

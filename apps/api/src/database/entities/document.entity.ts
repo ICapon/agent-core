@@ -4,13 +4,13 @@ import { MediaAsset } from './media.entity';
 import { User } from './tenancy.entity';
 
 /**
- * Documentos (KAN-318): 1:1 sobre `media_assets` (kinds de la familia documento). Organizacion, restaurante, mime, tamano,
+ * Documentos: 1:1 sobre `media_assets` (kinds de la familia documento). Organizacion, mime, tamano,
  * key, `created_by` y borrado logico se leen de `media_assets`; aqui vive la clasificacion, el indexado y la cola de jobs.
  * `media_asset_id` es el `document_id` publico.
  */
 export const DOCUMENT_CATEGORIES = [
-  'expense_receipt', 'supplier_invoice', 'sales_report', 'bank_statement', 'payroll',
-  'tax_document', 'inventory_sheet', 'contract', 'menu_or_price_list', 'other',
+  'expense_receipt', 'supplier_invoice', 'bank_statement', 'payroll',
+  'tax_document', 'contract', 'other',
 ] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 /** Solo owner/admin las ven, editan o borran. */
@@ -68,7 +68,7 @@ export class Document {
   @Column({ type: 'varchar', length: 200, nullable: true })
   vendor!: string | null;
 
-  /** numeric(14,2) como string (`"1884.00"`), igual que `finance_entries.amount`. */
+  /** numeric(14,2) como string (ej. `"1884.00"`). */
   @Column({ type: 'numeric', precision: 14, scale: 2, nullable: true })
   amount!: string | null;
 

@@ -24,7 +24,7 @@ const MAX_ERROR = 500;
 const backoffMs = (attempts: number) => Math.min(2 ** attempts * 5_000, 60 * 60 * 1000);
 
 /**
- * Generic job queue on Postgres (KAN-278). Producers call `enqueue`; modules register one handler per job type in
+ * Generic job queue on Postgres. Producers call `enqueue`; modules register one handler per job type in
  * `onModuleInit`. The worker claims due jobs with `FOR UPDATE SKIP LOCKED` in a short transaction (so a slow handler
  * never holds a DB lock), runs them, and retries with exponential backoff until `maxAttempts`. Safe with several API
  * instances; a crashed instance's `running` jobs are re-queued once the lease expires.

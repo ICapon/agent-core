@@ -18,7 +18,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
       // `code` estructurado opcional (p. ej. 409 de /internal de documentos): token estable que evalua el cliente
       const code = body && typeof body === 'object' && typeof (body as { code?: unknown }).code === 'string' ? (body as { code: string }).code : undefined;
-      // cuotas (KAN-324): `quota`, `limit` y `used` acompanan al `code`
+      // cuotas: `quota`, `limit` y `used` acompanan al `code`
       const extra = code && body && typeof body === 'object' && typeof (body as { quota?: unknown }).quota === 'string'
         ? { quota: (body as { quota: string }).quota, limit: (body as { limit?: unknown }).limit, used: (body as { used?: unknown }).used } : {};
       res.status(exception.getStatus()).json(code ? { detail, code, ...extra } : { detail });

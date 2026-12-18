@@ -10,7 +10,7 @@ const NOT_FOUND = 'Cliente no encontrado';
 const MEMBER_NOT_FOUND = 'Miembro no encontrado';
 
 /**
- * Gestion de miembros (KAN-51). Todo cambio corre en una transaccion que bloquea con FOR UPDATE las
+ * Gestion de miembros. Todo cambio corre en una transaccion que bloquea con FOR UPDATE las
  * membresias de la organizacion y revalida actor y objetivo ya bajo bloqueo: asi dos cambios
  * concurrentes se serializan y la organizacion nunca se queda sin `owner`.
  */

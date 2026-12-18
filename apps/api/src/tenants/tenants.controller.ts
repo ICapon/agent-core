@@ -27,8 +27,8 @@ export class TenantsController {
   @ApiOperation({
     summary: 'Borrar un tenant',
     description:
-      'Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, restaurantes, sucursales, ' +
-      'catalogo, propuestas, pedidos, etc.) y despues pide al agente borrar sus conversaciones y mensajes ' +
+      'Borra la organizacion (tenant) y todos sus datos de negocio en la App API (membresias, medios, documentos, ' +
+      'integraciones, etc.) y despues pide al agente borrar sus conversaciones y mensajes ' +
       '(`DELETE /internal/tenants/{tenant_id}/data`). Solo el `owner` de la organizacion puede hacerlo y `tenant_id` ' +
       'debe ser el de su sesion (claim `tenant_id` del JWT). El borrado en la App API no falla si el agente esta caido: ' +
       'la limpieza queda registrada y se reintenta en segundo plano hasta que el agente la confirme (idempotente). ' +

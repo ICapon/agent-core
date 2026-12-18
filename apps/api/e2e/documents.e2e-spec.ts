@@ -13,7 +13,7 @@ import { cookieValue, createTestApp, TestApp, useIsolatedDatabase } from './supp
 const ACCESS = 'agent_core_access_token';
 const TOKEN = 'doc-service-token';
 
-/** Documentos (KAN-318): subida por media, API publica /documents y cola /internal. */
+/** Documentos: subida por media, API publica /documents y cola /internal. */
 describe('Documents (e2e)', () => {
   let t: TestApp;
   let app: INestApplication;
@@ -41,14 +41,14 @@ describe('Documents (e2e)', () => {
   const internal = (r: request.Test) => r.set('X-Service-Token', TOKEN);
 
   /** Flujo completo: createMediaUpload -> "navegador" sube a S3 (FakeStorage) -> completeMediaUpload. */
-  async function uploadDoc(a: Acc, bytes: Buffer, contentType: string, kind = 'finance_document', filename = 'doc.pdf') {
+  async function uploadDoc(a: Acc, bytes: Buffer, contentType: string, kind = 'business_document', filename = 'doc.pdf') {
     const up = await request(server()).post(`${media(a)}/uploads`).set('Cookie', a.cookie).send({ kind, content_type: contentType, size_bytes: bytes.length, filename });
     if (up.status !== 201) return up;
     storage.objects.set(up.body.fields.key, { body: bytes, contentType });
     return request(server()).post(`${media(a)}/${up.body.asset_id}/complete`).set('Cookie', a.cookie);
   }
   const pdf = (n = 0) => pdfBytes(`% unique ${n}-${randomUUID()}\n`);
-  async function newDoc(a: Acc, kind = 'finance_document'): Promise<string> {
+  async function newDoc(a: Acc, kind = 'business_document'): Promise<string> {
     const res = await uploadDoc(a, pdf(), 'application/pdf', kind);
     expect(res.status).toBe(200);
     return res.body.id;
@@ -88,7 +88,7 @@ describe('Documents (e2e)', () => {
       }
     });
 
-    it('accepts .xls (OLE2 workbook) and resolves application/vnd.ms-excel by extension and content (KAN-324)', async () => {
+    it('accepts .xls (OLE2 workbook) and resolves application/vnd.ms-excel by extension and content', async () => {
       const a = await register();
       const xls = await uploadDoc(a, xlsBytes(), 'application/vnd.ms-excel', 'report', 'ventas.xls');
       expect([xls.status, xls.body.detail]).toEqual([200, undefined]);
@@ -104,7 +104,7 @@ describe('Documents (e2e)', () => {
       expect((await uploadDoc(a, xlsBytes(), 'text/csv', 'report', 'falso.csv')).status).toBe(415);
     });
 
-    it('accepts an .xlsx saved with a .xls extension (and the reverse) and stores the REAL detected type (KAN-324)', async () => {
+    it('accepts an .xlsx saved with a .xls extension (and the reverse) and stores the REAL detected type', async () => {
       const a = await register();
       // muchos sistemas exportan un .xlsx con extension .xls: se acepta y el tipo guardado es el detectado (para que el extractor lo lea bien)
       const xlsxAsXls = await uploadDoc(a, xlsxBytes(), 'application/vnd.ms-excel', 'report', 'REPORTE-NOVIEMBRE.XLS');
@@ -119,7 +119,7 @@ describe('Documents (e2e)', () => {
       expect((await uploadDoc(a, docxBytes(), 'application/vnd.ms-excel', 'report', 'falso2.xls')).status).toBe(415);
     });
 
-    it('rejects .doc/.msg containers, xls with macros, truncated xls and non-xls extensions with ms-excel (KAN-324)', async () => {
+    it('rejects .doc/.msg containers, xls with macros, truncated xls and non-xls extensions with ms-excel', async () => {
       const a = await register();
       const doc = await uploadDoc(a, docBytes(), 'application/vnd.ms-excel', 'report', 'a.xls');
       expect(doc.status).toBe(415);
@@ -140,7 +140,7 @@ describe('Documents (e2e)', () => {
 
     it('accepts an image under a document kind, without variants', async () => {
       const a = await register();
-      const res = await uploadDoc(a, pngBytes(8, 6), 'image/png', 'finance_document', 'ticket.png');
+      const res = await uploadDoc(a, pngBytes(8, 6), 'image/png', 'business_document', 'ticket.png');
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ content_type: 'image/png', width: 8, height: 6, variants: {} });
     });
@@ -209,8 +209,8 @@ describe('Documents (e2e)', () => {
       const a = await register();
       const id1 = await newDoc(a);
       const id2 = await newDoc(a, 'report');
-      await ds.getRepository(Document).update({ mediaAssetId: id1 }, { category: 'supplier_invoice', title: 'Factura Su Karne', vendor: 'Su Karne', periodFrom: '2026-12-01', periodTo: '2026-12-31', classificationStatus: 'classified' });
-      await ds.getRepository(Document).update({ mediaAssetId: id2 }, { category: 'sales_report', title: '100% ventas_nov', periodFrom: '2026-11-01', periodTo: '2026-11-30' });
+      await ds.getRepository(Document).update({ mediaAssetId: id1 }, { category: 'supplier_invoice', title: 'Factura Acme Supplies', vendor: 'Acme Supplies', periodFrom: '2026-12-01', periodTo: '2026-12-31', classificationStatus: 'classified' });
+      await ds.getRepository(Document).update({ mediaAssetId: id2 }, { category: 'contract', title: '100% ventas_nov', periodFrom: '2026-11-01', periodTo: '2026-11-30' });
       const get = (qs: string) => request(server()).get(`${docs(a)}?${qs}`).set('Cookie', a.cookie).then((r) => r.body);
       expect((await get('')).total).toBe(2);
       expect((await get('category=supplier_invoice')).items.map((i: { media_asset_id: string }) => i.media_asset_id)).toEqual([id1]);
@@ -218,7 +218,7 @@ describe('Documents (e2e)', () => {
       expect((await get('kind=report')).items[0].media_asset_id).toBe(id2);
       expect((await get('period_from=2026-12-15&period_to=2027-01-15')).items.map((i: { media_asset_id: string }) => i.media_asset_id)).toEqual([id1]);
       expect((await get('period_from=2026-10-01&period_to=2026-12-31')).total).toBe(2);
-      expect((await get('q=karne')).total).toBe(1);
+      expect((await get('q=acme')).total).toBe(1);
       expect((await get('q=100%25')).total).toBe(1);
       expect((await get('q=%25')).total).toBe(1); // el % se trata literal
       expect((await get('limit=1')).items).toHaveLength(1);
@@ -263,12 +263,12 @@ describe('Documents (e2e)', () => {
       const a = await register();
       const id = await newDoc(a);
       await ds.getRepository(Document).update({ mediaAssetId: id }, { classificationStatus: 'classified', indexStatus: 'indexed', chunkCount: 3, classifiedBy: 'ai' });
-      const res = await request(server()).patch(`${docs(a)}/${id}`).set('Cookie', a.cookie).send({ vendor: 'Su Karne', amount: '1884.00', currency: 'MXN', period_from: '2026-12-01', period_to: '2026-12-31', category: 'supplier_invoice' });
+      const res = await request(server()).patch(`${docs(a)}/${id}`).set('Cookie', a.cookie).send({ vendor: 'Acme Supplies', amount: '1884.00', currency: 'MXN', period_from: '2026-12-01', period_to: '2026-12-31', category: 'supplier_invoice' });
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ vendor: 'Su Karne', amount: '1884.00', currency: 'MXN', classified_by: 'user', index_status: 'sync_pending', classification_status: 'classified' });
+      expect(res.body).toMatchObject({ vendor: 'Acme Supplies', amount: '1884.00', currency: 'MXN', classified_by: 'user', index_status: 'sync_pending', classification_status: 'classified' });
       const clear = await request(server()).patch(`${docs(a)}/${id}`).set('Cookie', a.cookie).send({ vendor: null });
       expect(clear.body.vendor).toBeNull();
-      for (const body of [{ amount: '12.345' }, { currency: 'mxn' }, { period_from: '2026-12-31', period_to: '2026-12-01' }, { period_from: '2026-13-45' }, { category: 'x' }, { restaurant_id: randomUUID() }]) {
+      for (const body of [{ amount: '12.345' }, { currency: 'mxn' }, { period_from: '2026-12-31', period_to: '2026-12-01' }, { period_from: '2026-13-45' }, { category: 'x' }]) {
         expect((await request(server()).patch(`${docs(a)}/${id}`).set('Cookie', a.cookie).send(body)).status).toBe(422);
       }
     });
@@ -308,7 +308,7 @@ describe('Documents (e2e)', () => {
       const u = await request(server()).get(`${docs(a)}/${id}/url`).set('Cookie', a.cookie);
       expect(u.status).toBe(200);
       expect(u.body.url).toContain('download=');
-      await ds.getRepository(MediaUsage).save({ mediaAssetId: id, ownerType: 'finance_entry', ownerId: randomUUID() });
+      await ds.getRepository(MediaUsage).save({ mediaAssetId: id, ownerType: 'proposal', ownerId: randomUUID() });
       const blocked = await request(server()).delete(`${docs(a)}/${id}`).set('Cookie', a.cookie);
       expect(blocked.status).toBe(409);
       await ds.getRepository(MediaUsage).delete({ mediaAssetId: id });
@@ -359,7 +359,7 @@ describe('Documents (e2e)', () => {
       const a = await register();
       const id = await newDoc(a);
       const job = await claimOne(id);
-      expect(job).toMatchObject({ job_type: 'classify', tenant_id: a.orgId, document_id: id, kind: 'finance_document', content_type: 'application/pdf', attempt: 1, classification_status: 'pending' });
+      expect(job).toMatchObject({ job_type: 'classify', tenant_id: a.orgId, document_id: id, kind: 'business_document', content_type: 'application/pdf', attempt: 1, classification_status: 'pending' });
       expect(job.claim_id).toBeTruthy();
       expect(await claimOne(id)).toBeUndefined(); // leased
       const dl = await internal(request(server()).get(tenantUrl(a, id, 'download-url')));
@@ -385,8 +385,8 @@ describe('Documents (e2e)', () => {
       expect(wrong.status).toBe(409);
       expect(wrong.body.code).toBe('claim_mismatch');
       const ok = await internal(request(server()).patch(tenantUrl(a, id, 'classification'))).send({
-        claim_id: job.claim_id, classification_status: 'classified', category: 'supplier_invoice', title: 'Factura', vendor: 'Su Karne', amount: '1884.00', currency: 'MXN',
-        classification_confidence: 0.93, period_from: '2026-12-01', period_to: '2026-12-31', extracted_meta: { language: 'es', suggested_action: 'propose_finance_entry' },
+        claim_id: job.claim_id, classification_status: 'classified', category: 'supplier_invoice', title: 'Factura', vendor: 'Acme Supplies', amount: '1884.00', currency: 'MXN',
+        classification_confidence: 0.93, period_from: '2026-12-01', period_to: '2026-12-31', extracted_meta: { language: 'es', suggested_action: 'propose_action' },
       });
       expect(ok.status).toBe(204);
       const pub = await request(server()).get(`${docs(a)}/${id}`).set('Cookie', a.cookie);

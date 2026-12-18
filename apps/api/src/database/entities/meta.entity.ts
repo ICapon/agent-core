@@ -1,6 +1,6 @@
 import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { jsonbArray, jsonbObject, timestamptz } from './columns';
-import { Organization, Restaurant, User } from './tenancy.entity';
+import { Organization, User } from './tenancy.entity';
 
 export type MetaDataDeletionStatus = 'pending' | 'completed' | 'failed';
 
@@ -42,13 +42,13 @@ export type MetaAssetKind = 'page' | 'instagram_account' | 'ad_account';
 export const META_ASSET_KINDS: readonly MetaAssetKind[] = ['page', 'instagram_account', 'ad_account'];
 
 /**
- * A restaurant's Meta connection (KAN-282): one Facebook Login for Business authorization that unlocks its Page,
- * Instagram account and ad account. Unique per restaurant. Tokens are AES-256-GCM encrypted (AAD = connection id) and
+ * An organization's Meta connection: one Facebook Login for Business authorization that unlocks its Page,
+ * Instagram account and ad account. Unique per organization. Tokens are AES-256-GCM encrypted (AAD = connection id) and
  * only ever read inside the API: the agent never sees them.
  */
 @Entity('meta_connections')
 @Check('CK_meta_connections_status', `"status" IN ('pending','connected','error','disconnected')`)
-@Index('UQ_meta_connections_restaurant', ['restaurantId'], { unique: true })
+@Index('UQ_meta_connections_org', ['organizationId'], { unique: true })
 @Index('IDX_meta_connections_meta_user', ['metaUserId'])
 export class MetaConnection {
   @PrimaryGeneratedColumn('uuid')
@@ -60,13 +60,6 @@ export class MetaConnection {
   @ManyToOne(() => Organization, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'FK_meta_connections_org' })
   organization?: Organization;
-
-  @Column({ type: 'uuid' })
-  restaurantId!: string;
-
-  @ManyToOne(() => Restaurant, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'restaurant_id', foreignKeyConstraintName: 'FK_meta_connections_restaurant' })
-  restaurant?: Restaurant;
 
   @Column({ type: 'varchar', length: 12, default: 'pending' })
   status!: MetaConnectionStatus;
@@ -106,7 +99,7 @@ export class MetaConnection {
   updatedAt!: Date;
 }
 
-/** A Page, Instagram account or ad account the authorization exposes. The restaurant picks which ones Agent Core uses (`selected`). */
+/** A Page, Instagram account or ad account the authorization exposes. The organization picks which ones Agent Core uses (`selected`). */
 @Entity('meta_assets')
 @Check('CK_meta_assets_kind', `"kind" IN ('page','instagram_account','ad_account')`)
 @Index('UQ_meta_assets_connection_kind_external', ['connectionId', 'kind', 'externalId'], { unique: true })
@@ -146,7 +139,7 @@ export class MetaAsset {
   createdAt!: Date;
 }
 
-/** `state` of the Meta OAuth flow: only its SHA-256 is stored; single use, bound to user and restaurant, short-lived. */
+/** `state` of the Meta OAuth flow: only its SHA-256 is stored; single use, bound to user and organization, short-lived. */
 @Entity('meta_oauth_states')
 export class MetaOauthState {
   @PrimaryGeneratedColumn('uuid')
@@ -161,13 +154,6 @@ export class MetaOauthState {
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'FK_meta_oauth_states_user' })
   user?: User;
-
-  @Column({ type: 'uuid' })
-  restaurantId!: string;
-
-  @ManyToOne(() => Restaurant, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'restaurant_id', foreignKeyConstraintName: 'FK_meta_oauth_states_restaurant' })
-  restaurant?: Restaurant;
 
   @Column({ type: 'uuid' })
   organizationId!: string;
@@ -193,14 +179,14 @@ export class MetaOauthState {
 export type MetaPostStatus = 'pending' | 'published' | 'failed';
 
 /**
- * A post Agent Core published to a restaurant's Facebook Page. One row per approved proposal (`proposalId` unique): the row
+ * A post Agent Core published to an organization's Facebook Page. One row per approved proposal (`proposalId` unique): the row
  * is the idempotency key, so retrying an approval never posts twice. `pending` = the Graph call started and its outcome
  * is unknown (needs a human check of the Page); `published` carries Meta's post id.
  */
 @Entity('meta_posts')
 @Check('CK_meta_posts_status', `"status" IN ('pending','published','failed')`)
 @Index('UQ_meta_posts_proposal', ['proposalId'], { unique: true })
-@Index('IDX_meta_posts_restaurant', ['restaurantId', 'createdAt'])
+@Index('IDX_meta_posts_org', ['organizationId', 'createdAt'])
 export class MetaPost {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -208,12 +194,9 @@ export class MetaPost {
   @Column({ type: 'uuid' })
   organizationId!: string;
 
-  @Column({ type: 'uuid' })
-  restaurantId!: string;
-
-  @ManyToOne(() => Restaurant, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'restaurant_id', foreignKeyConstraintName: 'FK_meta_posts_restaurant' })
-  restaurant?: Restaurant;
+  @ManyToOne(() => Organization, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'FK_meta_posts_org' })
+  organization?: Organization;
 
   /** Agent proposal (agent.change_proposals.id) that a person approved. No FK: it lives in the agent schema. */
   @Column({ type: 'uuid' })
@@ -255,7 +238,7 @@ export type MetaCommentReplyStatus = 'pending' | 'sent' | 'failed';
 @Entity('meta_comment_replies')
 @Check('CK_meta_comment_replies_status', `"status" IN ('pending','sent','failed')`)
 @Index('UQ_meta_comment_replies_proposal', ['proposalId'], { unique: true })
-@Index('IDX_meta_comment_replies_restaurant', ['restaurantId', 'createdAt'])
+@Index('IDX_meta_comment_replies_org', ['organizationId', 'createdAt'])
 export class MetaCommentReply {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -263,12 +246,9 @@ export class MetaCommentReply {
   @Column({ type: 'uuid' })
   organizationId!: string;
 
-  @Column({ type: 'uuid' })
-  restaurantId!: string;
-
-  @ManyToOne(() => Restaurant, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'restaurant_id', foreignKeyConstraintName: 'FK_meta_comment_replies_restaurant' })
-  restaurant?: Restaurant;
+  @ManyToOne(() => Organization, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'FK_meta_comment_replies_org' })
+  organization?: Organization;
 
   /** Agent proposal (agent.change_proposals.id) that a person approved. No FK: it lives in the agent schema. */
   @Column({ type: 'uuid' })

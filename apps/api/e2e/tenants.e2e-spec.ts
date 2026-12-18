@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AgentCleanupService, fetchAgentClient } from '../src/tenants/agent-cleanup.service';
-import { Membership, Organization, PendingAgentCleanup, Restaurant, Role, User } from '../src/database/entities';
+import { Membership, Organization, PendingAgentCleanup, Role, User } from '../src/database/entities';
 import { cookieValue, createTestApp, TestApp } from './support/test-app';
 
 const SERVICE_TOKEN = 'e2e-service-token-0123456789';
@@ -122,17 +122,15 @@ describe('DELETE /api/v1/tenants/:id (e2e)', () => {
   it('204: borra la organizacion y sus datos en Nest y el agente no conserva conversaciones del tenant', async () => {
     const a = await register();
     const other = await register();
-    await ds.getRepository(Restaurant).save({ organizationId: a.tenantId, name: 'El Sol' });
     agent.conversations.set(a.tenantId, ['conv-1', 'conv-2']);
     agent.conversations.set(other.tenantId, ['conv-x']);
 
     const res = await request(server()).delete(`/api/v1/tenants/${a.tenantId}`).set('Cookie', a.cookie);
 
     expect(res.status).toBe(204);
-    // Nest: organizacion, memberships y restaurantes (cascade) eliminados
+    // Nest: organizacion y memberships (cascade) eliminados
     expect(await ds.getRepository(Organization).existsBy({ id: a.tenantId })).toBe(false);
     expect(await ds.getRepository(Membership).countBy({ organizationId: a.tenantId })).toBe(0);
-    expect(await ds.getRepository(Restaurant).countBy({ organizationId: a.tenantId })).toBe(0);
     // Agente: metodo, ruta y token correctos; sin conversaciones del tenant; las de otro tenant intactas
     expect(agent.requests).toEqual([
       { method: 'DELETE', url: `/internal/tenants/${a.tenantId}/data`, token: SERVICE_TOKEN },

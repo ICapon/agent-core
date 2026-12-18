@@ -6,7 +6,7 @@ import { APP_CONFIG, type AppConfig } from '../src/config/configuration';
 import { FatalJobError, JobsService } from '../src/jobs/jobs.service';
 import { createTestApp, TestApp } from './support/test-app';
 
-describe('Generic jobs (e2e) KAN-278', () => {
+describe('Generic jobs (e2e)', () => {
   let t: TestApp;
   let app: INestApplication;
   let ds: DataSource;

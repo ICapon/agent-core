@@ -1,22 +1,15 @@
 import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import { AnalyticsInternalModule, AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
 import { DOCUMENT_CATEGORIES, DOCUMENT_ERROR_CODES } from '../database/entities';
 import { DocumentsInternalModule, DocumentsModule } from '../documents/documents.module';
-import { FinanceInternalModule } from '../finance/finance-internal.module';
-import { FinanceModule } from '../finance/finance.module';
 import { HealthModule } from '../health/health.module';
 import { InternalModule } from '../internal/internal.module';
 import { InvitationsModule } from '../invitations/invitations.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { MetaInternalModule, MetaModule } from '../integrations/meta/meta.module';
 import { TelegramModule } from '../integrations/telegram/telegram.module';
-import { UberWebhookModule } from '../integrations/ubereats/webhook/uber-webhook.module';
 import { MediaModule } from '../media/media.module';
-import { MenuModule } from '../menu/menu.module';
-import { PlatformsModule } from '../platforms/platforms.module';
-import { RestaurantsModule } from '../restaurants/restaurants.module';
 import { TenantsModule } from '../tenants/tenants.module';
 import { loadConfig } from '../config/configuration';
 import { setupInternalDocsJson } from './internal-docs';
@@ -26,7 +19,7 @@ export const DOCS_PATH = 'api/docs';
 /** Documento OpenAPI de la App API. Determinista: sin fechas, hosts ni datos de entorno. */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Agent Agent Core App API')
+    .setTitle('Agent Core App API')
     .setDescription(
       'HTTP API de la aplicacion (NestJS): autenticacion por cookies HttpOnly y estado del servicio. ' +
         'El spec se regenera con `pnpm nx run api:generate-clients` (live; `--source=offline` sin servicios) en ' +
@@ -38,17 +31,12 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .addTag('auth', 'Registro, sesion (cookies HttpOnly) y usuario actual')
     .addTag('tenants', 'Gestion de la organizacion (tenant), p.ej. borrado con limpieza de datos del agente')
     .addTag('organizations', 'Clientes (organizaciones) del usuario: alta, edicion y archivado')
-    .addTag('restaurants', 'Restaurantes y sucursales: alta por wizard, edicion y archivado')
-    .addTag('platforms', 'Conexion de plataformas de delivery por sucursal (Uber Eats): connect, callback, tiendas, activar, desconectar y estado')
-    .addTag('menu', 'Menu de una sucursal como snapshot versionado de su plataforma (solo lectura y sincronizacion)')
-    .addTag('finance', 'Contabilidad operativa por cliente: catalogos, movimientos de ingreso/egreso y parametros (roles: captura = owner/admin/approver/proposer, administracion = owner/admin)')
-    .addTag('media', 'Biblioteca de imagenes por cliente (S3): subida multipart, listado, URL de acceso y borrado (owner/admin; approver/proposer solo comprobantes de finanzas)')
+    .addTag('media', 'Biblioteca de imagenes por cliente (S3): subida multipart, listado, URL de acceso y borrado (owner/admin; approver/proposer solo imagenes `other`)')
     .addTag('documents', 'Documentos por cliente (PDF, DOCX, XLSX, XLS, CSV, TXT): se suben por `media` (kinds de documento) y aqui se listan, corrigen, confirman, reclasifican y borran; el agente los clasifica e indexa (owner/admin todo; approver/proposer solo categorias no sensibles)')
-    .addTag('analytics', 'Analiticas de ventas, comisiones, payouts e items de Uber Eats (desde reportes), con marca provisional/asentado')
     .addTag('health', 'Estado del servicio')
     .build();
   return SwaggerModule.createDocument(app, config, {
-    include: [AuthModule, HealthModule, TenantsModule, OrganizationsModule, InvitationsModule, RestaurantsModule, PlatformsModule, MenuModule, FinanceModule, MediaModule, DocumentsModule, UberWebhookModule, TelegramModule, MetaModule, AnalyticsModule],
+    include: [AuthModule, HealthModule, TenantsModule, OrganizationsModule, InvitationsModule, MediaModule, DocumentsModule, TelegramModule, MetaModule],
     operationIdFactory: (_controllerKey: string, methodKey: string) => methodKey,
   });
 }
@@ -57,7 +45,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 export function setupSwaggerUi(app: INestApplication): void {
   SwaggerModule.setup(DOCS_PATH, app, buildOpenApiDocument(app), {
     jsonDocumentUrl: `${DOCS_PATH}-json`,
-    customSiteTitle: 'Agent Agent Core App API',
+    customSiteTitle: 'Agent Core App API',
   });
   if (loadConfig().exposeInternalDocs) setupInternalDocsJson(app, () => buildInternalOpenApiDocument(app));
 }
@@ -68,7 +56,7 @@ export function setupSwaggerUi(app: INestApplication): void {
  */
 export function buildInternalOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Agent Agent Core App API (internal)')
+    .setTitle('Agent Core App API (internal)')
     .setDescription(
       'Endpoints servicio a servicio que consume el agente (FastAPI). Sin prefijo /api/v1; nginx los bloquea hacia ' +
         'fuera. Autenticados con el header `X-Service-Token` (AGENT_CORE_SERVICE_TOKEN, falla cerrado). ' +
@@ -81,10 +69,10 @@ export function buildInternalOpenApiDocument(app: INestApplication): OpenAPIObje
       { type: 'apiKey', name: 'X-Service-Token', in: 'header', description: 'Token de servicio compartido (AGENT_CORE_SERVICE_TOKEN).' },
       'ServiceToken',
     )
-    .addTag('internal', 'Consultas de negocio para el agente (tenants, restaurantes, membresias)')
+    .addTag('internal', 'Consultas de negocio para el agente (tenants, membresias)')
     .build();
   const document = SwaggerModule.createDocument(app, config, {
-    include: [InternalModule, MetaInternalModule, AnalyticsInternalModule, FinanceInternalModule, DocumentsInternalModule],
+    include: [InternalModule, MetaInternalModule, DocumentsInternalModule],
     operationIdFactory: (_controllerKey: string, methodKey: string) => methodKey,
   });
   return hoistNullableEnums(document);

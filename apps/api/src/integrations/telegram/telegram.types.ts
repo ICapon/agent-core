@@ -1,4 +1,4 @@
-/** Subset of the Telegram Bot API `Update` object that the platform consumes. */
+/** Subset of the Telegram Bot API `Update` object that the system consumes. */
 export interface TelegramUser {
   id: number;
   is_bot?: boolean;

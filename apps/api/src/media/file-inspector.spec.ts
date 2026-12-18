@@ -13,12 +13,12 @@ const code = async (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanc
 describe('file inspector (strategy image | document)', () => {
   it('orders image first and exposes bytes per family', () => {
     expect(FILE_INSPECTORS.map((i) => i.family)).toEqual(['image', 'document']);
-    expect(inspectorsFor('finance_receipt').map((i) => i.family)).toEqual(['image']);
+    expect(inspectorsFor('other').map((i) => i.family)).toEqual(['image']);
     expect(inspectorsFor('report').map((i) => i.family)).toEqual(['image', 'document']);
   });
 
   it('keeps images working (also under document kinds)', async () => {
-    expect(await inspectFile('menu_item', input(pngBytes(4, 3)))).toMatchObject({ family: 'image', mime: 'image/png', ext: 'png', width: 4, height: 3 });
+    expect(await inspectFile('other', input(pngBytes(4, 3)))).toMatchObject({ family: 'image', mime: 'image/png', ext: 'png', width: 4, height: 3 });
     expect(await inspectFile('report', input(jpegBytes(640, 480)))).toMatchObject({ family: 'image', mime: 'image/jpeg', width: 640 });
   });
 
@@ -36,8 +36,8 @@ describe('file inspector (strategy image | document)', () => {
   });
 
   it('detects docx and xlsx from the central directory', async () => {
-    expect(await inspectFile('finance_document', input(docxBytes()))).toMatchObject({ ext: 'docx', mime: expect.stringContaining('wordprocessingml') });
-    expect(await inspectFile('finance_document', input(xlsxBytes()))).toMatchObject({ ext: 'xlsx', mime: expect.stringContaining('spreadsheetml') });
+    expect(await inspectFile('business_document', input(docxBytes()))).toMatchObject({ ext: 'docx', mime: expect.stringContaining('wordprocessingml') });
+    expect(await inspectFile('business_document', input(xlsxBytes()))).toMatchObject({ ext: 'xlsx', mime: expect.stringContaining('spreadsheetml') });
   });
 
   it('reads the central directory with readRange when it is outside the head', async () => {
@@ -85,10 +85,10 @@ describe('file inspector (strategy image | document)', () => {
     expect(await code(inspectFile('report', input(Buffer.from([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 2]), 'text/plain')))).toBe('executable');
   });
 
-  describe('xls (OLE2 / CFB, KAN-324)', () => {
+  describe('xls (OLE2 / CFB)', () => {
     it('accepts a workbook container (Workbook and BIFF5 Book streams) as xls', async () => {
       expect(await inspectFile('report', input(xlsBytes(), 'application/vnd.ms-excel'))).toMatchObject({ family: 'document', mime: 'application/vnd.ms-excel', ext: 'xls', warnings: [] });
-      expect(await inspectFile('finance_document', input(xlsBiff5Bytes(), 'application/vnd.ms-excel'))).toMatchObject({ ext: 'xls' });
+      expect(await inspectFile('business_document', input(xlsBiff5Bytes(), 'application/vnd.ms-excel'))).toMatchObject({ ext: 'xls' });
     });
 
     it('rejects other OLE2 containers (doc, msg) as unsupported_format', async () => {

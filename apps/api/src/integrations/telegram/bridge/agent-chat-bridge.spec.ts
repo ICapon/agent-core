@@ -52,8 +52,6 @@ describe('AgentChatBridge', () => {
     const out = await bridge.chat({
       ...req,
       conversationId: CONV,
-      restaurantId: 'r1',
-      branchId: 'b1',
       onDelta: (t) => deltas.push(t),
     });
 
@@ -71,8 +69,6 @@ describe('AgentChatBridge', () => {
     expect(JSON.parse(init.body)).toEqual({
       message: 'hola',
       conversation_id: CONV,
-      restaurant_id: 'r1',
-      branch_id: 'b1',
     });
   });
 
@@ -118,7 +114,7 @@ describe('AgentChatBridge', () => {
   });
 
   it('maps other 409 to AgentHttpError', async () => {
-    const f = jest.fn().mockResolvedValue(new Response('{"code":"restaurant_mismatch"}', { status: 409 }));
+    const f = jest.fn().mockResolvedValue(new Response('{"code":"conversation_mismatch"}', { status: 409 }));
     await expect(make(f).bridge.chat(req)).rejects.toMatchObject({ status: 409 });
   });
 

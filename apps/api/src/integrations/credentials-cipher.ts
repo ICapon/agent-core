@@ -11,7 +11,7 @@ export class CredentialsCipherError extends Error {
 }
 
 /**
- * Cifrado de credenciales de plataformas en reposo (KAN-66): AES-256-GCM con claves versionadas.
+ * Cifrado de credenciales de plataformas en reposo: AES-256-GCM con claves versionadas.
  * Formato del blob: `version(1 byte) | nonce(12) | tag(16) | ciphertext`. El `aad` (p. ej. el id de la cuenta)
  * se autentica pero no se guarda: un blob copiado a otra fila no descifra. Rotacion: la clave nueva cifra,
  * las anteriores solo descifran (AGENT_CORE_CREDENTIALS_OLD_KEYS).

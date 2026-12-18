@@ -1,4 +1,4 @@
-/** Contract with Meta's Graph API (KAN-283). The HTTP implementation and the test fake satisfy the same interface. */
+/** Contract with Meta's Graph API. The HTTP implementation and the test fake satisfy the same interface. */
 export const META_GRAPH_CLIENT = Symbol('META_GRAPH_CLIENT');
 
 /** A user access token from the code exchange. Lives in memory during the flow, then encrypted; never logged. */

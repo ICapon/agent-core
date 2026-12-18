@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 
 export const MAX_POST_LENGTH = 2000;
-/** Facebook caps comments at 8000 chars; a reply from a restaurant is short. */
+/** Facebook caps comments at 8000 chars; a reply is short. */
 export const MAX_REPLY_LENGTH = 1000;
 /** `<post>_<comment>` (Page post ids are `<page>_<post>`, so a reply's id can have a third segment). */
 export const COMMENT_ID_RE = /^[A-Za-z0-9.-]{1,64}(_[A-Za-z0-9.-]{1,64}){1,3}$/;
@@ -12,7 +12,7 @@ export class ApplyMetaPostDto {
   @IsUUID()
   proposal_id!: string;
 
-  @ApiProperty({ minLength: 1, maxLength: MAX_POST_LENGTH, example: 'Hoy 2x1 en birria de res. ¡Te esperamos!', description: 'Texto del post, tal como lo aprobo la persona.' })
+  @ApiProperty({ minLength: 1, maxLength: MAX_POST_LENGTH, example: 'Hoy 2x1 en nuestros productos. ¡Te esperamos!', description: 'Texto del post, tal como lo aprobo la persona.' })
   @IsString() @MinLength(1) @MaxLength(MAX_POST_LENGTH)
   message!: string;
 
@@ -25,7 +25,7 @@ export class MarketingImageDto {
   @ApiProperty({ format: 'uuid', example: '3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f' })
   id!: string;
 
-  @ApiProperty({ type: String, nullable: true, example: 'birria-especial.jpg', description: 'Nombre del archivo original (solo para mostrar).' })
+  @ApiProperty({ type: String, nullable: true, example: 'promo-especial.jpg', description: 'Nombre del archivo original (solo para mostrar).' })
   filename!: string | null;
 
   @ApiProperty({ type: Number, nullable: true, example: 1080 })
@@ -89,7 +89,7 @@ export class MetaPublishingStatusDto {
   @ApiProperty({ example: true, description: 'Si ya se puede publicar en la Pagina: conectado, con el permiso `pages_manage_posts` y con una Pagina seleccionada.' })
   can_publish!: boolean;
 
-  @ApiProperty({ type: String, nullable: true, example: 'Hijos de la Birria TRC', description: 'Nombre de la Pagina seleccionada.' })
+  @ApiProperty({ type: String, nullable: true, example: 'Acme Corp', description: 'Nombre de la Pagina seleccionada.' })
   page_name!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: null, description: 'Por que no se puede publicar (para decirselo al usuario); `null` si se puede.' })

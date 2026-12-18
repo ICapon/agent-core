@@ -7,7 +7,7 @@ import { loadConfig } from './config/configuration';
 import { setupSwaggerUi } from './openapi/build-document';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule.register(), { rawBody: true }); // rawBody: firma X-Uber-Signature
+  const app = await NestFactory.create(AppModule.register(), { rawBody: true });
   configureApp(app);
   setupSwaggerUi(app);
   const { port, env } = loadConfig();

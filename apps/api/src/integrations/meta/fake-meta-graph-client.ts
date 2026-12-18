@@ -4,7 +4,7 @@ import {
 } from './meta-graph-client';
 
 /**
- * In-memory Meta for the API tests (KAN-283): no network, no credentials. Valid code: `code-ok`; any other -> 400.
+ * In-memory Meta for the API tests: no network, no credentials. Valid code: `code-ok`; any other -> 400.
  * `failNext` simulates Meta outages; mutate `pages` / `adAccounts` / `scopes` to shape what the user "authorized".
  */
 export class FakeMetaGraphClient implements MetaGraphClient {
@@ -14,8 +14,8 @@ export class FakeMetaGraphClient implements MetaGraphClient {
   /** `null` = non-expiring token (system user). */
   tokenTtlSeconds: number | null = null;
   tokenValid = true;
-  pages: MetaPage[] = [{ id: 'page-1', name: 'Taqueria El Sol', accessToken: 'page-token-1', instagram: { id: 'ig-1', username: 'taqueria_el_sol' } }];
-  adAccounts: MetaAdAccount[] = [{ id: 'act_1001', name: 'Taqueria Ads', currency: 'MXN', status: 1 }];
+  pages: MetaPage[] = [{ id: 'page-1', name: 'Acme Corp', accessToken: 'page-token-1', instagram: { id: 'ig-1', username: 'acme_corp' } }];
+  adAccounts: MetaAdAccount[] = [{ id: 'act_1001', name: 'Acme Ads', currency: 'MXN', status: 1 }];
   /** Error thrown by the next failing call instead of the default 503 (e.g. code 190 = revoked token, status 0 = no response). */
   failWith: MetaApiError | null = null;
   private failures = 0;

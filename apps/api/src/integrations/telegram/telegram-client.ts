@@ -1,4 +1,4 @@
-/** Telegram Bot API contract (KAN-357). The HTTP implementation and the test fake satisfy the same interface. */
+/** Telegram Bot API contract. The HTTP implementation and the test fake satisfy the same interface. */
 export const TELEGRAM_CLIENT = Symbol('TELEGRAM_CLIENT');
 
 export type TelegramParseMode = 'HTML' | 'MarkdownV2';

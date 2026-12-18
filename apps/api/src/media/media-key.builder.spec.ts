@@ -15,7 +15,7 @@ describe('buildMediaKey', () => {
   });
 
   it('only emits URL-safe characters', () => {
-    const k = buildMediaKey({ env: 'Staging-1', organizationId: ORG, kind: 'finance_receipt', assetId: ID, ext: 'png' });
+    const k = buildMediaKey({ env: 'Staging-1', organizationId: ORG, kind: 'other', assetId: ID, ext: 'png' });
     expect(k).toMatch(/^[a-z0-9_\-/.]+$/);
   });
 

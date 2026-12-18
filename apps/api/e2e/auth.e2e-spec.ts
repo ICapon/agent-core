@@ -158,7 +158,8 @@ describe('auth (e2e)', () => {
     const newAccess = cookieValue(r, cfg.cookies.accessName)!;
     await request(server()).get(`${BASE}/me`).set('Cookie', `${cfg.cookies.accessName}=${newAccess}`).expect(200);
 
-    // reusar el refresh viejo falla y revoca toda la familia
+    // fuera de la ventana de gracia (carrera legitima), reusar el refresh viejo es robo: falla y revoca toda la familia
+    await ds.query("UPDATE refresh_tokens SET revoked_at = now() - interval '1 minute' WHERE revoked_at IS NOT NULL");
     await request(server()).post(`${BASE}/refresh`).set('Cookie', `${cfg.cookies.refreshName}=${old}`).expect(401);
     await request(server()).post(`${BASE}/refresh`).set('Cookie', `${cfg.cookies.refreshName}=${fresh}`).expect(401);
     const rows = await ds.getRepository(RefreshToken).find();

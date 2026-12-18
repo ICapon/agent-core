@@ -18,23 +18,23 @@ const json = (example: unknown) => ({ content: { 'application/json': { example }
 const ROLE_NOTE = ' Permisos: `owner`/`admin` ven y gestionan todo; `approver`/`proposer` solo documentos con categoria no sensible (y los suyos mientras no tengan categoria) y no pueden asignar `payroll`/`bank_statement`; `viewer` nada.';
 
 const MEDIA_EX = {
-  id: '9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f', organization_id: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', restaurant_id: null, kind: 'finance_document', status: 'ready',
+  id: '9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f', organization_id: '1b4e28ba-2fa1-11d2-883f-0016d3cca427', kind: 'business_document', status: 'ready',
   content_type: 'application/pdf', size_bytes: 184320, checksum_sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', width: null, height: null,
   original_filename: 'factura-1042.pdf', visibility: 'private', variants: {}, usage_count: 0,
-  url: 'https://BUCKET.s3.us-east-1.amazonaws.com/prod/1b4e28ba-2fa1-11d2-883f-0016d3cca427/finance_document/9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f/original.pdf?X-Amz-Signature=...',
+  url: 'https://BUCKET.s3.us-east-1.amazonaws.com/prod/1b4e28ba-2fa1-11d2-883f-0016d3cca427/business_document/9b1d2c4e-5f6a-4b7c-8d9e-0a1b2c3d4e5f/original.pdf?X-Amz-Signature=...',
   created_at: '2026-12-06T18:00:00.000Z', uploaded_at: '2026-12-06T18:00:01.000Z',
 };
 const DOC_EX = {
-  media_asset_id: MEDIA_EX.id, organization_id: MEDIA_EX.organization_id, restaurant_id: null, kind: 'finance_document', title: 'Factura Su Karne diciembre', category: 'supplier_invoice',
+  media_asset_id: MEDIA_EX.id, organization_id: MEDIA_EX.organization_id, kind: 'business_document', title: 'Factura Su Karne diciembre', category: 'supplier_invoice',
   doc_type: 'factura', period_from: '2026-12-01', period_to: '2026-12-31', vendor: 'Su Karne SA de CV', amount: '1884.00', currency: 'MXN',
-  extracted_meta: { language: 'es', suggested_action: 'propose_finance_entry', reasons: ['Folio y RFC del emisor'], quality_warnings: [] },
+  extracted_meta: { language: 'es', suggested_action: 'propose_action', reasons: ['Folio y RFC del emisor'], quality_warnings: [] },
   classification_status: 'classified', classification_confidence: 0.93, classified_by: 'ai', confirmed_by: null, confirmed_at: null, error_code: null, index_status: 'indexed',
   usage_count: 0, media: MEDIA_EX, created_at: '2026-12-06T18:00:01.000Z', updated_at: '2026-12-06T18:00:40.000Z',
 };
 
 /**
- * Documentos por cliente (KAN-318). La subida reutiliza `media` (`createMediaUpload` + `completeMediaUpload` con un kind de documento:
- * `finance_document`, `report`, `document_other`); aqui se leen, corrigen, confirman y borran. Los endpoints de `media` tratan estos kinds
+ * Documentos por cliente. La subida reutiliza `media` (`createMediaUpload` + `completeMediaUpload` con un kind de documento:
+ * `business_document`, `report`, `document_other`); aqui se leen, corrigen, confirman y borran. Los endpoints de `media` tratan estos kinds
  * como inexistentes.
  */
 @ApiTags('documents')
@@ -46,7 +46,7 @@ export class DocumentsController {
   @Get()
   @ApiOperation({
     summary: 'Listar documentos',
-    description: 'Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, restaurante, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada.' + ROLE_NOTE,
+    description: 'Documentos `ready` del cliente, mas recientes primero, con filtros por categoria, estado de clasificacion, tipo, periodo (solapamiento) y texto (`q`: titulo, proveedor o nombre de archivo), y paginacion. Cada item incluye el asset embebido con su `url` presignada.' + ROLE_NOTE,
   })
   @ApiParam(ORG)
   @ApiResponse({ status: 200, type: DocumentListDto, description: 'Pagina de documentos.', ...json({ items: [DOC_EX], total: 1 }) })
@@ -70,7 +70,7 @@ export class DocumentsController {
   @Get(':document_id')
   @ApiOperation({ summary: 'Detalle de un documento', description: 'Metadatos, estado de clasificacion e indexado, el asset embebido (`media`) con `url` presignada corta y `usages` (referencias que lo usan, p. ej. el movimiento de finanzas al que sirve de comprobante).' + ROLE_NOTE })
   @ApiParam(ORG) @ApiParam(ID)
-  @ApiResponse({ status: 200, type: DocumentDto, description: 'Documento.', ...json({ ...DOC_EX, usage_count: 1, usages: [{ owner_type: 'finance_entry', owner_id: '3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f' }] }) })
+  @ApiResponse({ status: 200, type: DocumentDto, description: 'Documento.', ...json({ ...DOC_EX, usage_count: 1, usages: [{ owner_type: 'proposal', owner_id: '3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f' }] }) })
   @E401() @E403() @E404() @ApiValidationError('Identificador no valido.') @E503()
   getDocument(@Auth() ctx: AuthContext, @Param('organization_id', uuid()) org: string, @Param('document_id', uuid()) id: string) {
     return this.documents.get(ctx.user.id, org, id);
@@ -84,7 +84,7 @@ export class DocumentsController {
   @ApiParam(ORG) @ApiParam(ID)
   @ApiResponse({ status: 200, type: DocumentDto, description: 'Documento actualizado.', ...json({ ...DOC_EX, classified_by: 'user', index_status: 'sync_pending', vendor: 'Su Karne' }) })
   @E401() @E403('Solo owner o admin pueden asignar esta categoria') @E404() @ApiError(409, 'El documento fue borrado.', 'El documento fue borrado')
-  @ApiValidationError('Campos invalidos, `period_to` anterior a `period_from` o restaurante ajeno al cliente.')
+  @ApiValidationError('Campos invalidos, `period_to` anterior a `period_from`.')
   updateDocument(@Auth() ctx: AuthContext, @Param('organization_id', uuid()) org: string, @Param('document_id', uuid()) id: string, @Body() dto: UpdateDocumentDto) {
     return this.documents.update(ctx.user.id, org, id, dto);
   }

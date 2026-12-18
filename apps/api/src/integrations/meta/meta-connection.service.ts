@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { DataSource, In, Repository } from 'typeorm';
 import { AuditService } from '../../audit/audit.service';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration';
-import { MetaAsset, MetaConnection, MetaOauthState, Restaurant, type MetaAssetKind } from '../../database/entities';
+import { MetaAsset, MetaConnection, MetaOauthState, Organization, type MetaAssetKind } from '../../database/entities';
 import { OrganizationsService } from '../../organizations/organizations.service';
 import { CredentialsCipher } from '../credentials-cipher';
 import type { MetaAssetDto, MetaConnectionDto } from './meta-connection.dto';
@@ -14,14 +14,14 @@ import { META_GRAPH_CLIENT, MetaApiError, MetaNotConfiguredError, type MetaGraph
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const META_DOWN = 'Meta no respondio. Intenta de nuevo.';
-const NOT_FOUND = 'Restaurante no encontrado';
+const NOT_FOUND = 'Cliente no encontrado';
 
-export type MetaCallbackResult = { restaurantId: string | null; ok: boolean };
+export type MetaCallbackResult = { organizationId: string | null; ok: boolean };
 
 const hashState = (s: string) => createHash('sha256').update(s).digest('hex');
 
 /**
- * Restaurant-level Meta connection (KAN-284/285): start the Facebook Login for Business flow, handle its callback,
+ * Organization-level Meta connection: start the Facebook Login for Business flow, handle its callback,
  * pick which assets Agent Core uses and disconnect. Tokens are encrypted with the connection id as AAD and never leave this
  * service: no DTO, log line or audit payload carries one.
  */
@@ -30,7 +30,7 @@ export class MetaConnectionService {
   private readonly log = new Logger(MetaConnectionService.name);
 
   constructor(
-    @InjectRepository(Restaurant) private readonly restaurants: Repository<Restaurant>,
+    @InjectRepository(Organization) private readonly organizations: Repository<Organization>,
     @InjectRepository(MetaConnection) private readonly connections: Repository<MetaConnection>,
     @InjectRepository(MetaAsset) private readonly assets: Repository<MetaAsset>,
     @InjectRepository(MetaOauthState) private readonly states: Repository<MetaOauthState>,
@@ -42,17 +42,17 @@ export class MetaConnectionService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Restaurant checked against the user's membership: uniform 404 when it does not exist or they are not a member; 403 on `write` without owner/admin. */
-  private async loadRestaurant(userId: string, restaurantId: string, write: boolean): Promise<Restaurant> {
-    const restaurant = await this.restaurants.findOneBy({ id: restaurantId });
-    if (!restaurant) throw new NotFoundException(NOT_FOUND);
+  /** Organization checked against the user's membership: uniform 404 when it does not exist or they are not a member; 403 on `write` without owner/admin. */
+  private async loadOrganization(userId: string, organizationId: string, write: boolean): Promise<Organization> {
+    const organization = await this.organizations.findOneBy({ id: organizationId });
+    if (!organization) throw new NotFoundException(NOT_FOUND);
     try {
-      await this.orgs.requireMembership(userId, restaurant.organizationId, write);
+      await this.orgs.requireMembership(userId, organization.id, write);
     } catch (e) {
       if (e instanceof NotFoundException) throw new NotFoundException(NOT_FOUND);
       throw e;
     }
-    return restaurant;
+    return organization;
   }
 
   private metaFailure(err: unknown): never {
@@ -65,10 +65,10 @@ export class MetaConnectionService {
     return { id: a.id, kind: a.kind, external_id: a.externalId, name: a.name, selected: a.selected, metadata: a.metadata };
   }
 
-  async get(userId: string, restaurantId: string): Promise<MetaConnectionDto> {
-    await this.loadRestaurant(userId, restaurantId, false);
+  async get(userId: string, organizationId: string): Promise<MetaConnectionDto> {
+    await this.loadOrganization(userId, organizationId, false);
     const configured = this.config.meta.enabled && Boolean(this.config.meta.appId && this.config.meta.configId && this.config.meta.redirectUri);
-    const conn = await this.connections.findOneBy({ restaurantId });
+    const conn = await this.connections.findOneBy({ organizationId });
     if (!conn) return { status: 'disconnected', configured, connected_at: null, granted_scopes: [], last_error: null, assets: [] };
     const assets = await this.assets.find({ where: { connectionId: conn.id }, order: { kind: 'ASC', name: 'ASC' } });
     return {
@@ -81,10 +81,10 @@ export class MetaConnectionService {
     };
   }
 
-  async start(userId: string, restaurantId: string, sessionId: string): Promise<{ authorize_url: string }> {
-    const restaurant = await this.loadRestaurant(userId, restaurantId, true);
-    const existing = await this.connections.findOneBy({ restaurantId });
-    if (existing?.status === 'connected') throw new ConflictException('El restaurante ya esta conectado a Meta. Desconectalo para volver a conectar.');
+  async start(userId: string, organizationId: string, sessionId: string): Promise<{ authorize_url: string }> {
+    const org = await this.loadOrganization(userId, organizationId, true);
+    const existing = await this.connections.findOneBy({ organizationId });
+    if (existing?.status === 'connected') throw new ConflictException('El cliente ya esta conectado a Meta. Desconectalo para volver a conectar.');
     const state = randomBytes(32).toString('base64url');
     let url: string;
     try {
@@ -93,7 +93,7 @@ export class MetaConnectionService {
       this.metaFailure(e);
     }
     await this.states.save(
-      this.states.create({ stateHash: hashState(state), userId, restaurantId, organizationId: restaurant.organizationId, sessionId, expiresAt: new Date(Date.now() + STATE_TTL_MS), usedAt: null }),
+      this.states.create({ stateHash: hashState(state), userId, organizationId: org.id, sessionId, expiresAt: new Date(Date.now() + STATE_TTL_MS), usedAt: null }),
     );
     return { authorize_url: url };
   }
@@ -103,24 +103,24 @@ export class MetaConnectionService {
    * to the signed-in user and be unexpired. Never leaks Meta's error details to the browser.
    */
   async callback(userId: string, q: { code?: string; state?: string; error?: string }): Promise<MetaCallbackResult> {
-    if (!q.state) return { restaurantId: null, ok: false };
+    if (!q.state) return { organizationId: null, ok: false };
     const [rows] = (await this.states.query(
       `UPDATE meta_oauth_states SET used_at = now()
         WHERE state_hash = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now()
-        RETURNING restaurant_id`,
+        RETURNING organization_id`,
       [hashState(q.state), userId],
-    )) as [Array<{ restaurant_id: string }>, number];
+    )) as [Array<{ organization_id: string }>, number];
     const consumed = rows[0];
-    if (!consumed) return { restaurantId: null, ok: false };
-    let restaurant: Restaurant;
+    if (!consumed) return { organizationId: null, ok: false };
+    let org: Organization;
     try {
-      restaurant = await this.loadRestaurant(userId, consumed.restaurant_id, true);
+      org = await this.loadOrganization(userId, consumed.organization_id, true);
     } catch {
-      return { restaurantId: null, ok: false };
+      return { organizationId: null, ok: false };
     }
     const fail = async (message: string): Promise<MetaCallbackResult> => {
-      await this.recordFailure(restaurant, message);
-      return { restaurantId: restaurant.id, ok: false };
+      await this.recordFailure(org, message);
+      return { organizationId: org.id, ok: false };
     };
     if (q.error || !q.code) return fail('La autorizacion en Meta fue cancelada o rechazada.');
     let step = 'exchangeCode';
@@ -132,11 +132,11 @@ export class MetaConnectionService {
       step = 'listPages/listAdAccounts';
       const [pages, adAccounts] = await Promise.all([this.graph.listPages(token.accessToken, info.targets), this.graph.listAdAccounts(token.accessToken, info.targets)]);
       step = 'saveConnection';
-      await this.saveConnection(userId, restaurant, { token, metaUserId: me.id, info, pages, adAccounts });
-      return { restaurantId: restaurant.id, ok: true };
+      await this.saveConnection(userId, org, { token, metaUserId: me.id, info, pages, adAccounts });
+      return { organizationId: org.id, ok: true };
     } catch (e) {
       this.log.warn(
-        `Meta callback failed at ${step} for restaurant ${restaurant.id}: ${
+        `Meta callback failed at ${step} for organization ${org.id}: ${
           e instanceof MetaApiError ? `status ${e.status} code ${e.code ?? '-'} ${e.detail ?? ''}` : `${(e as Error).name}: ${(e as Error).message}`
         }`,
       );
@@ -144,13 +144,13 @@ export class MetaConnectionService {
     }
   }
 
-  private async recordFailure(restaurant: Restaurant, message: string): Promise<void> {
+  private async recordFailure(org: Organization, message: string): Promise<void> {
     try {
-      const existing = await this.connections.findOneBy({ restaurantId: restaurant.id });
+      const existing = await this.connections.findOneBy({ organizationId: org.id });
       if (existing?.status === 'connected') return; // a failed re-attempt must not mark a working connection as broken
       await this.connections.upsert(
-        { organizationId: restaurant.organizationId, restaurantId: restaurant.id, status: 'error', lastError: message },
-        ['restaurantId'],
+        { organizationId: org.id, status: 'error', lastError: message },
+        ['organizationId'],
       );
     } catch (e) {
       this.log.error(`recordFailure: ${(e as Error).message}`);
@@ -159,7 +159,7 @@ export class MetaConnectionService {
 
   private async saveConnection(
     userId: string,
-    restaurant: Restaurant,
+    org: Organization,
     d: {
       token: { accessToken: string; expiresInSeconds: number | null };
       metaUserId: string;
@@ -171,8 +171,8 @@ export class MetaConnectionService {
     await this.ds.transaction(async (m) => {
       const conns = m.getRepository(MetaConnection);
       const assetRepo = m.getRepository(MetaAsset);
-      let conn = await conns.findOneBy({ restaurantId: restaurant.id });
-      conn ??= await conns.save(conns.create({ organizationId: restaurant.organizationId, restaurantId: restaurant.id, grantedScopes: [] }));
+      let conn = await conns.findOneBy({ organizationId: org.id });
+      conn ??= await conns.save(conns.create({ organizationId: org.id, grantedScopes: [] }));
       const previouslySelected = new Set(
         (await assetRepo.find({ where: { connectionId: conn.id, selected: true } })).map((a) => `${a.kind}:${a.externalId}`),
       );
@@ -201,21 +201,21 @@ export class MetaConnectionService {
       });
       await conns.save(conn);
       await this.audit.record({
-        organizationId: restaurant.organizationId, actorKind: 'user', actorUserId: userId, action: 'meta.connection_connected',
+        organizationId: org.id, actorKind: 'user', actorUserId: userId, action: 'meta.connection_connected',
         entityType: 'meta_connection', entityId: conn.id,
-        payload: { restaurant_id: restaurant.id, scopes: d.info.scopes, token_kind: conn.tokenKind, assets: rows.map((r) => ({ kind: r.kind, external_id: r.externalId })) },
+        payload: { scopes: d.info.scopes, token_kind: conn.tokenKind, assets: rows.map((r) => ({ kind: r.kind, external_id: r.externalId })) },
       });
     });
   }
 
   /** Choose which assets Agent Core uses: at most one per kind, all of them from THIS connection. An empty list deselects everything. */
-  async selectAssets(userId: string, restaurantId: string, assetIds: string[]): Promise<MetaConnectionDto> {
-    const restaurant = await this.loadRestaurant(userId, restaurantId, true);
-    const conn = await this.connections.findOneBy({ restaurantId });
-    if (!conn || conn.status !== 'connected') throw new ConflictException('El restaurante no esta conectado a Meta');
+  async selectAssets(userId: string, organizationId: string, assetIds: string[]): Promise<MetaConnectionDto> {
+    const org = await this.loadOrganization(userId, organizationId, true);
+    const conn = await this.connections.findOneBy({ organizationId });
+    if (!conn || conn.status !== 'connected') throw new ConflictException('El cliente no esta conectado a Meta');
     const unique = [...new Set(assetIds)];
     const chosen = unique.length ? await this.assets.findBy(unique.map((id) => ({ id, connectionId: conn.id }))) : [];
-    if (chosen.length !== unique.length) throw new UnprocessableEntityException('Algun activo no pertenece a la conexion de este restaurante');
+    if (chosen.length !== unique.length) throw new UnprocessableEntityException('Algun activo no pertenece a la conexion de este cliente');
     const kinds = chosen.map((a) => a.kind);
     if (new Set(kinds).size !== kinds.length) throw new UnprocessableEntityException('Solo se puede seleccionar un activo de cada tipo');
     await this.ds.transaction(async (m) => {
@@ -223,25 +223,25 @@ export class MetaConnectionService {
       if (unique.length) await m.getRepository(MetaAsset).update({ id: In(unique) }, { selected: true });
     });
     await this.audit.record({
-      organizationId: restaurant.organizationId, actorKind: 'user', actorUserId: userId, action: 'meta.assets_selected',
+      organizationId: org.id, actorKind: 'user', actorUserId: userId, action: 'meta.assets_selected',
       entityType: 'meta_connection', entityId: conn.id,
-      payload: { restaurant_id: restaurant.id, assets: chosen.map((a) => ({ kind: a.kind, external_id: a.externalId })) },
+      payload: { assets: chosen.map((a) => ({ kind: a.kind, external_id: a.externalId })) },
     });
-    return this.get(userId, restaurantId);
+    return this.get(userId, organizationId);
   }
 
   /**
    * Local disconnect: tokens and assets are wiped and the row is marked `disconnected`. It deliberately does NOT call
-   * Meta's revoke-permissions endpoint: that revokes the app for the whole Meta user and would break their other restaurants.
+   * Meta's revoke-permissions endpoint: that revokes the app for the whole Meta user and would break their other organizations.
    */
-  async disconnect(userId: string, restaurantId: string): Promise<void> {
-    const restaurant = await this.loadRestaurant(userId, restaurantId, true);
-    const conn = await this.connections.findOneBy({ restaurantId });
+  async disconnect(userId: string, organizationId: string): Promise<void> {
+    const org = await this.loadOrganization(userId, organizationId, true);
+    const conn = await this.connections.findOneBy({ organizationId });
     if (!conn || conn.status === 'disconnected') return;
     await this.wipe(conn);
     await this.audit.record({
-      organizationId: restaurant.organizationId, actorKind: 'user', actorUserId: userId, action: 'meta.connection_disconnected',
-      entityType: 'meta_connection', entityId: conn.id, payload: { restaurant_id: restaurant.id },
+      organizationId: org.id, actorKind: 'user', actorUserId: userId, action: 'meta.connection_disconnected',
+      entityType: 'meta_connection', entityId: conn.id, payload: {},
     });
   }
 

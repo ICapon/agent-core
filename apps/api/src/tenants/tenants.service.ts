@@ -15,7 +15,7 @@ export class TenantsService {
   ) {}
 
   /**
-   * Borra la organizacion (las FK ON DELETE CASCADE eliminan memberships, restaurantes, catalogo, workflow, etc.)
+   * Borra la organizacion (las FK ON DELETE CASCADE eliminan memberships, medios, documentos, integraciones, etc.)
    * y despues notifica al agente. Si el agente falla queda una tarea en `pending_agent_cleanups`.
    */
   async deleteTenant(tenantId: string, userId: string): Promise<CleanupOutcome> {

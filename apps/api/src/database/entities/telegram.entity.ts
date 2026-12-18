@@ -3,7 +3,7 @@ import { bigintNumber, timestamptz } from './columns';
 import { Organization, User } from './tenancy.entity';
 
 /**
- * One-time token used to link a Telegram account to a platform user (KAN-357). Only the SHA-256 hash is stored;
+ * One-time token used to link a Telegram account to a system user. Only the SHA-256 hash is stored;
  * the raw token travels once in the deep link `https://t.me/<bot>?start=<token>`.
  */
 @Entity('telegram_link_tokens')
@@ -27,10 +27,6 @@ export class TelegramLinkToken {
   @JoinColumn({ name: 'organization_id', foreignKeyConstraintName: 'FK_telegram_link_tokens_org' })
   organization?: Organization;
 
-  /** Optional preselected restaurant (validated against the user's memberships at creation). */
-  @Column({ type: 'uuid', nullable: true })
-  restaurantId!: string | null;
-
   @Column({ type: 'varchar', length: 64, unique: true })
   tokenHash!: string;
 
@@ -45,7 +41,7 @@ export class TelegramLinkToken {
 }
 
 /**
- * Link between a Telegram account (private chat) and a platform user + tenant. At most one active
+ * Link between a Telegram account (private chat) and a system user + tenant. At most one active
  * (`revoked_at IS NULL`) link per `telegram_user_id` and per `user_id`.
  */
 @Entity('telegram_links')
@@ -78,13 +74,6 @@ export class TelegramLink {
 
   @Column({ type: 'varchar', length: 64, nullable: true })
   telegramUsername!: string | null;
-
-  /** Active restaurant for the chat (sent as `restaurant_id` to the agent). */
-  @Column({ type: 'uuid', nullable: true })
-  restaurantId!: string | null;
-
-  @Column({ type: 'uuid', nullable: true })
-  branchId!: string | null;
 
   /** Agent conversation bound to this chat (set by the chat bridge). */
   @Column({ type: 'varchar', length: 64, nullable: true })

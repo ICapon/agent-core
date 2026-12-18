@@ -20,7 +20,7 @@ export type JobType = (typeof JOB_TYPES)[number];
 export class DocumentExtractedMetaDto {
   @ApiPropertyOptional({ example: 'es' }) language?: string;
   @ApiPropertyOptional({ type: [String], example: ['Contiene folio fiscal y RFC del emisor'] }) reasons?: string[];
-  @ApiPropertyOptional({ enum: ['index_only', 'propose_finance_entry', 'manual_review'], example: 'propose_finance_entry', description: 'Sugerencia; nada se ejecuta solo.' }) suggested_action?: string;
+  @ApiPropertyOptional({ enum: ['index_only', 'propose_action', 'manual_review'], example: 'propose_action', description: 'Sugerencia; nada se ejecuta solo.' }) suggested_action?: string;
   @ApiPropertyOptional({ type: [String], example: ['missing_period'] }) quality_warnings?: string[];
   @ApiPropertyOptional({ type: 'object', additionalProperties: true, example: { folio: 'A-1042', tax_total: '259.31' } }) fields?: Record<string, unknown>;
   @ApiPropertyOptional({ example: 3 }) sections?: number;
@@ -30,24 +30,23 @@ export class DocumentExtractedMetaDto {
   @ApiPropertyOptional({ example: '2026-12-06.1' }) prompt_version?: string;
 }
 
-/** Un uso del documento (`media_usages`): hoy solo `finance_entry` (comprobante de un movimiento). */
+/** Un uso del documento (`media_usages`): p. ej. una propuesta que lo referencia. */
 export class DocumentUsageDto {
-  @ApiProperty({ example: 'finance_entry', description: 'Tipo de propietario del uso (`media_usages.owner_type`).' }) owner_type!: string;
+  @ApiProperty({ example: 'proposal', description: 'Tipo de propietario del uso (`media_usages.owner_type`).' }) owner_type!: string;
   @ApiProperty({ format: 'uuid', example: '3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f', description: 'Id del propietario (p. ej. el movimiento de finanzas).' }) owner_id!: string;
 }
 
 export class DocumentDto {
   @ApiProperty({ format: 'uuid', example: UUID_EX, description: 'Es el `media_asset_id` (mismo uuid que `media.id` y que la key de S3).' }) media_asset_id!: string;
   @ApiProperty({ format: 'uuid', example: ORG_EX }) organization_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) restaurant_id!: string | null;
-  @ApiProperty({ enum: DOCUMENT_KINDS, example: 'finance_document' }) kind!: DocumentKind;
+  @ApiProperty({ enum: DOCUMENT_KINDS, example: 'business_document' }) kind!: DocumentKind;
   @ApiProperty({ nullable: true, type: String, example: 'Factura Su Karne diciembre', description: 'Si es null la UI usa `media.original_filename`.' }) title!: string | null;
   @ApiProperty({ enum: DOCUMENT_CATEGORIES, nullable: true, example: 'supplier_invoice' }) category!: DocumentCategory | null;
   @ApiProperty({ nullable: true, type: String, example: 'factura', description: 'Etiqueta libre (factura, ticket, estado de cuenta...).' }) doc_type!: string | null;
   @ApiProperty({ nullable: true, type: String, example: '2026-12-01', description: 'YYYY-MM-DD.' }) period_from!: string | null;
   @ApiProperty({ nullable: true, type: String, example: '2026-12-31' }) period_to!: string | null;
   @ApiProperty({ nullable: true, type: String, example: 'Su Karne SA de CV' }) vendor!: string | null;
-  @ApiProperty({ nullable: true, type: String, example: '1884.00', description: 'Decimal como string, igual que `finance_entries.amount`.' }) amount!: string | null;
+  @ApiProperty({ nullable: true, type: String, example: '1884.00', description: 'Decimal como string.' }) amount!: string | null;
   @ApiProperty({ nullable: true, type: String, example: 'MXN', description: 'ISO 4217.' }) currency!: string | null;
   @ApiProperty({ type: DocumentExtractedMetaDto }) extracted_meta!: DocumentExtractedMetaDto;
   @ApiProperty({ enum: CLASSIFICATION_STATUSES, example: 'classified' }) classification_status!: ClassificationStatus;
@@ -61,7 +60,7 @@ export class DocumentDto {
   @ApiProperty({ type: MediaDto, description: 'Asset embebido: `url` presignada corta, `content_type`, `size_bytes`, `original_filename`.' }) media!: MediaDto;
   @ApiProperty({ example: '2026-12-06T18:00:01.000Z' }) created_at!: string;
   @ApiProperty({ example: '2026-12-06T18:00:40.000Z' }) updated_at!: string;
-  @ApiPropertyOptional({ type: [DocumentUsageDto], description: 'Referencias que usan el documento. Solo en `getDocument` (en el listado se omite; usa `usage_count`).', example: [{ owner_type: 'finance_entry', owner_id: '3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f' }] }) usages?: DocumentUsageDto[];
+  @ApiPropertyOptional({ type: [DocumentUsageDto], description: 'Referencias que usan el documento. Solo en `getDocument` (en el listado se omite; usa `usage_count`).', example: [{ owner_type: 'proposal', owner_id: '3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f' }] }) usages?: DocumentUsageDto[];
 }
 
 export class QuotaUsageDto {
@@ -83,7 +82,6 @@ export class DocumentListDto {
 export class ListDocumentsQueryDto {
   @ApiPropertyOptional({ enum: DOCUMENT_CATEGORIES }) @IsOptional() @IsIn(DOCUMENT_CATEGORIES) category?: DocumentCategory;
   @ApiPropertyOptional({ enum: CLASSIFICATION_STATUSES }) @IsOptional() @IsIn(CLASSIFICATION_STATUSES) classification_status?: ClassificationStatus;
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() restaurant_id?: string;
   @ApiPropertyOptional({ enum: DOCUMENT_KINDS }) @IsOptional() @IsIn(DOCUMENT_KINDS) kind?: DocumentKind;
   @ApiPropertyOptional({ example: '2026-12-01', description: 'El periodo del documento se solapa con [period_from, period_to]; los documentos sin periodo no coinciden.' }) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) period_from?: string;
   @ApiPropertyOptional({ example: '2026-12-31' }) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) period_to?: string;
@@ -102,7 +100,6 @@ export class UpdateDocumentDto {
   @ApiPropertyOptional({ nullable: true, type: String, maxLength: 200, example: 'Su Karne SA de CV' }) @IsOptional() @IsString() @MaxLength(200) vendor?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, example: '1884.00', description: 'Decimal positivo con hasta 2 decimales.' }) @IsOptional() @Matches(AMOUNT, { message: 'amount debe ser un decimal con hasta 2 decimales' }) amount?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, example: 'MXN', description: 'ISO 4217 en mayusculas.' }) @IsOptional() @Matches(/^[A-Z]{3}$/, { message: 'currency debe ser un codigo ISO 4217 en mayusculas' }) currency?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String, description: 'Debe ser de la organizacion; actualiza el restaurante del asset.' }) @IsOptional() @IsUUID() restaurant_id?: string | null;
 }
 
 /** Mismos campos que `UpdateDocumentDto`: se aplican y luego se confirma. */
@@ -123,8 +120,7 @@ export class DocumentJobDto {
   @ApiProperty({ example: 1, description: 'Intentos de clasificacion tras este claim (1..); 1 en los otros tipos de job.' }) attempt!: number;
   @ApiProperty({ format: 'uuid', example: ORG_EX, description: 'Igual a `organization_id`.' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid', example: UUID_EX }) document_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) restaurant_id!: string | null;
-  @ApiProperty({ enum: DOCUMENT_KINDS, example: 'finance_document' }) kind!: DocumentKind;
+  @ApiProperty({ enum: DOCUMENT_KINDS, example: 'business_document' }) kind!: DocumentKind;
   @ApiProperty({ example: 'application/pdf' }) content_type!: string;
   @ApiProperty({ example: 184320 }) size_bytes!: number;
   @ApiProperty({ nullable: true, type: String, example: 'factura-1042.pdf' }) original_filename!: string | null;
@@ -161,7 +157,7 @@ export class UpdateInternalDocumentClassificationDto {
   @ApiPropertyOptional({ nullable: true, type: String, example: '1884.00' }) @IsOptional() @Matches(AMOUNT, { message: 'amount debe ser un decimal con hasta 2 decimales' }) amount?: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, example: 'MXN' }) @IsOptional() @Matches(/^[A-Z]{3}$/, { message: 'currency debe ser un codigo ISO 4217 en mayusculas' }) currency?: string | null;
   @ApiPropertyOptional({ nullable: true, type: Number, minimum: 0, maximum: 1, example: 0.93 }) @IsOptional() @IsNumber({ maxDecimalPlaces: 3 }) @Min(0) @Max(1) classification_confidence?: number | null;
-  @ApiPropertyOptional({ type: DocumentExtractedMetaDto, description: 'Se reemplaza completo.', example: { language: 'es', suggested_action: 'propose_finance_entry', reasons: ['Folio y RFC del emisor'], quality_warnings: [] } }) @IsOptional() @IsObject() extracted_meta?: Record<string, unknown>;
+  @ApiPropertyOptional({ type: DocumentExtractedMetaDto, description: 'Se reemplaza completo.', example: { language: 'es', suggested_action: 'propose_action', reasons: ['Folio y RFC del emisor'], quality_warnings: [] } }) @IsOptional() @IsObject() extracted_meta?: Record<string, unknown>;
   @ApiPropertyOptional({ enum: DOCUMENT_ERROR_CODES, nullable: true, description: 'Obligatorio si `classification_status=failed`.' }) @IsOptional() @IsIn(DOCUMENT_ERROR_CODES) error_code?: DocumentErrorCode | null;
   @ApiPropertyOptional({ nullable: true, type: String, maxLength: 300, description: 'Mensaje corto, sin contenido del documento.' }) @IsOptional() @IsString() @MaxLength(300) error_detail?: string | null;
   @ApiPropertyOptional({ default: false, description: 'Solo con `failed`: reintentar con backoff (30 s x 2^(intentos-1), tope 1 h) mientras queden intentos.' }) @IsOptional() @IsBoolean() retryable?: boolean;
@@ -182,7 +178,6 @@ export class UpdateInternalDocumentIndexDto {
 export class InternalDocumentDto {
   @ApiProperty({ format: 'uuid', example: UUID_EX, description: 'Id del documento (= `document_id`).' }) media_asset_id!: string;
   @ApiProperty({ format: 'uuid', example: ORG_EX, description: 'Igual a `organization_id`.' }) tenant_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) restaurant_id!: string | null;
   @ApiProperty({ nullable: true, type: String, example: 'Factura Su Karne diciembre' }) title!: string | null;
   @ApiProperty({ enum: DOCUMENT_CATEGORIES, nullable: true, example: 'supplier_invoice' }) category!: DocumentCategory | null;
   @ApiProperty({ nullable: true, type: String, example: 'factura' }) doc_type!: string | null;
@@ -193,7 +188,7 @@ export class InternalDocumentDto {
   @ApiProperty({ nullable: true, type: String, example: 'MXN' }) currency!: string | null;
   @ApiProperty({ enum: CLASSIFICATION_STATUSES, example: 'classified' }) classification_status!: ClassificationStatus;
   @ApiProperty({ nullable: true, type: Number, example: 0.93, description: '0 a 1.' }) classification_confidence!: number | null;
-  @ApiProperty({ type: DocumentExtractedMetaDto, example: { language: 'es', suggested_action: 'propose_finance_entry', reasons: ['Folio y RFC del emisor'], quality_warnings: [] } }) extracted_meta!: DocumentExtractedMetaDto;
+  @ApiProperty({ type: DocumentExtractedMetaDto, example: { language: 'es', suggested_action: 'propose_action', reasons: ['Folio y RFC del emisor'], quality_warnings: [] } }) extracted_meta!: DocumentExtractedMetaDto;
   @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Usuario que subio el documento.' }) created_by!: string | null;
   @ApiProperty({ example: '2026-12-06T18:00:01.000Z' }) created_at!: string;
 }
@@ -206,7 +201,6 @@ export class InternalDocumentListDto {
 export class ListInternalDocumentsQueryDto {
   @ApiPropertyOptional({ enum: DOCUMENT_CATEGORIES }) @IsOptional() @IsIn(DOCUMENT_CATEGORIES) category?: DocumentCategory;
   @ApiPropertyOptional({ enum: CLASSIFICATION_STATUSES, description: 'Estado de clasificacion.' }) @IsOptional() @IsIn(CLASSIFICATION_STATUSES) status?: ClassificationStatus;
-  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() restaurant_id?: string;
   @ApiPropertyOptional({ example: '2026-12-01', description: 'El periodo del documento se solapa con [period_from, period_to]; los documentos sin periodo no coinciden.' }) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) period_from?: string;
   @ApiPropertyOptional({ example: '2026-12-31' }) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) period_to?: string;
   @ApiPropertyOptional({ type: Boolean, default: false, example: true, description: 'Si es `true` excluye `payroll`, `bank_statement` y los documentos sin categoria (aun sin revisar: podrian ser sensibles).' }) @IsOptional() @Transform(({ value }) => (value === 'true' || value === true ? true : value === 'false' || value === false ? false : value)) @IsBoolean() exclude_sensitive?: boolean;

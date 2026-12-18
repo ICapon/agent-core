@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Logger, Post, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Inject, Logger, Post, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AccessTokenGuard, type AuthContext } from '../../../auth/access-token.guard';
 import { Auth } from '../../../auth/current-user.decorator';
-import { ApiError, ApiValidationError } from '../../../common/swagger';
+import { ApiError } from '../../../common/swagger';
 import { TELEGRAM_CLIENT, type TelegramClient } from '../telegram-client';
-import { CreateTelegramLinkTokenDto, TelegramLinkDto, TelegramLinkTokenDto } from './telegram-link.dto';
+import { TelegramLinkDto, TelegramLinkTokenDto } from './telegram-link.dto';
 import { TelegramLinkService } from './telegram-link.service';
 
 @ApiTags('integrations')
@@ -27,7 +27,6 @@ export class TelegramLinkController {
       'Expira a los 10 minutos (configurable) y generar uno nuevo invalida los anteriores sin usar del usuario. Al abrir el enlace, ' +
       'Telegram envia `/start <token>` al bot y la cuenta queda vinculada al usuario y a su organizacion actual.',
   })
-  @ApiBody({ type: CreateTelegramLinkTokenDto, required: false, examples: { default: { value: {} }, conRestaurante: { value: { restaurant_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7' } } } })
   @ApiResponse({
     status: 201,
     type: TelegramLinkTokenDto,
@@ -35,11 +34,9 @@ export class TelegramLinkController {
   })
   @ApiError(401, 'No autenticado.', 'No autenticado')
   @ApiError(403, 'El usuario no es miembro de la organizacion de la sesion.', 'No eres miembro de esta organizacion')
-  @ApiError(404, '`restaurant_id` no existe, esta archivado o no pertenece a la organizacion.', 'Restaurante no encontrado')
   @ApiError(503, 'Telegram no esta configurado (falta AGENT_CORE_TELEGRAM_BOT_TOKEN o AGENT_CORE_TELEGRAM_BOT_USERNAME).', 'La integracion con Telegram no esta configurada')
-  @ApiValidationError('`restaurant_id` no es un UUID.')
-  async createTelegramLinkToken(@Auth() ctx: AuthContext, @Body() dto: CreateTelegramLinkTokenDto): Promise<TelegramLinkTokenDto> {
-    const r = await this.svc.createToken(ctx.user.id, ctx.tenantId, dto?.restaurant_id);
+  async createTelegramLinkToken(@Auth() ctx: AuthContext): Promise<TelegramLinkTokenDto> {
+    const r = await this.svc.createToken(ctx.user.id, ctx.tenantId);
     return { deep_link: r.deepLink, expires_at: r.expiresAt.toISOString() };
   }
 
@@ -47,7 +44,7 @@ export class TelegramLinkController {
   @ApiOperation({
     operationId: 'getTelegramLink',
     summary: 'Estado del vinculo con Telegram',
-    description: 'Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su restaurante activo. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.',
+    description: 'Devuelve si el usuario actual tiene una cuenta de Telegram vinculada y, de ser asi, su username. Siempre responde 200: sin vinculo `linked` es `false` y el resto `null`.',
   })
   @ApiResponse({ status: 200, type: TelegramLinkDto, description: 'Estado del vinculo.' })
   @ApiError(401, 'No autenticado.', 'No autenticado')
@@ -56,8 +53,6 @@ export class TelegramLinkController {
     return {
       linked: !!l,
       telegram_username: l?.telegramUsername ?? null,
-      restaurant_id: l?.restaurantId ?? null,
-      branch_id: l?.branchId ?? null,
       linked_at: l?.createdAt.toISOString() ?? null,
     };
   }
