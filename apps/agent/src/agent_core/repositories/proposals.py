@@ -1,4 +1,4 @@
-"""Acceso a `agent.change_proposals`. Dueno: KAN-107.
+"""Acceso a `agent.change_proposals`. Dueno: .
 
 Toda consulta filtra por `tenant_id` (del JWT o de la config del turno, nunca de argumentos del modelo): otro tenant
 siempre ve "no encontrada". Las transiciones de estado son atomicas (`UPDATE ... WHERE status = 'pending'`), asi que

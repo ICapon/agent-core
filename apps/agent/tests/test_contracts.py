@@ -1,4 +1,4 @@
-"""Contratos congelados en KAN-96: partes tipadas de mensajes, eventos SSE del chat y su publicacion en el spec."""
+"""Contratos congelados en partes tipadas de mensajes, eventos SSE del chat y su publicacion en el spec."""
 
 import uuid
 from typing import get_args

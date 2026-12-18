@@ -1,4 +1,4 @@
-"""Extractor `.xls` (Excel 97-2003, contenedor OLE2/BIFF; KAN-324): una sección `sheet` por hoja con las mismas reglas que xlsx.
+"""Extractor `.xls` (Excel 97-2003, contenedor OLE2/BIFF; ): una sección `sheet` por hoja con las mismas reglas que xlsx.
 
 Seguridad: `xlrd` 2.x solo lee valores (nunca evalúa fórmulas ni macros ni sigue enlaces); `olefile` inspecciona el directorio
 del contenedor y los libros con storages de macros (`_VBA_PROJECT_CUR`, `VBA`, `Macros`) se rechazan con `UnsupportedFormat`.

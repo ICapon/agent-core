@@ -1,4 +1,4 @@
-"""Proveedor de embeddings de la memoria larga (plan Confluence 2228237 D11, decision A1). Dueno: KAN-105.
+"""Proveedor de embeddings de la memoria larga (plan Confluence 2228237 D11, decision A1). Dueno: .
 
 - `OpenAIEmbeddingProvider`: OpenAI `text-embedding-3-small`, 1536 dim (via `langchain-openai`, ya en el stack).
 - `FakeEmbeddingProvider`: determinista y sin red (tests/e2e/CI, como `llm_provider=fake`). Bolsa de palabras con
@@ -8,7 +8,7 @@
 Cada fila de `agent.memories` guarda `provider.model` y `provider.dim`: solo se comparan vectores del mismo modelo.
 
 La llamada al proveedor es lenta (red, reintentos; hasta ~45 s con OpenAI): se hace SIEMPRE fuera de la transaccion
-que guarda la memoria (`embed_document` -> `DocumentEmbedding`, KAN-112), para no retener conexion ni locks.
+que guarda la memoria (`embed_document` -> `DocumentEmbedding`, ), para no retener conexion ni locks.
 """
 
 import hashlib
@@ -51,7 +51,7 @@ class EmbeddingProvider(Protocol):
 @dataclass(frozen=True)
 class DocumentEmbedding:
     """Embedding ya calculado de `text` con el modelo `model` (dimension `dim`). Se calcula ANTES de abrir la
-    transaccion que lo guarda: el repositorio nunca llama al proveedor (KAN-112)."""
+    transaccion que lo guarda: el repositorio nunca llama al proveedor."""
 
     text: str
     vector: list[float]

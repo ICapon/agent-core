@@ -1,19 +1,7 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = 'e2e-Passw0rd!';
 const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-
-/** El chat exige restaurante activo (F7): con un solo restaurante se autoselecciona. */
-async function createRestaurant(request: APIRequestContext, name: string) {
-  const orgsRes = await request.get('/api/v1/organizations');
-  expect(orgsRes.ok()).toBeTruthy();
-  const orgsBody = await orgsRes.json();
-  const orgs: { id: string }[] = Array.isArray(orgsBody) ? orgsBody : orgsBody.items;
-  const res = await request.post('/api/v1/restaurants', {
-    data: { name, currency: 'MXN', timezone: 'America/Mexico_City', organization_id: orgs[0].id, branches: [] },
-  });
-  expect(res.status(), await res.text()).toBe(201);
-}
 
 async function register(page: Page, name: string, email: string) {
   await page.goto('/register');
@@ -35,7 +23,6 @@ test('ruta privada sin sesion redirige a /login', async ({ page }) => {
 test('registro, sesion visible en la navbar, logout y login', async ({ page }) => {
   const email = uniqueEmail();
   await register(page, 'Ana E2E', email);
-  await expect(page.getByRole('heading', { name: 'Hola, Ana E2E' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Menú de usuario' })).toContainText('Ana E2E');
 
   await page.getByRole('button', { name: 'Menú de usuario' }).click();
@@ -48,13 +35,12 @@ test('registro, sesion visible en la navbar, logout y login', async ({ page }) =
   await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   // Se llego a /login desde /app (?next=%2Fapp), asi que el login vuelve a /app.
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/chat$/);
   await expect(page.getByRole('button', { name: 'Menú de usuario' })).toContainText('Ana E2E');
 });
 
 test('chat: respuesta en streaming del agente y historial tras recargar', async ({ page }) => {
   await register(page, 'Beto E2E', uniqueEmail());
-  await createRestaurant(page.request, `Taqueria ${Date.now()}`);
   await page.goto('/app/chat');
 
   await page.getByTestId('chat-input').fill('hola agente');
@@ -71,7 +57,7 @@ test('chat: respuesta en streaming del agente y historial tras recargar', async 
   await expect(page.getByTestId('chat-message-assistant')).toHaveText('Hola, soy el agente e2e. Dijiste: hola agente');
 });
 
-// KAN-55: Equipo e invitaciones de punta a punta (web -> nginx -> Nest).
+// Equipo e invitaciones de punta a punta (web -> nginx -> Nest).
 test('equipo: el owner invita por enlace, el invitado se registra y acepta; otra cuenta recibe 403 y el enlace no se reutiliza', async ({ page, browser }) => {
   await register(page, 'Dueña E2E', uniqueEmail());
   await page.getByRole('link', { name: /^Equipo/ }).first().click();

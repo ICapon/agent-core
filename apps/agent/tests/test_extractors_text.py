@@ -1,4 +1,4 @@
-"""Extractores csv y txt (KAN-319): delimitadores, BOM, codificaciones, secciones por tamaño y truncado."""
+"""Extractores csv y txt: delimitadores, BOM, codificaciones, secciones por tamaño y truncado."""
 import pytest
 from extractors_helpers import CSV, EXPECTED, TXT, fixture
 

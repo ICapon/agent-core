@@ -1,4 +1,4 @@
-"""Tool de busqueda en documentos subidos (`agent.document_chunks`). Dueno: KAN-322 (F5). Contrato: docs/documents-contract.md
+"""Tool de busqueda en documentos subidos (`agent.document_chunks`). Dueno: . Contrato: docs/documents-contract.md
 seccion 7 y enmienda 11.4.
 
 Alcance y aislamiento: `tenant_id` sale SIEMPRE de la config del turno (`turn_scope`), nunca de
@@ -13,7 +13,7 @@ Anti-inyeccion: el texto de un documento es un dato de terceros. Cada fragmento 
 dispara otras tools ni cuenta como confirmacion del usuario (las confirmaciones solo se leen de los `HumanMessage`).
 Los logs no incluyen texto de documentos ni la consulta.
 
-KAN-324 (F7): `list_documents` y `get_document_summary` (solo lectura) sobre `DocumentsReader` (App API `/internal`),
+`list_documents` y `get_document_summary` (solo lectura) sobre `DocumentsReader` (App API `/internal`),
 siempre con `exclude_sensitive=true` y con el mismo criterio de privacidad que la busqueda: solo documentos clasificados o
 confirmados, con categoria y no sensibles (`services.documents_reader.chat_visible`).
 """

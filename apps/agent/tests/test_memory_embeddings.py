@@ -1,4 +1,4 @@
-"""KAN-105: EmbeddingProvider (fake determinista y OpenAI) y seleccion por configuracion. Sin red."""
+"""EmbeddingProvider (fake determinista y OpenAI) y seleccion por configuracion. Sin red."""
 
 import math
 

@@ -1,4 +1,4 @@
-"""KAN-321: chunker puro de documentos (sin BD)."""
+"""chunker puro de documentos (sin BD)."""
 
 from itertools import pairwise
 

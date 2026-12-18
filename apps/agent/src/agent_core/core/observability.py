@@ -1,4 +1,4 @@
-"""Observabilidad minima del agente (KAN-101): contexto de log por turno, redaccion de PII y contadores.
+"""Observabilidad minima del agente: contexto de log por turno, redaccion de PII y contadores.
 
 - Contexto: `turn_context(tenant_id=..., conversation_id=..., message_id=...)` liga esos ids a TODOS los logs del
   turno (structlog contextvars). Solo ids; nunca contenido de mensajes.

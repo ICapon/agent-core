@@ -1,4 +1,4 @@
-"""Modelo ORM del consumo diario del pipeline de documentos (`agent.document_usage_daily`). Dueno: KAN-324 (migracion 0011).
+"""Modelo ORM del consumo diario del pipeline de documentos (`agent.document_usage_daily`). Dueno: (migracion 0011).
 
 Una fila por (tenant_id, dia UTC) con contadores de documentos, paginas de vision y tokens. Solo contadores: nunca contenido.
 El repositorio (`repositories/document_usage.py`) usa SQL con upsert atomico; este modelo mantiene los metadatos de

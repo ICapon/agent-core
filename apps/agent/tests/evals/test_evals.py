@@ -1,4 +1,4 @@
-"""Suite de evals con LLM fake (KAN-101). Corre dentro de `pnpm nx run agent:test`; sin red ni BD.
+"""Suite de evals con LLM fake. Corre dentro de `pnpm nx run agent:test`; sin red ni BD.
 
 Evals con modelo real: opcionales y fuera de CI (`AGENT_CORE_EVAL_REAL_LLM=1 uv run pytest tests/evals -k real`).
 """

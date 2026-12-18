@@ -1,4 +1,4 @@
-"""Modelo ORM de los chunks de documentos (`agent.document_chunks`, pgvector). Dueno: KAN-321 .
+"""Modelo ORM de los chunks de documentos (`agent.document_chunks`, pgvector). Dueno: .
 
 Un chunk = fragmento de un documento (`document_id` = media_asset_id de la App API, FK logica) con su embedding. El
 aislamiento es por `tenant_id` (= organization_id de la App API); sale siempre del JWT / claim, nunca de argumentos del

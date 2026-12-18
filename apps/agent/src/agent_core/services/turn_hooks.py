@@ -4,7 +4,7 @@
 `done` (que sigue siendo el ultimo). Cada gancho puede devolver eventos SSE del contrato (`SSE_EVENT_MODELS`, p. ej.
 `ChatTitleEvent`) que se emiten en orden. Un gancho que falla se registra y se ignora: nunca tumba el turno.
 
-Registro aditivo: cada gancho vive en su modulo (p. ej. `services/titles.py` KAN-99, `services/summary.py` KAN-106)
+Registro aditivo: cada gancho vive en su modulo (p. ej. `services/titles.py` `services/summary.py` )
 y se suma con UNA linea en `TURN_HOOKS`.
 """
 
@@ -44,7 +44,7 @@ class TurnContext:
 TurnHook = Callable[[TurnContext], Awaitable[Sequence[BaseModel] | None]]
 
 TURN_HOOKS: list[TurnHook] = [
-    # KAN-99: titulo automatico. KAN-106: resumen rodante. (una linea por gancho)
+    # titulo automatico. resumen rodante. (una linea por gancho)
     title_hook,
     summary_hook,
 ]

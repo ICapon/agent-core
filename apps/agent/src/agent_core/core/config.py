@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_cookie_name: str = "agent_core_access_token"
 
-    # --- Memoria larga y embeddings (KAN-105, plan Confluence 2228237 seccion 3, A1) ---
+    # --- Memoria larga y embeddings ---
     # auto: fake si llm_provider=fake (e2e/CI), si no openai (usa openai_api_key). Valores: auto | openai | fake.
     embedding_provider: str = "auto"
     embedding_model: str = "text-embedding-3-small"
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     # Cuota de memorias vivas por tenant (las borradas no cuentan).
     memory_max_per_tenant: int = 200
 
-    # --- Titulos automaticos y resumen rodante (KAN-99 / KAN-106, planes Confluence 2555905 y 2228237) ---
+    # --- Titulos automaticos y resumen rodante ---
     # Modelo barato para titulos y resumenes (mismo proveedor que llm_provider). Vacio = usa llm_model.
     cheap_llm_model: str = "claude-haiku-4-5"
     # Tope de espera de cada gancho con LLM: retrasa `done`, asi que es corto; al vencer se omite sin romper el turno.
@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     summary_keep_recent: int = 10
     summary_max_chars: int = 2000
 
-    # --- Router, guardrails y rate limit (KAN-100, plan Confluence 2555905, decision A6) ---
+    # --- Router, guardrails y rate limit ---
     # Todos configurables por entorno (AGENT_CORE_<CLAVE>).
     router_classifier_enabled: bool = True
     router_min_confidence: float = 0.6  # por debajo, fallback seguro a "general"
@@ -80,11 +80,11 @@ class Settings(BaseSettings):
     tool_read_max_retries: int = 2  # reintentos con backoff, solo tools de lectura
     tool_read_backoff_seconds: float = 0.3
 
-    # --- Propuestas con aprobacion humana (KAN-107) ---
+    # --- Propuestas con aprobacion humana ---
     proposal_ttl_hours: int = 24  # una propuesta pendiente expira a las N horas
     proposal_expiry_interval_seconds: int = 300  # cada cuanto correra el job de expiracion; 0 lo desactiva
 
-    # --- Observabilidad (KAN-101): trazas opcionales detras de flag, sin PII por defecto ---
+    # --- Observabilidad: trazas opcionales detras de flag, sin PII por defecto ---
     tracing_enabled: bool = False  # LangSmith/OTel se activan por su propia configuracion si esto es true
     log_pii: bool = False  # true permite contenido de mensajes en logs/trazas (solo depuracion local)
 
@@ -104,15 +104,15 @@ class Settings(BaseSettings):
     )
     langfuse_sample_rate: float = 1.0  # fraccion de trazas enviadas (0..1)
 
-    # --- Lock por conversacion (KAN-110) ---
+    # --- Lock por conversacion ---
     # TTL del lock de turno: debe superar la duracion maxima de un turno; un proceso caido deja de bloquear al vencer.
     conversation_lock_ttl_seconds: int = 300
 
-    # --- Documents: chunks (KAN-321) ---
+    # --- Documents: chunks ---
     documents_chunk_target_tokens: int = 650  # tamano objetivo de un chunk (tokens estimados)
     documents_chunk_max_tokens: int = 800  # tope duro por chunk
     documents_chunk_overlap_tokens: int = 80  # solape entre chunks consecutivos de una misma seccion
-    # --- Documents: extractors (KAN-319) ---
+    # --- Documents: extractors ---
     documents_max_pages: int = 200
     documents_max_sheets: int = 30
     documents_max_rows_per_sheet: int = 5_000
@@ -120,14 +120,14 @@ class Settings(BaseSettings):
     documents_max_chars_total: int = 1_000_000
     documents_ocr_max_pages: int = 20
     documents_max_uncompressed_bytes: int = 209_715_200
-    # --- Documents: classifier/worker (KAN-320) ---
+    # --- Documents: classifier/worker ---
     documents_classify_min_confidence: float = 0.85  # por debajo, needs_review (nunca se auto-confirma)
     documents_worker_interval_seconds: int = 10  # 0 = worker desactivado (los tests lo ponen en 0)
     documents_worker_batch: int = 3
     documents_worker_concurrency: int = 2
     documents_classifier_model: str = ""  # vacio = llm_model
     documents_vision_model: str = ""  # vacio = llm_model
-    # --- Documents: cuotas y costo (KAN-324) ---
+    # --- Documents: cuotas y costo ---
     # Topes por tenant y dia UTC; 0 = sin tope. Al superarse, el job se aplaza (reintento con backoff de la API), no se pierde.
     documents_daily_max_documents: int = 100  # documentos clasificados por tenant/dia
     documents_daily_max_vision_pages: int = 100  # paginas/imagenes enviadas a vision (OCR) por tenant/dia

@@ -1,4 +1,4 @@
-"""KAN-97: tool calls/results como partes tipadas, uso (modelo/tokens/latencia) y eventos SSE tool_*/usage.
+"""tool calls/results como partes tipadas, uso (modelo/tokens/latencia) y eventos SSE tool_*/usage.
 
 LLM guionado (sin red): cada llamada al modelo consume un paso del guion (texto y/o tool calls).
 """

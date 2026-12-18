@@ -1,4 +1,4 @@
-"""Nodo `guard`: primer paso del turno (guardrails y limites). Dueno: KAN-100.
+"""Nodo `guard`: primer paso del turno (guardrails y limites). Dueno: .
 
 Corta el turno (END) con una respuesta propia en el estado cuando el ultimo mensaje del usuario:
 - supera `chat_max_input_chars`,
@@ -7,7 +7,7 @@ Corta el turno (END) con una respuesta propia en el estado cuando el ultimo mens
 - o el turno ya acumula `turn_max_tool_calls` tool calls (reanudaciones/turnos largos).
 
 La respuesta de corte es un AIMessage con `name="guard"` y `additional_kwargs={"guard": <motivo>}`. Como no sale de
-un LLM, no aparece en `stream_mode="messages"`: el servicio de chat debe emitirla (ver reporte de KAN-100).
+un LLM, no aparece en `stream_mode="messages"`: el servicio de chat debe emitirla (ver reporte de ).
 Rate limit: es por request y vive en `core/ratelimit.py` (dependencia FastAPI), no en el grafo.
 """
 

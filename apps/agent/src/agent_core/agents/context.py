@@ -11,7 +11,7 @@ from typing import Any
 from langchain_core.messages import AnyMessage, SystemMessage, trim_messages
 from langchain_core.runnables import RunnableConfig
 
-# Clave de `config["configurable"]` con el resumen rodante de la conversacion (la pone ChatService, KAN-106).
+# Clave de `config["configurable"]` con el resumen rodante de la conversacion (la pone ChatService, ).
 SUMMARY_CONFIG_KEY = "conversation_summary"
 
 

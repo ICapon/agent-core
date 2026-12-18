@@ -1,4 +1,4 @@
-"""Extractor de imágenes y despacho por MIME (KAN-319)."""
+"""Extractor de imágenes y despacho por MIME."""
 import pytest
 from extractors_helpers import PDF, FakeVision, fixture
 

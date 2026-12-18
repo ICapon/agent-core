@@ -1,4 +1,4 @@
-"""Resumen rodante de la conversacion (KAN-106, plan Confluence 2228237 seccion 2 / T-M5, decision A2).
+"""Resumen rodante de la conversacion.
 
 Gancho post-turno: cuando hay mas de `summary_threshold_messages` mensajes sin resumir, un modelo barato fusiona el
 resumen previo con los mensajes nuevos (menos los ultimos `summary_keep_recent`, que siguen enteros) y se guarda en

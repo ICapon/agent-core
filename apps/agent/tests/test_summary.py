@@ -1,4 +1,4 @@
-"""Resumen rodante (KAN-106): LLM fake, sin llamadas reales."""
+"""Resumen rodante: LLM fake, sin llamadas reales."""
 
 import asyncio
 import uuid

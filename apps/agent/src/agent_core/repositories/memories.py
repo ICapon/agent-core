@@ -1,4 +1,4 @@
-"""Acceso a `agent.memories` (memoria larga). Dueno: KAN-105.
+"""Acceso a `agent.memories` (memoria larga). Dueno: .
 
 Toda consulta filtra por `tenant_id`, que llega del JWT (API) o de la config del turno (tools/nodo `recall`), nunca de
 argumentos del modelo. Nunca se cruza tenant.
@@ -224,7 +224,7 @@ async def create_memory(
     max_per_tenant: int,
     source_message_id: uuid.UUID | None = None,
 ) -> Memory:
-    """Alta de una memoria sin retener transaccion ni lock durante la llamada al proveedor de embeddings (KAN-112):
+    """Alta de una memoria sin retener transaccion ni lock durante la llamada al proveedor de embeddings:
 
     1. transaccion corta sin lock: duplicado y cuota (rapido; no se paga un embedding que se va a rechazar);
     2. embedding fuera de toda transaccion (lento: red);

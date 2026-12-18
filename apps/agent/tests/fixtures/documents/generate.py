@@ -1,4 +1,4 @@
-"""Reconstruye los fixtures binarios de documentos (KAN-319). Datos 100 % sintéticos, sin PII.
+"""Reconstruye los fixtures binarios de documentos. Datos 100 % sintéticos, sin PII.
 
 Uso (desde apps/agent):  uv run python tests/fixtures/documents/generate.py
 Escribe junto a este archivo. Es determinista salvo por la versión de Pillow (JPEG/PNG).
@@ -150,7 +150,7 @@ def report_xlsx() -> bytes:
     return _normalize_zip(buf.getvalue())
 
 
-# ---------------------------------------------------------------- XLS (BIFF8 dentro de CFB/OLE2, KAN-324)
+# ---------------------------------------------------------------- XLS (BIFF8 dentro de CFB/OLE2, )
 
 def _rec(rid: int, body: bytes = b"") -> bytes:
     return struct.pack("<HH", rid, len(body)) + body

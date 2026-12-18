@@ -1,5 +1,5 @@
 # ruff: noqa: C408
-"""Fake de `DocumentsReader` (KAN-324): documentos en memoria por tenant; registra las consultas para verificar filtros."""
+"""Fake de `DocumentsReader`: documentos en memoria por tenant; registra las consultas para verificar filtros."""
 
 import uuid
 from datetime import date

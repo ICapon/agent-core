@@ -1,4 +1,4 @@
-"""Clasificador de documentos (KAN-320): umbral, reglas en codigo, anti-inyeccion, reintentos y mapeo."""
+"""Clasificador de documentos: umbral, reglas en codigo, anti-inyeccion, reintentos y mapeo."""
 
 import pytest
 from documents_fakes import make_doc, make_job, result, scripted

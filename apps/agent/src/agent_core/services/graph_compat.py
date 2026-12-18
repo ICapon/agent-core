@@ -1,4 +1,4 @@
-"""Compatibilidad de checkpoints con la version del grafo (KAN-110, plan Confluence 2228237 D4).
+"""Compatibilidad de checkpoints con la version del grafo.
 
 Cada turno escribe `graph_version` (GRAPH_VERSION) en el estado. Al reanudar una conversacion se compara con la del
 checkpoint existente:

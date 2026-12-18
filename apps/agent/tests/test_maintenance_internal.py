@@ -49,7 +49,7 @@ async def test_cleanup_removes_only_old_threads_and_keeps_messages(client, app, 
     async with app.state.session_factory() as s, s.begin():
         cleaned = await cleanup_old_checkpoints(s, older_than_days=30)
     assert cleaned >= 1
-    # KAN-110: se poda el historial intermedio pero se CONSERVA el ultimo checkpoint del hilo
+    # se poda el historial intermedio pero se CONSERVA el ultimo checkpoint del hilo
     assert 0 < await count(admin, "checkpoints", "thread_id", str(old)) < old_total
     assert await count(admin, "checkpoints", "thread_id", str(fresh)) == fresh_total
     # mensajes visibles y conversacion intactos

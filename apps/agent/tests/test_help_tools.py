@@ -1,4 +1,4 @@
-"""KAN-104: tools de ayuda (explain_capabilities, summarize_conversation). Sin red: LLM guionado."""
+"""tools de ayuda (explain_capabilities, summarize_conversation). Sin red: LLM guionado."""
 
 import uuid
 from typing import Any

@@ -1,4 +1,4 @@
-"""KAN-112: endurecimiento de la memoria (hallazgos de la revision de KAN-105).
+"""endurecimiento de la memoria (hallazgos de la revision de ).
 
 - (1) `remember_rule` solo guarda con confirmacion del usuario verificada por codigo (prompt injection via tool result).
 - (2) El embedding se calcula fuera de la transaccion y del lock de cuota del tenant.

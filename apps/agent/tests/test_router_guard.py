@@ -1,4 +1,4 @@
-"""KAN-100: clasificador de intents, guardrails, rate limit y reintentos (LLM fake, sin red ni BD)."""
+"""clasificador de intents, guardrails, rate limit y reintentos (LLM fake, sin red ni BD)."""
 
 import uuid
 

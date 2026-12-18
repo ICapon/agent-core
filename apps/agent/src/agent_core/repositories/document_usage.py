@@ -1,4 +1,4 @@
-"""Consumo diario del pipeline de documentos por tenant (`agent.document_usage_daily`). Dueno: KAN-324.
+"""Consumo diario del pipeline de documentos por tenant (`agent.document_usage_daily`). Dueno: .
 
 Cuotas atomicas entre instancias: el tope se aplica en la propia sentencia (`INSERT ... ON CONFLICT DO UPDATE ... WHERE
 contador < tope`), asi dos workers concurrentes nunca superan el limite. El dia es UTC. `limit <= 0` = sin tope.

@@ -1,4 +1,4 @@
-"""Indexado de un documento extraido: chunking + embeddings + reemplazo en `agent.document_chunks` (KAN-321).
+"""Indexado de un documento extraido: chunking + embeddings + reemplazo en `agent.document_chunks`.
 
 Los embeddings se calculan por lotes FUERA de la transaccion (nunca con locks ni conexion retenidos mientras se espera
 al proveedor, igual que `embed_document` en memorias); solo despues se abre la transaccion que reemplaza los chunks.

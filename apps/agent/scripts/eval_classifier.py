@@ -1,4 +1,4 @@
-"""Mide el clasificador de documentos contra el set sintetico (KAN-320).
+"""Mide el clasificador de documentos contra el set sintetico.
 
     uv run python scripts/eval_classifier.py                   # fake por palabras clave (sin red)
     uv run python scripts/eval_classifier.py --provider real   # LLM real configurado (AGENT_CORE_LLM_PROVIDER/API key)

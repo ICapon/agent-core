@@ -14,8 +14,8 @@ os.environ["AGENT_CORE_MIGRATION_DATABASE_URL"] = ADMIN_BASE.replace("postgresql
 os.environ["AGENT_CORE_AGENT_RW_PASSWORD"] = "agent_rw"
 os.environ["AGENT_CORE_SERVICE_TOKEN"] = "test-service-token-0123456789"
 os.environ["AGENT_CORE_CHECKPOINT_CLEANUP_INTERVAL_SECONDS"] = "0"  # los tests invocan la limpieza a mano
-os.environ["AGENT_CORE_DOCUMENTS_WORKER_INTERVAL_SECONDS"] = "0"  # KAN-320: los tests invocan el worker a mano
-os.environ["AGENT_CORE_EMBEDDING_PROVIDER"] = "fake"  # KAN-105: embeddings deterministas, sin red
+os.environ["AGENT_CORE_DOCUMENTS_WORKER_INTERVAL_SECONDS"] = "0"  # los tests invocan el worker a mano
+os.environ["AGENT_CORE_EMBEDDING_PROVIDER"] = "fake"  # embeddings deterministas, sin red
 
 import asyncio
 import uuid
@@ -72,10 +72,8 @@ async def admin():
 @pytest_asyncio.fixture(autouse=True)
 async def _clean(_database, admin):
     await admin.execute("TRUNCATE agent.conversations CASCADE")
-    if await admin.fetchval("SELECT to_regclass('agent.memories')"):  # KAN-105
-        await admin.execute("TRUNCATE agent.memories")
-    if await admin.fetchval("SELECT to_regclass('agent.change_proposals')"):  # KAN-107
-        await admin.execute("TRUNCATE agent.change_proposals")
+    if await admin.fetchval("SELECT to_regclass('agent.memories')"):  #         await admin.execute("TRUNCATE agent.memories")
+    if await admin.fetchval("SELECT to_regclass('agent.change_proposals')"):  #         await admin.execute("TRUNCATE agent.change_proposals")
     for t in ("checkpoint_writes", "checkpoint_blobs", "checkpoints"):
         if await admin.fetchval("SELECT to_regclass($1)", f"agent.{t}"):
             await admin.execute(f"TRUNCATE agent.{t}")

@@ -1,4 +1,4 @@
-"""Nodo `recall`: recupera memoria larga (reglas y preferencias por tenant) antes del agente. Dueno: KAN-105.
+"""Nodo `recall`: recupera memoria larga (reglas y preferencias por tenant) antes del agente. Dueno: .
 
 Plan Confluence 2228237 D9: en cada turno busca (top-k + umbral de similitud) con el ultimo mensaje del usuario, y deja las reglas en el estado (`memory_rules`) para que el prompt del agente las inyecte como un
 bloque delimitado y etiquetado ("reglas configuradas por el usuario").

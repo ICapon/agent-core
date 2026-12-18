@@ -1,4 +1,4 @@
-"""KAN-321: indexado (chunk + embeddings + reemplazo) con proveedor falso, idempotencia y errores del proveedor."""
+"""indexado (chunk + embeddings + reemplazo) con proveedor falso, idempotencia y errores del proveedor."""
 
 import uuid
 

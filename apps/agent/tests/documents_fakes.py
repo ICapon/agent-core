@@ -1,5 +1,5 @@
 # ruff: noqa: C408, RUF012
-"""Fakes de los Protocolos del pipeline de documentos (KAN-320): cliente de la App API, extractor, indexador, LLM."""
+"""Fakes de los Protocolos del pipeline de documentos: cliente de la App API, extractor, indexador, LLM."""
 
 import uuid
 from datetime import UTC, datetime, timedelta

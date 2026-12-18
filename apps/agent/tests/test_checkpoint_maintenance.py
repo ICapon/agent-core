@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""KAN-110: mantenimiento de checkpoints (TTL, huerfanos, cascada), graph_version y lock por conversacion."""
+"""mantenimiento de checkpoints (TTL, huerfanos, cascada), graph_version y lock por conversacion."""
 
 import asyncio
 import json
@@ -362,7 +362,7 @@ async def test_lock_does_not_leak_across_tenants(client, admin, token_factory):
 
 def test_is_compatible():
     assert is_compatible(GRAPH_VERSION)
-    assert is_compatible(None)  # checkpoints anteriores a KAN-110 se consideran version 1
+    assert is_compatible(None)  # checkpoints anteriores a se consideran version 1
     assert not is_compatible(GRAPH_VERSION + 1) and not is_compatible(0)
 
 

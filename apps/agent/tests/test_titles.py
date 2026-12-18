@@ -1,4 +1,4 @@
-"""Titulo automatico (KAN-99): LLM fake, sin llamadas reales."""
+"""Titulo automatico: LLM fake, sin llamadas reales."""
 
 import asyncio
 import json

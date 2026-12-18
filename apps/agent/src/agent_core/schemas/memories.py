@@ -1,4 +1,4 @@
-"""Schemas de la memoria larga (`/memories`) y validacion de contenido compartida con las tools. Dueno: KAN-105."""
+"""Schemas de la memoria larga (`/memories`) y validacion de contenido compartida con las tools. Dueno: ."""
 
 import re
 import uuid

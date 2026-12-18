@@ -1,4 +1,4 @@
-"""Prompts versionados del agente (KAN-100). Subir `PROMPT_VERSION` ante cualquier cambio de texto: queda en los logs
+"""Prompts versionados del agente. Subir `PROMPT_VERSION` ante cualquier cambio de texto: queda en los logs
 de cada turno y en los evals, para correlacionar regresiones con cambios de prompt."""
 
 PROMPT_VERSION = "2026-12-18.1"

@@ -1,4 +1,4 @@
-"""KAN-105: tools de memoria (remember_rule, recall_rules, list_rules, forget_rule) y nodo `recall`.
+"""tools de memoria (remember_rule, recall_rules, list_rules, forget_rule) y nodo `recall`.
 
 Alcance y aislamiento: tenant/usuario salen de la config del turno, nunca de argumentos del modelo.
 Confirmacion (A4): una regla inferida no se guarda y `forget_rule` solo borra tras pedir confirmacion en el turno
@@ -295,7 +295,7 @@ async def test_recall_node_threshold_noop_and_failures(sf):
     state = {"messages": [HumanMessage("calendario de vacaciones")]}
     strict = make_recall_node(NodeDeps(llm=None, session_factory=sf), embedder=EMB, min_score=0.5)
     assert await strict(state, cfg(tenant)) == {"memory_rules": []}
-    # Grafo sin BD: no-op como antes de KAN-105.
+    # Grafo sin BD: no-op como antes de .
     assert await make_recall_node(NodeDeps(llm=None))(state, cfg(tenant)) == {}
 
     class Broken(FakeEmbeddingProvider):

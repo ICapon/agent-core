@@ -1,4 +1,4 @@
-"""Modelos ORM de la memoria larga del agente (`agent.memories`, pgvector). Dueno: KAN-105.
+"""Modelos ORM de la memoria larga del agente (`agent.memories`, pgvector). Dueno: .
 
 Plan Confluence 2228237 (seccion 3): una fila por regla/preferencia/hecho, con alcance de tenant. `tenant_id` sale siempre del JWT / config del turno. El embedding guarda su
 modelo y dimension por fila (A1) para poder reindexar si cambia el proveedor. Borrado logico (`deleted_at`); la purga

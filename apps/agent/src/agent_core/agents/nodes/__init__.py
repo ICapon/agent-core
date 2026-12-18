@@ -1,8 +1,8 @@
 """Nodos del grafo supervisor (`agents/graph.py`). Cada nodo vive en su modulo y lo edita solo su dueno:
 
-- `guard.py`  (KAN-100): guardrails y limites por turno antes de clasificar; puede cortar el turno.
-- `route.py`  (KAN-100): clasificador de intencion -> agente especialista.
-- `recall.py` (KAN-105): recuperacion de memoria larga antes del agente.
+- `guard.py`: guardrails y limites por turno antes de clasificar; puede cortar el turno.
+- `route.py`: clasificador de intencion -> agente especialista.
+- `recall.py`: recuperacion de memoria larga antes del agente.
 
 Cada modulo expone una fabrica `make_<nodo>_node(deps: NodeDeps)`; asi un nodo puede usar el LLM, el cliente de
 negocio o la BD sin cambiar la firma de `build_graph` ni editar `graph.py` (que solo cambia el orquestador).

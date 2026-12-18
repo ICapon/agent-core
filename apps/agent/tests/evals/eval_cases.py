@@ -1,4 +1,4 @@
-"""Casos dorados (KAN-101). Datos puros: sin PII real, sin red. Para evals con modelo real (opcionales, fuera de CI)
+"""Casos dorados. Datos puros: sin PII real, sin red. Para evals con modelo real (opcionales, fuera de CI)
 reutilizar estos mismos casos con AGENT_CORE_EVAL_REAL_LLM=1 (ver test_evals.py)."""
 
 # (mensaje, intent que devuelve el clasificador fake, confianza, intent esperado en el estado, agente esperado)

@@ -1,4 +1,4 @@
-"""Cuotas diarias y consumo del pipeline de documentos (KAN-324, F7).
+"""Cuotas diarias y consumo del pipeline de documentos.
 
 - `QuotaExceeded`: se lanza cuando un tenant agota su tope diario (documentos clasificados o paginas de vision).
 - `QuotaVision`: envuelve el `VisionOcr` del job; consume una pagina de la cuota por cada transcripcion y corta la

@@ -1,4 +1,4 @@
-"""Chunker puro de documentos extraidos (KAN-321, contrato docs/documents-contract.md seccion 6.3).
+"""Chunker puro de documentos extraidos.
 
 Funcion pura y determinista: mismo `ExtractedDocument` => mismos chunks. Reglas:
 - Tokens estimados como `ceil(len(texto) / 4)` (sin tokenizador: `services/embeddings.py` evita descargarlo).

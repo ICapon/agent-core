@@ -1,4 +1,4 @@
-"""Lectura de documentos de la App API para las tools del chat (KAN-324, F7).
+"""Lectura de documentos de la App API para las tools del chat.
 
 - `DocumentsReader` (Protocol) + modelos Pydantic: es lo que usan `list_documents` y `get_document_summary`; los tests usan `FakeDocumentsReader` (tests/documents_reader_fakes.py).
 - `HttpDocumentsReader`: adaptador REAL sobre el cliente generado `agent_core_app_api` (operaciones `listInternalDocuments` /

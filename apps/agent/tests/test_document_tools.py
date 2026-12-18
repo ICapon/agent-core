@@ -1,4 +1,4 @@
-"""KAN-322 (F5): tool `search_documents`: aislamiento entre tenants, exclusion de sensibles y de documentos sin
+"""tool `search_documents`: aislamiento entre tenants, exclusion de sensibles y de documentos sin
 categoria, top_k acotado, citas, anti-inyeccion (fragmentos maliciosos), proveedor de embeddings caido y un flujo de
 chat completo con LLM falso. Embeddings falsos (sin red); pgvector real como agent_rw."""
 

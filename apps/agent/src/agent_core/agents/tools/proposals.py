@@ -1,4 +1,4 @@
-"""Tools de propuesta con aprobacion humana (framework generico). Dueno: KAN-107.
+"""Tools de propuesta con aprobacion humana (framework generico). Dueno: .
 
 Plan Confluence 2555905 (D8) y 2555935 (T-T5). Las tools de escritura NUNCA aplican cambios: validan, insertan una fila
 `pending` en `agent.change_proposals` y pausan el grafo con `interrupt()` hasta que el usuario aprueba o rechaza desde

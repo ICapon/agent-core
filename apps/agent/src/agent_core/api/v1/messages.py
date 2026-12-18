@@ -1,6 +1,6 @@
 """Mensajes de una conversacion: historial paginado y edicion (rama con `parent_message_id`).
 
-Rutas bajo `/api/agent/v1/conversations/{conversation_id}/messages...`. Dueno: KAN-98.
+Rutas bajo `/api/agent/v1/conversations/{conversation_id}/messages...`. Dueno: .
 
 Regenerar la respuesta del asistente requiere ejecutar el grafo (SSE) y vive en `services/chat.py`/`api/v1/chat.py`;
 aqui solo se crea la rama de datos (`editMessage`) y se expone `parent_message_id` para que la UI agrupe ramas.

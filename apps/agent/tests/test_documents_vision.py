@@ -1,4 +1,4 @@
-"""OCR por vision (KAN-320): `ClaudeVisionOcr` con un chat model falso (sin red)."""
+"""OCR por vision: `ClaudeVisionOcr` con un chat model falso (sin red)."""
 
 import pytest
 from fakes import FakeChatModel

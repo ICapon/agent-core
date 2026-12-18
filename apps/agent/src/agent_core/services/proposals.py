@@ -1,4 +1,4 @@
-"""Servicio de propuestas de cambio: lectura, decision (aprobar/rechazar) y reanudacion del grafo. Dueno: KAN-107.
+"""Servicio de propuestas de cambio: lectura, decision (aprobar/rechazar) y reanudacion del grafo. Dueno: .
 
 Reglas (plan Confluence 2555905 D8):
 - Solo el tenant dueño de la propuesta decide (tenant del JWT; otro tenant = 404). Solo owner/admin/approver deciden
@@ -234,7 +234,7 @@ class ProposalService:
         try:
             state = await self.graph.aget_state(config)
             if not is_compatible((getattr(state, "values", None) or {}).get("graph_version")):
-                # Checkpoint de otra version del grafo (KAN-110): no se reanuda; la decision queda registrada.
+                # Checkpoint de otra version del grafo: no se reanuda; la decision queda registrada.
                 log.warning("proposal_resume_skipped_graph_version", proposal_id=str(row.id))
                 return False
             pending = [p for p in await pending_proposal_interrupts(self.graph, config) if p.proposal_id == row.id]

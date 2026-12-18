@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * E2E de sistema (KAN-39): el navegador entra por nginx (BASE_URL, default :8080)
+ * E2E de sistema: el navegador entra por nginx (BASE_URL, default :8080)
  * y recorre web -> Nest (/api/v1) -> agente (/api/agent/v1). El stack debe estar arriba
  * (ver `pnpm nx run e2e-system:e2e:stack` o `stack-up`).
  */

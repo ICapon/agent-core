@@ -1,4 +1,4 @@
-"""Lock por conversacion (KAN-110, plan Confluence 2228237 riesgo de concurrencia): un turno a la vez por hilo.
+"""Lock por conversacion: un turno a la vez por hilo.
 
 Decision: fila con TTL en `agent.conversation_locks` (migracion 0007) en lugar de advisory lock de Postgres. Un
 advisory de sesion obliga a retener una conexion del pool durante todo el turno (limita la concurrencia al tamano del

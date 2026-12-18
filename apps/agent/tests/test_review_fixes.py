@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""KAN-86: hallazgos del code review final del chatbot (lock al reanudar, lock huerfano, idempotencia por
+"""hallazgos del code review final del chatbot (lock al reanudar, lock huerfano, idempotencia por
 conversacion, borrado de conversacion con propuestas, interrupt colgado)."""
 
 import uuid

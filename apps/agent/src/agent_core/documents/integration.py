@@ -1,8 +1,8 @@
-"""Conexion del worker con las piezas reales (KAN-320, F3b).
+"""Conexion del worker con las piezas reales.
 
-- A (KAN-318): `services.documents_client.HttpDocumentsClient` (cliente generado `agent_core_app_api`).
-- B (KAN-319): `agent_core.documents.extractors.extract_document`.
-- C (KAN-321): `agent_core.documents.indexing.index_document` y `agent_core.repositories.document_chunks.DocumentChunkRepository`.
+- A: `services.documents_client.HttpDocumentsClient` (cliente generado `agent_core_app_api`).
+- B: `agent_core.documents.extractors.extract_document`.
+- C: `agent_core.documents.indexing.index_document` y `agent_core.repositories.document_chunks.DocumentChunkRepository`.
 
 Transacciones: `DocumentChunkRepository` no abre transacciones propias (todo va en la del llamador); `index_document` y
 `ChunkIndexer` abren `session.begin()` y el repositorio hace lock advisory + DELETE + INSERT dentro de ella.
@@ -87,7 +87,7 @@ def build_worker_deps(app: FastAPI, settings: Settings, llm: BaseChatModel | Non
         min_confidence=settings.documents_classify_min_confidence,
         batch=settings.documents_worker_batch,
         concurrency=settings.documents_worker_concurrency,
-        usage=DbUsageStore(app.state.session_factory),  # KAN-324: cuotas diarias y consumo por tenant
+        usage=DbUsageStore(app.state.session_factory),  # cuotas diarias y consumo por tenant
         max_documents_per_day=settings.documents_daily_max_documents,
         max_vision_pages_per_day=settings.documents_daily_max_vision_pages,
     )

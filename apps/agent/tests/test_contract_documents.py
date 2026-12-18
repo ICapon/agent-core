@@ -1,4 +1,4 @@
-"""Contrato agente -> API interna de documentos (KAN-320, contrato seccion 3.2).
+"""Contrato agente -> API interna de documentos.
 
 Dos capas:
 1. Siempre (sin red): el fake y el adaptador cumplen el Protocolo `DocumentsClient`, los payloads respetan las claves de

@@ -1,4 +1,4 @@
-"""KAN-105: repositorio de agent.memories como agent_rw (pgvector), aislamiento entre tenants, alcance, cuota,
+"""repositorio de agent.memories como agent_rw (pgvector), aislamiento entre tenants, alcance, cuota,
 borrado logico/purga y busqueda vectorial con embeddings falsos."""
 
 import uuid

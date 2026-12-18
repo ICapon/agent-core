@@ -1,5 +1,5 @@
 """Propuestas de cambio con aprobacion humana (`GET /proposals`, `GET /proposals/{id}`,
-`POST /proposals/{id}/approve`, `POST /proposals/{id}/reject`). Dueno: KAN-107 (plan Confluence 2555905 D8).
+`POST /proposals/{id}/approve`, `POST /proposals/{id}/reject`). Dueno: (plan Confluence 2555905 D8).
 
 El agente nunca publica: las tools `propose_*` crean una propuesta `pending` y pausan el grafo (`interrupt()`). Estos
 endpoints la consultan y la deciden; decidir reanuda el hilo con `Command(resume=...)`. Solo el tenant del JWT ve y

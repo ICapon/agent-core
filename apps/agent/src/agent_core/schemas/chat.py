@@ -173,11 +173,10 @@ class ChatUsageEvent(BaseModel):
     )
 
 
-# Contrato de eventos SSE de `POST /chat` (congelado en KAN-96). Orden de un turno:
+# Contrato de eventos SSE de `POST /chat` (congelado en ). Orden de un turno:
 #   meta -> (delta | tool_call | tool_result)* -> interrupt? -> usage? -> title? -> done | error
 # `done`/`error` es siempre el ultimo evento. `tool_call`, `tool_result`, `interrupt`, `title` y `usage` estan
-# reservados en el contrato y los emite el servicio a partir de KAN-97 (tools/uso), KAN-99 (titulo) y KAN-107
-# (interrupt); un cliente debe ignorar eventos que no conozca.
+# reservados en el contrato y los emite el servicio a partir de (tools/uso), (titulo) y # (interrupt); un cliente debe ignorar eventos que no conozca.
 SSE_EVENT_MODELS: dict[str, type[BaseModel]] = {
     "meta": ChatMetaEvent,
     "delta": ChatDeltaEvent,

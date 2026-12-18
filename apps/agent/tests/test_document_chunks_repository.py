@@ -1,4 +1,4 @@
-"""KAN-321: repositorio de agent.document_chunks como agent_rw (pgvector), aislamiento entre tenants, reemplazo
+"""repositorio de agent.document_chunks como agent_rw (pgvector), aislamiento entre tenants, reemplazo
 atomico, filtros de busqueda, metadatos y limpieza por tenant."""
 
 import uuid

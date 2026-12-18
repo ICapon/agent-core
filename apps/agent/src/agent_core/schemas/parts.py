@@ -1,6 +1,6 @@
 """Partes tipadas del contenido de un mensaje (`agent.messages.content`, JSONB lista de partes).
 
-Contrato congelado en KAN-96 (plan Confluence 2555905, D2). Cambiarlo es un cambio de contrato: pasa por el
+Contrato congelado en (plan Confluence 2555905, D2). Cambiarlo es un cambio de contrato: pasa por el
 orquestador y obliga a regenerar el cliente y adaptar el web.
 
 - Cada parte lleva `type` (discriminador). La version del esquema de partes se guarda por mensaje en

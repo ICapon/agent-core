@@ -10,8 +10,8 @@ from agent_core.core.config import get_settings
 # Registran tablas en Base.metadata. Registro aditivo: un modulo de modelos por area, una linea cada uno.
 from agent_core.db import models  # noqa: F401
 from agent_core.db import models_documents  # noqa: F401  (agent.document_chunks)
-from agent_core.db import models_memory  # noqa: F401  KAN-105 (agent.memories)
-from agent_core.db import models_proposals  # noqa: F401  KAN-107 (agent.change_proposals)
+from agent_core.db import models_memory  # noqa: F401  (agent.memories)
+from agent_core.db import models_proposals  # noqa: F401  (agent.change_proposals)
 from agent_core.db.base import AGENT_SCHEMA, Base
 
 config = context.config
@@ -35,7 +35,7 @@ def include_object(obj, name, type_, reflected, compare_to):
     # Ignora todo lo que no sea del esquema agent (public es de Nest) y las tablas del checkpointer.
     if type_ == "table" and reflected and getattr(obj, "schema", None) != AGENT_SCHEMA:
         return False
-    if type_ == "table" and (name.startswith("checkpoint") or name == "conversation_locks"):  # locks: SQL crudo (KAN-110)
+    if type_ == "table" and (name.startswith("checkpoint") or name == "conversation_locks"):  # locks: SQL crudo
         return False
     return True
 

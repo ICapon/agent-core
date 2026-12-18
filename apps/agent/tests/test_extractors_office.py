@@ -1,4 +1,4 @@
-"""Extractores docx y xlsx (KAN-319): tablas, hojas, topes, zip bombs, macros y fórmulas."""
+"""Extractores docx y xlsx: tablas, hojas, topes, zip bombs, macros y fórmulas."""
 import io
 
 import pytest

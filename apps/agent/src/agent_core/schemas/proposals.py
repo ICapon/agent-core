@@ -1,4 +1,4 @@
-"""Schemas de las propuestas de cambio (`/proposals`). Dueno: KAN-107 (plan Confluence 2555905 D8)."""
+"""Schemas de las propuestas de cambio (`/proposals`). Dueno: (plan Confluence 2555905 D8)."""
 
 import uuid
 from datetime import datetime

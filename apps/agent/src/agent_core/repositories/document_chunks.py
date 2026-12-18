@@ -1,4 +1,4 @@
-"""Acceso a `agent.document_chunks` (chunks + embeddings de documentos). Dueno: KAN-321.
+"""Acceso a `agent.document_chunks` (chunks + embeddings de documentos). Dueno: .
 
 Mismo patron que `MemoryRepository`: TODA consulta filtra por el `tenant_id` fijado en el constructor, que llega del
 claim del job o de la config del turno, nunca de argumentos del modelo. El repositorio no llama al proveedor de

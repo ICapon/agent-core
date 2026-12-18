@@ -1,4 +1,4 @@
-"""KAN-105: endpoints /memories (listMemories, createMemory, updateMemory, deleteMemory).
+"""endpoints /memories (listMemories, createMemory, updateMemory, deleteMemory).
 
 tenant_id/user_id salen del JWT.
 Aislamiento entre tenants obligatorio: nunca se ve, edita ni borra una memoria de otro tenant.

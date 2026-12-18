@@ -1,4 +1,4 @@
-"""Utilidades compartidas por los tests de extractores (KAN-319): fixtures, MIME y un VisionOcr falso."""
+"""Utilidades compartidas por los tests de extractores: fixtures, MIME y un VisionOcr falso."""
 from __future__ import annotations
 
 import io

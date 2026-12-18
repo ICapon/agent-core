@@ -1,4 +1,4 @@
-"""Worker del pipeline de documentos (KAN-320, contrato 3.1 y 5.5): el pegamento entre A, B, C y el clasificador.
+"""Worker del pipeline de documentos: el pegamento entre A, B, C y el clasificador.
 
     claim -> (classify) download -> extract (B) -> classify (D) -> PATCH classification -> index (C) -> PATCH index
     classify con classification_status != pending (reintento de indexado): download -> extract -> index -> PATCH index,
@@ -11,7 +11,7 @@ se conectan en `documents/integration.py`; los tests usan fakes. El worker nunca
 la API (`failed` reintentable o definitivo) o, si no se puede reportar, expira su lease y se reclama de nuevo.
 Los logs no incluyen texto del documento.
 
-KAN-324 (F7): observabilidad y control de costo.
+observabilidad y control de costo.
 - Duracion por etapa (`documents_stage_seconds_*{stage=download|extract|classify|index}`), bytes y secciones procesadas,
   resultados por categoria/estado (`documents_classified_total`), reintentos (`documents_retry_total`,
   `documents_job_retried_total`) y consumo por tenant (tokens LLM/vision/embeddings, paginas de vision, costo estimado).
@@ -212,7 +212,7 @@ class WorkerDeps:
     min_confidence: float = 0.85
     batch: int = 3
     concurrency: int = 2
-    # KAN-324: cuotas diarias por tenant (0 = sin tope). `usage=None` desactiva las cuotas y el registro de consumo.
+    # cuotas diarias por tenant (0 = sin tope). `usage=None` desactiva las cuotas y el registro de consumo.
     usage: UsageStore | None = None
     max_documents_per_day: int = 0
     max_vision_pages_per_day: int = 0

@@ -1,4 +1,4 @@
-"""Reintentos con backoff exponencial para llamadas de LECTURA (KAN-100). Nunca envolver escrituras/propuestas."""
+"""Reintentos con backoff exponencial para llamadas de LECTURA. Nunca envolver escrituras/propuestas."""
 
 import asyncio
 from collections.abc import Awaitable, Callable

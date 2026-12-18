@@ -214,7 +214,7 @@ FROM agent.document_usage_daily WHERE day >= current_date - 7 ORDER BY est_usd D
 | `failed` / `needs_ocr` | PDF/imagen sin texto y sin visión (falta API key del proveedor o `llm_provider` sin visión). |
 | `failed` / `corrupt_file` | PDF cifrado o con contraseña, OOXML ilegible, `.xls` cifrado o dañado. |
 | `needs_review` en casi todo | Confianza < 0.85, categoría `other` o aviso `possible_injection`/`low_ocr_quality`/`illegible_amount`/`multiple_documents`. |
-| El chat no encuentra un documento | Está `needs_review`/`pending`, es sensible, tiene `index_status ≠ indexed`, o el filtro `restaurant=active` lo excluye. |
+| El chat no encuentra un documento | Está `needs_review`/`pending`, es sensible, tiene `index_status ≠ indexed`. |
 | `propose_finance_entry_from_document` no aparece | Falta `AGENT_CORE_SERVICE_TOKEN` en el agente (sin cliente HTTP de negocio no hay lector de documentos). |
 
 ## 8. Seguridad

@@ -1,4 +1,4 @@
-"""Rate limit del chat (KAN-100, A6): ventana deslizante de 60 s por usuario y por tenant, en memoria del proceso.
+"""Rate limit del chat: ventana deslizante de 60 s por usuario y por tenant, en memoria del proceso.
 
 Limitacion: el contador vive en cada replica; con N replicas el limite efectivo es N veces mayor. Suficiente para el
 MVP de una instancia; para multiples replicas hay que mover `RateLimiter` a Redis (misma interfaz).

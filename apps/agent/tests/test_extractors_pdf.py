@@ -1,4 +1,4 @@
-"""Extractor de PDF (KAN-319): texto, tablas, truncado, escaneados con visión falsa, cifrado y corrupto."""
+"""Extractor de PDF: texto, tablas, truncado, escaneados con visión falsa, cifrado y corrupto."""
 import pytest
 from extractors_helpers import EXPECTED, PDF, FakeVision, fixture, load_generate
 

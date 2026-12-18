@@ -67,7 +67,7 @@ def make_lifespan(llm: BaseChatModel | None, business_client: BusinessClient | N
                 expiry_task = None
                 if s.proposal_expiry_interval_seconds > 0:
                     expiry_task = asyncio.create_task(_proposal_expiry_loop(app, s.proposal_expiry_interval_seconds))
-                documents_task = start_documents_worker(app, s, llm)  # KAN-320: None si esta desactivado
+                documents_task = start_documents_worker(app, s, llm)  # None si esta desactivado
                 try:
                     yield
                 finally:
@@ -86,7 +86,7 @@ def make_lifespan(llm: BaseChatModel | None, business_client: BusinessClient | N
 
 
 def create_app(llm: BaseChatModel | None = None, business_client: BusinessClient | None = None) -> FastAPI:
-    configure_logging()  # JSON con contexto del turno y sin PII (KAN-101)
+    configure_logging()  # JSON con contexto del turno y sin PII
     """`llm` y `business_client` permiten inyectar fakes (tests); en produccion se usan los configurados."""
     s = get_settings()
     app = FastAPI(
@@ -140,10 +140,7 @@ def create_app(llm: BaseChatModel | None = None, business_client: BusinessClient
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     # Routers de C0 (vacios hasta que su dueno los llene): main.py no se vuelve a tocar para registrarlos.
-    app.include_router(messages.router, prefix=API_PREFIX)  # KAN-98
-    app.include_router(memories.router, prefix=API_PREFIX)  # KAN-105
-    app.include_router(proposals.router, prefix=API_PREFIX)  # KAN-107
-    app.include_router(internal.router)  # /internal/*: fuera del prefijo publico del gateway
+    app.include_router(messages.router, prefix=API_PREFIX)  #     app.include_router(memories.router, prefix=API_PREFIX)  #     app.include_router(proposals.router, prefix=API_PREFIX)  #     app.include_router(internal.router)  # /internal/*: fuera del prefijo publico del gateway
     _install_sse_schemas(app)
     return app
 

@@ -1,4 +1,4 @@
-"""Evaluador/clasificador de documentos (KAN-320, contrato seccion 5).
+"""Evaluador/clasificador de documentos.
 
 `classify_document` recibe el `ExtractedDocument` y un LLM SIN tools; devuelve un `ClassificationOutcome` con la
 regla de umbral (D8): `needs_review` si confianza < umbral, categoria `other` o algun aviso que fuerza revision.

@@ -119,7 +119,7 @@ class ConversationRepository:
     ) -> Message:
         """Inserta un mensaje con el siguiente seq (incremento atomico en la fila de la conversacion).
 
-        `model`/`input_tokens`/`output_tokens`/`latency_ms` (KAN-97) solo aplican a mensajes del asistente."""
+        `model`/`input_tokens`/`output_tokens`/`latency_ms` solo aplican a mensajes del asistente."""
         row = (
             await self.session.execute(
                 text(
@@ -156,7 +156,7 @@ class ConversationRepository:
         await self.session.flush()
         return msg
 
-    # --- Titulo automatico y resumen rodante (KAN-99 / KAN-106): funciones aditivas ---
+    # --- Titulo automatico y resumen rodante: funciones aditivas ---
 
     async def set_auto_title(self, conversation_id: uuid.UUID, title: str) -> bool:
         """Titulo automatico: solo si la conversacion sigue con `title_source='auto'` (un renombrado del usuario,

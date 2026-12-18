@@ -1,4 +1,4 @@
-"""Extractores de contenido de documentos (KAN-319, contrato docs/documents-contract.md sección 4).
+"""Extractores de contenido de documentos.
 
 `extract_document` despacha por el MIME detectado por la API; el nombre de archivo nunca decide el formato.
 No ejecuta ni evalúa nada del archivo y no registra texto del documento en logs.
@@ -25,7 +25,7 @@ log = structlog.get_logger(__name__)
 PDF = "application/pdf"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-XLS = "application/vnd.ms-excel"  # Excel 97-2003 (KAN-324); el CSV llega como text/csv (la API lo resuelve por extensión+contenido)
+XLS = "application/vnd.ms-excel"  # Excel 97-2003; el CSV llega como text/csv (la API lo resuelve por extensión+contenido)
 CSV = "text/csv"
 TXT = "text/plain"
 IMAGES = frozenset({"image/jpeg", "image/png", "image/webp"})

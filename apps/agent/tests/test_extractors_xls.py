@@ -1,4 +1,4 @@
-"""Extractor `.xls` (KAN-324): hojas, fechas, topes, macros, `.doc` rechazado, corrupto y despacho por MIME."""
+"""Extractor `.xls`: hojas, fechas, topes, macros, `.doc` rechazado, corrupto y despacho por MIME."""
 import datetime as dt
 
 import pytest

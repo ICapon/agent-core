@@ -1,4 +1,4 @@
-"""KAN-324 (F7): cuotas diarias por tenant, aplazamiento sin perdida de datos, metricas por etapa y consumo/costo."""
+"""cuotas diarias por tenant, aplazamiento sin perdida de datos, metricas por etapa y consumo/costo."""
 
 import asyncio
 import uuid

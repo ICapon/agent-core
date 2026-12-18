@@ -1,4 +1,4 @@
-"""Worker del pipeline de documentos (KAN-320) con fakes de A (cliente), B (extractor) y C (indexador)."""
+"""Worker del pipeline de documentos con fakes de A (cliente), B (extractor) y C (indexador)."""
 
 import uuid
 

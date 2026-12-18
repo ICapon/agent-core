@@ -43,7 +43,7 @@ async def delete_thread_checkpoints(session: AsyncSession, conversation_id: uuid
 
 
 async def cleanup_old_checkpoints(session: AsyncSession, older_than_days: int, now: datetime | None = None) -> int:
-    """Mantenimiento de checkpoints (KAN-110, plan 2228237 D5 / A3). Devuelve el numero de hilos tocados.
+    """Mantenimiento de checkpoints. Devuelve el numero de hilos tocados.
 
     1. Huerfanos: hilos cuya conversacion ya no existe o esta borrada logicamente se borran enteros, salvo que tengan
        una propuesta pending vigente; las propuestas pending de una conversacion borrada pasan a `expired` (no hay
@@ -115,7 +115,7 @@ async def cleanup_old_checkpoints(session: AsyncSession, older_than_days: int, n
 
 
 async def expire_proposals(session: AsyncSession, now: datetime | None = None) -> int:
-    """Job de expiracion (KAN-107): las propuestas `pending` con `expires_at` vencido pasan a `expired` (en todos
+    """Job de expiracion: las propuestas `pending` con `expires_at` vencido pasan a `expired` (en todos
     los tenants). Se llama dentro de una transaccion del llamador. Devuelve cuantas expiro."""
     from agent_core.repositories.proposals import (
         expire_due_proposals,  # import tardio: evita ciclos db <-> repositories
@@ -142,9 +142,7 @@ async def _delete_tenant_owned(
     if user_id is None:
         p = await session.execute(text("DELETE FROM agent.change_proposals WHERE tenant_id = :t"), {"t": tenant_id})
         m = await session.execute(text("DELETE FROM agent.memories WHERE tenant_id = :t"), {"t": tenant_id})
-        d = await session.execute(text("DELETE FROM agent.document_chunks WHERE tenant_id = :t"), {"t": tenant_id})  # KAN-321
-        await session.execute(text("DELETE FROM agent.document_usage_daily WHERE tenant_id = :t"), {"t": tenant_id})  # KAN-324
-        return p.rowcount or 0, m.rowcount or 0, d.rowcount or 0
+        d = await session.execute(text("DELETE FROM agent.document_chunks WHERE tenant_id = :t"), {"t": tenant_id})  #         await session.execute(text("DELETE FROM agent.document_usage_daily WHERE tenant_id = :t"), {"t": tenant_id})  #         return p.rowcount or 0, m.rowcount or 0, d.rowcount or 0
     if not conv_ids:
         return 0, 0, 0
     p = await session.execute(

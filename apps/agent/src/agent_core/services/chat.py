@@ -49,8 +49,8 @@ class Turn:
     user_seq: int
     principal: Principal
     message: str
-    summary: str | None = None  # resumen rodante vigente (KAN-106); lo antepone agents/context.py a la ventana
-    lock_owner: uuid.UUID | None = None  # token del lock por conversacion (KAN-110); stream() lo libera siempre
+    summary: str | None = None  # resumen rodante vigente; lo antepone agents/context.py a la ventana
+    lock_owner: uuid.UUID | None = None  # token del lock por conversacion; stream() lo libera siempre
 
 
 def sse(event: str, data: dict[str, Any]) -> str:
@@ -197,7 +197,7 @@ class ChatService:
         """Valida/crea la conversacion y guarda el mensaje del usuario.
 
         Falla antes de abrir el stream: 404 (conversacion ajena o inexistente) o 409 (turno en curso en la
-        conversacion: lock por conversacion, KAN-110).
+        conversacion: lock por conversacion, ).
         """
         async with self.session_factory() as session, session.begin():
             repo = ConversationRepository(session, principal)
@@ -330,7 +330,7 @@ class ChatService:
                 async for ns, (chunk, _meta) in graph_stream:
                     for event, data in rec.feed(ns, chunk):
                         yield sse(event, data)
-            # KAN-107: el grafo se pauso en un `interrupt()` de propuesta (HITL). Se avisa al cliente y el turno
+            # el grafo se pauso en un `interrupt()` de propuesta (HITL). Se avisa al cliente y el turno
             # termina normal (`done`); la decision llega por POST /proposals/{id}/approve|reject.
             interrupt_events = await self._interrupt_events(config)
             for event, data in interrupt_events:

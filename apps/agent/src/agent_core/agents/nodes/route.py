@@ -1,4 +1,4 @@
-"""Nodo `route`: clasifica la intencion del turno y elige el agente. Dueno: KAN-100.
+"""Nodo `route`: clasifica la intencion del turno y elige el agente. Dueno: .
 
 Clasificador estructurado (`with_structured_output`) con intent + confianza. Cualquier fallo (modelo sin soporte,
 salida invalida, timeout) o confianza baja cae a "general" (fallback seguro). La llamada va con el tag `nostream`

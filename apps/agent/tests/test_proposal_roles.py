@@ -1,4 +1,4 @@
-"""KAN-279: solo owner/admin/approver deciden propuestas (el rol se consulta a la App API; unitarios, sin red)."""
+"""solo owner/admin/approver deciden propuestas (el rol se consulta a la App API; unitarios, sin red)."""
 
 import uuid
 

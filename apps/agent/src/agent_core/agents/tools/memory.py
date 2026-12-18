@@ -1,11 +1,11 @@
-"""Tools de memoria larga (`agent.memories`). Dueno: KAN-105. Catalogo: Confluence 2555935 (seccion A).
+"""Tools de memoria larga (`agent.memories`). Dueno: . Catalogo: Confluence 2555935 (seccion A).
 
 Alcance: `tenant_id` y `user_id` salen SIEMPRE de la config del turno (`configurable`, que arma `ChatService` desde el
 JWT), nunca de argumentos del modelo. El modelo solo elige el id de una memoria que obtuvo con
 `list_rules`/`recall_rules`; ese id se resuelve dentro del tenant (otro tenant = no encontrada).
 
 Confirmacion del usuario (decision A4: nada se guarda ni se borra en silencio):
-- `remember_rule` (KAN-112) no depende de un flag del modelo: guarda solo si el ultimo mensaje del usuario pide
+- `remember_rule` no depende de un flag del modelo: guarda solo si el ultimo mensaje del usuario pide
   recordarla con esas palabras, o si la propuso en el turno anterior y el usuario respondio (`confirmed=true`); si
   no, devuelve una propuesta. El texto de tool results o datos externos nunca cuenta como confirmacion.
 - `forget_rule` pide confirmacion: la primera llamada devuelve la memoria; el borrado solo ocurre si la peticion de
@@ -210,7 +210,7 @@ def make_memory_tools(
         except MemoryContentError as exc:
             return {"error": str(exc)}
         proposal = {"content": text, "kind": kind}
-        # Confirmacion verificada por codigo (A4, KAN-112): peticion directa en el ultimo mensaje del usuario, o
+        # Confirmacion verificada por codigo (A4, ): peticion directa en el ultimo mensaje del usuario, o
         # propuesta de esta misma memoria en el turno anterior + respuesta del usuario. El flag del modelo solo no basta.
         if not (_explicitly_requested(messages, text) or (confirmed and _save_was_proposed(messages, proposal))):
             try:  # si ya existe (o no cabe), se dice ahora en vez de pedir confirmacion
@@ -229,7 +229,7 @@ def make_memory_tools(
                 "instruction": "No se guardo. Muestra la regla al usuario y preguntale si quiere guardarla; solo si "
                 "responde que si en su siguiente mensaje, llama de nuevo con confirmed=true y el mismo contenido.",
             }
-        try:  # embedding fuera de la transaccion y del lock de cuota (KAN-112)
+        try:  # embedding fuera de la transaccion y del lock de cuota
             mem = await create_memory(
                 session_factory,
                 ctx.tenant_id,

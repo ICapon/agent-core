@@ -1,4 +1,4 @@
-"""Titulo automatico de la conversacion (KAN-99, plan Confluence 2555905 D4).
+"""Titulo automatico de la conversacion.
 
 Gancho post-turno: tras el primer intercambio (mensaje del asistente con seq 2) pide a un modelo barato un titulo
 corto, lo guarda (`title_source='auto'`) y emite el evento SSE `title`. Reglas:

@@ -1,4 +1,4 @@
-"""Set de evaluacion del clasificador (KAN-320) con el fake por palabras clave; contra un LLM real: `agent:eval-classifier`."""
+"""Set de evaluacion del clasificador con el fake por palabras clave; contra un LLM real: `agent:eval-classifier`."""
 
 from collections import Counter
 

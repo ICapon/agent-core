@@ -1,8 +1,8 @@
-"""Tools de ayuda/meta del agente. Dueno: KAN-104. Catalogo: Confluence 2555935 (T-T7).
+"""Tools de ayuda/meta del agente. Dueno: . Catalogo: Confluence 2555935 (T-T7).
 
 - `explain_capabilities`: lista SOLO las tools activas realmente registradas (la lista sale del registro, no esta
   escrita a mano) y lo que el agente aun no puede hacer (bloqueado hasta tener datos/integraciones).
-- `summarize_conversation`: resume la conversacion actual. Usa `conversations.summary` (resumen rodante, KAN-106) si
+- `summarize_conversation`: resume la conversacion actual. Usa `conversations.summary` (resumen rodante, ) si
   existe y hay BD; si no, resume de forma determinista y acotada los ultimos mensajes del historial del turno.
 
 Alcance: tenant/usuario/conversacion salen SIEMPRE de la config del turno (`configurable`), nunca de argumentos del

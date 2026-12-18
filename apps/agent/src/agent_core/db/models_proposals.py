@@ -1,4 +1,4 @@
-"""Modelos ORM de las propuestas de cambio (`agent.change_proposals`, human-in-the-loop). Dueno: KAN-107.
+"""Modelos ORM de las propuestas de cambio (`agent.change_proposals`, human-in-the-loop). Dueno: .
 
 Plan Confluence 2555905 (D8) y 2555935 (T-T5): el agente NUNCA publica cambios; las tools de escritura insertan una
 propuesta `pending` y pausan el grafo con `interrupt()`. Lo que se aprueba es lo que esta en `after` (validado por

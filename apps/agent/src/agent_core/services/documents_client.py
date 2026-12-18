@@ -2,7 +2,7 @@
 
 - `DocumentsClient` (Protocol) + modelos Pydantic (espejo del contrato) + excepciones: es lo que usa el worker; los
   tests usan `FakeDocumentsClient` (tests/documents_fakes.py).
-- `HttpDocumentsClient`: adaptador REAL sobre el cliente generado `agent_core_app_api` (KAN-318), verificado contra la App
+- `HttpDocumentsClient`: adaptador REAL sobre el cliente generado `agent_core_app_api`, verificado contra la App
   API real con `pnpm nx run agent:contract` (test_contract_documents.py). Los imports del cliente generado son
   perezosos para que los tests unitarios no dependan de el.
 """

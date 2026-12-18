@@ -220,7 +220,7 @@ def test_openapi_documents_sse_events(app):
     spec = app.openapi()
     assert spec["paths"]["/api/agent/v1/chat"]["post"]["operationId"] == "sendChatMessage"
     content = spec["paths"]["/api/agent/v1/chat"]["post"]["responses"]["200"]["content"]["text/event-stream"]
-    # Contrato KAN-96: meta/delta/done/error + tool_call/tool_result/interrupt/title/usage (agent_core.schemas.chat).
+    # Contrato meta/delta/done/error + tool_call/tool_result/interrupt/title/usage (agent_core.schemas.chat).
     assert set(content["x-sse-events"]) == {
         "meta",
         "delta",
@@ -258,12 +258,12 @@ def test_openapi_operation_ids_are_explicit(app):
         "renameConversation",
         "deleteConversation",
         "editMessage",
-        # KAN-105 (memorias)
+        # (memorias)
         "listMemories",
         "createMemory",
         "updateMemory",
         "deleteMemory",
-        # KAN-107 (propuestas)
+        # (propuestas)
         "listProposals",
         "getProposal",
         "approveProposal",

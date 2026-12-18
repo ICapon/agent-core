@@ -1,4 +1,4 @@
-"""Memoria larga del agente (`GET/POST/PATCH/DELETE /memories`). Dueno: KAN-105 (plan Confluence 2228237 D10).
+"""Memoria larga del agente (`GET/POST/PATCH/DELETE /memories`). Dueno: (plan Confluence 2228237 D10).
 
 Panel de control del usuario sobre lo que el agente recuerda: listar, crear, editar (recalcula el embedding) y borrar
 (borrado logico; la purga dura la hace un job). `tenant_id` y `user_id` salen del JWT, nunca del body. Las memorias
@@ -174,7 +174,7 @@ async def list_memories(
 async def create_memory(
     body: MemoryCreate, request: Request, principal: CurrentPrincipal, embedder: EmbedderDep
 ) -> MemoryOut:
-    # El embedding se calcula fuera de la transaccion y del lock de cuota (KAN-112).
+    # El embedding se calcula fuera de la transaccion y del lock de cuota.
     mem = await persist_memory(
         request.app.state.session_factory,
         principal.tenant_id,

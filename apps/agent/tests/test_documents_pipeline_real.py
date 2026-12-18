@@ -1,4 +1,4 @@
-"""Flujo completo REAL del pipeline de documentos (KAN-320 F3b): App API viva + S3 local + worker del agente.
+"""Flujo completo REAL del pipeline de documentos: App API viva + S3 local + worker del agente.
 
     upload (presignado a S3) -> completeMediaUpload -> worker (HttpDocumentsClient real, extractor real, indexador real
     sobre pgvector, LLM y embeddings falsos) -> estado en la API publica + chunks en `agent.document_chunks`.
@@ -250,7 +250,7 @@ async def test_daily_quota_defers_without_consuming_attempts_until_quota_is_avai
 
 
 async def test_xls_upload_extract_classify_index_against_the_real_api(env, real_client):
-    """KAN-324: un .xls real (OLE2) pasa el inspector de la API, se extrae con xlrd y se clasifica/indexa (LLM falso)."""
+    """un .xls real (OLE2) pasa el inspector de la API, se extrae con xlrd y se clasifica/indexa (LLM falso)."""
     from pathlib import Path
 
     data = (Path(__file__).parent / "fixtures" / "documents" / "report.xls").read_bytes()
